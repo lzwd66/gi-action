@@ -1,0 +1,11288 @@
+[
+  {
+    "name": "alley-hunter",
+    "source_id": 15410,
+    "type": "bow",
+    "rarity": 4,
+    "hidden": false,
+    "attack": [
+      [
+        44,
+        119
+      ],
+      [
+        144,
+        226
+      ],
+      [
+        252,
+        293
+      ],
+      [
+        319,
+        361
+      ],
+      [
+        387,
+        429
+      ],
+      [
+        455,
+        497
+      ],
+      [
+        523,
+        565
+      ]
+    ],
+    "secondary": {
+      "stat": "atk",
+      "start": 6.0,
+      "end": 27.6
+    }
+  },
+  {
+    "name": "amos-bow",
+    "source_id": 15502,
+    "type": "bow",
+    "rarity": 5,
+    "hidden": false,
+    "attack": [
+      [
+        46,
+        122
+      ],
+      [
+        153,
+        235
+      ],
+      [
+        266,
+        308
+      ],
+      [
+        340,
+        382
+      ],
+      [
+        414,
+        457
+      ],
+      [
+        488,
+        532
+      ],
+      [
+        563,
+        608
+      ]
+    ],
+    "secondary": {
+      "stat": "atk",
+      "start": 10.8,
+      "end": 49.6
+    }
+  },
+  {
+    "name": "aqua-simulacra",
+    "source_id": 15508,
+    "type": "bow",
+    "rarity": 5,
+    "hidden": false,
+    "attack": [
+      [
+        44,
+        110
+      ],
+      [
+        141,
+        210
+      ],
+      [
+        241,
+        275
+      ],
+      [
+        307,
+        341
+      ],
+      [
+        373,
+        408
+      ],
+      [
+        439,
+        475
+      ],
+      [
+        506,
+        542
+      ]
+    ],
+    "secondary": {
+      "stat": "crit_dmg",
+      "start": 19.2,
+      "end": 88.2
+    }
+  },
+  {
+    "name": "astral-vultures-crimson-plumage",
+    "source_id": 15514,
+    "type": "bow",
+    "rarity": 5,
+    "hidden": false,
+    "attack": [
+      [
+        46,
+        122
+      ],
+      [
+        153,
+        235
+      ],
+      [
+        266,
+        308
+      ],
+      [
+        340,
+        382
+      ],
+      [
+        414,
+        457
+      ],
+      [
+        488,
+        532
+      ],
+      [
+        563,
+        608
+      ]
+    ],
+    "secondary": {
+      "stat": "crit_dmg",
+      "start": 14.4,
+      "end": 66.2
+    }
+  },
+  {
+    "name": "blackcliff-warbow",
+    "source_id": 15408,
+    "type": "bow",
+    "rarity": 4,
+    "hidden": false,
+    "attack": [
+      [
+        44,
+        119
+      ],
+      [
+        144,
+        226
+      ],
+      [
+        252,
+        293
+      ],
+      [
+        319,
+        361
+      ],
+      [
+        387,
+        429
+      ],
+      [
+        455,
+        497
+      ],
+      [
+        523,
+        565
+      ]
+    ],
+    "secondary": {
+      "stat": "crit_dmg",
+      "start": 8.0,
+      "end": 36.8
+    }
+  },
+  {
+    "name": "breezeborne-refrain",
+    "source_id": 15437,
+    "type": "bow",
+    "rarity": 4,
+    "hidden": false,
+    "attack": [
+      [
+        42,
+        109
+      ],
+      [
+        135,
+        205
+      ],
+      [
+        231,
+        266
+      ],
+      [
+        292,
+        327
+      ],
+      [
+        353,
+        388
+      ],
+      [
+        414,
+        449
+      ],
+      [
+        475,
+        510
+      ]
+    ],
+    "secondary": {
+      "stat": "crit_rate",
+      "start": 6.0,
+      "end": 27.6
+    }
+  },
+  {
+    "name": "chain-breaker",
+    "source_id": 15431,
+    "type": "bow",
+    "rarity": 4,
+    "hidden": false,
+    "attack": [
+      [
+        44,
+        119
+      ],
+      [
+        144,
+        226
+      ],
+      [
+        252,
+        293
+      ],
+      [
+        319,
+        361
+      ],
+      [
+        387,
+        429
+      ],
+      [
+        455,
+        497
+      ],
+      [
+        523,
+        565
+      ]
+    ],
+    "secondary": {
+      "stat": "atk",
+      "start": 6.0,
+      "end": 27.6
+    }
+  },
+  {
+    "name": "cloudforged",
+    "source_id": 15426,
+    "type": "bow",
+    "rarity": 4,
+    "hidden": false,
+    "attack": [
+      [
+        42,
+        109
+      ],
+      [
+        135,
+        205
+      ],
+      [
+        231,
+        266
+      ],
+      [
+        292,
+        327
+      ],
+      [
+        353,
+        388
+      ],
+      [
+        414,
+        449
+      ],
+      [
+        475,
+        510
+      ]
+    ],
+    "secondary": {
+      "stat": "elemental_mastery",
+      "start": 36.0,
+      "end": 165.0
+    }
+  },
+  {
+    "name": "compound-bow",
+    "source_id": 15407,
+    "type": "bow",
+    "rarity": 4,
+    "hidden": false,
+    "attack": [
+      [
+        41,
+        99
+      ],
+      [
+        125,
+        184
+      ],
+      [
+        210,
+        238
+      ],
+      [
+        264,
+        293
+      ],
+      [
+        319,
+        347
+      ],
+      [
+        373,
+        401
+      ],
+      [
+        427,
+        454
+      ]
+    ],
+    "secondary": {
+      "stat": "physical_dmg",
+      "start": 15.0,
+      "end": 69.0
+    }
+  },
+  {
+    "name": "covenant-of-frost-and-snow",
+    "source_id": 15436,
+    "type": "bow",
+    "rarity": 4,
+    "hidden": false,
+    "attack": [
+      [
+        42,
+        109
+      ],
+      [
+        135,
+        205
+      ],
+      [
+        231,
+        266
+      ],
+      [
+        292,
+        327
+      ],
+      [
+        353,
+        388
+      ],
+      [
+        414,
+        449
+      ],
+      [
+        475,
+        510
+      ]
+    ],
+    "secondary": {
+      "stat": "def",
+      "start": 11.3,
+      "end": 51.7
+    }
+  },
+  {
+    "name": "ebony-bow",
+    "source_id": 15306,
+    "type": "bow",
+    "rarity": 3,
+    "hidden": true,
+    "attack": [
+      [
+        39,
+        94
+      ],
+      [
+        113,
+        169
+      ],
+      [
+        189,
+        216
+      ],
+      [
+        236,
+        263
+      ],
+      [
+        282,
+        309
+      ],
+      [
+        329,
+        355
+      ],
+      [
+        375,
+        401
+      ]
+    ],
+    "secondary": {
+      "stat": "atk",
+      "start": 7.7,
+      "end": 35.2
+    }
+  },
+  {
+    "name": "elegy-for-the-end",
+    "source_id": 15503,
+    "type": "bow",
+    "rarity": 5,
+    "hidden": false,
+    "attack": [
+      [
+        46,
+        122
+      ],
+      [
+        153,
+        235
+      ],
+      [
+        266,
+        308
+      ],
+      [
+        340,
+        382
+      ],
+      [
+        414,
+        457
+      ],
+      [
+        488,
+        532
+      ],
+      [
+        563,
+        608
+      ]
+    ],
+    "secondary": {
+      "stat": "energy_recharge",
+      "start": 12.0,
+      "end": 55.1
+    }
+  },
+  {
+    "name": "end-of-the-line",
+    "source_id": 15418,
+    "type": "bow",
+    "rarity": 4,
+    "hidden": false,
+    "attack": [
+      [
+        42,
+        109
+      ],
+      [
+        135,
+        205
+      ],
+      [
+        231,
+        266
+      ],
+      [
+        292,
+        327
+      ],
+      [
+        353,
+        388
+      ],
+      [
+        414,
+        449
+      ],
+      [
+        475,
+        510
+      ]
+    ],
+    "secondary": {
+      "stat": "energy_recharge",
+      "start": 10.0,
+      "end": 45.9
+    }
+  },
+  {
+    "name": "fading-twilight",
+    "source_id": 15411,
+    "type": "bow",
+    "rarity": 4,
+    "hidden": false,
+    "attack": [
+      [
+        44,
+        119
+      ],
+      [
+        144,
+        226
+      ],
+      [
+        252,
+        293
+      ],
+      [
+        319,
+        361
+      ],
+      [
+        387,
+        429
+      ],
+      [
+        455,
+        497
+      ],
+      [
+        523,
+        565
+      ]
+    ],
+    "secondary": {
+      "stat": "energy_recharge",
+      "start": 6.7,
+      "end": 30.6
+    }
+  },
+  {
+    "name": "favonius-warbow",
+    "source_id": 15401,
+    "type": "bow",
+    "rarity": 4,
+    "hidden": false,
+    "attack": [
+      [
+        41,
+        99
+      ],
+      [
+        125,
+        184
+      ],
+      [
+        210,
+        238
+      ],
+      [
+        264,
+        293
+      ],
+      [
+        319,
+        347
+      ],
+      [
+        373,
+        401
+      ],
+      [
+        427,
+        454
+      ]
+    ],
+    "secondary": {
+      "stat": "energy_recharge",
+      "start": 13.3,
+      "end": 61.3
+    }
+  },
+  {
+    "name": "flower-wreathed-feathers",
+    "source_id": 15430,
+    "type": "bow",
+    "rarity": 4,
+    "hidden": false,
+    "attack": [
+      [
+        42,
+        109
+      ],
+      [
+        135,
+        205
+      ],
+      [
+        231,
+        266
+      ],
+      [
+        292,
+        327
+      ],
+      [
+        353,
+        388
+      ],
+      [
+        414,
+        449
+      ],
+      [
+        475,
+        510
+      ]
+    ],
+    "secondary": {
+      "stat": "atk",
+      "start": 9.0,
+      "end": 41.3
+    }
+  },
+  {
+    "name": "golden-frostbound-oath",
+    "source_id": 15516,
+    "type": "bow",
+    "rarity": 5,
+    "hidden": false,
+    "attack": [
+      [
+        44,
+        110
+      ],
+      [
+        141,
+        210
+      ],
+      [
+        241,
+        275
+      ],
+      [
+        307,
+        341
+      ],
+      [
+        373,
+        408
+      ],
+      [
+        439,
+        475
+      ],
+      [
+        506,
+        542
+      ]
+    ],
+    "secondary": {
+      "stat": "crit_dmg",
+      "start": 19.2,
+      "end": 88.2
+    }
+  },
+  {
+    "name": "hamayumi",
+    "source_id": 15414,
+    "type": "bow",
+    "rarity": 4,
+    "hidden": false,
+    "attack": [
+      [
+        41,
+        99
+      ],
+      [
+        125,
+        184
+      ],
+      [
+        210,
+        238
+      ],
+      [
+        264,
+        293
+      ],
+      [
+        319,
+        347
+      ],
+      [
+        373,
+        401
+      ],
+      [
+        427,
+        454
+      ]
+    ],
+    "secondary": {
+      "stat": "atk",
+      "start": 12.0,
+      "end": 55.1
+    }
+  },
+  {
+    "name": "hunters-bow",
+    "source_id": 15101,
+    "type": "bow",
+    "rarity": 1,
+    "hidden": false,
+    "attack": [
+      [
+        23,
+        56
+      ],
+      [
+        68,
+        102
+      ],
+      [
+        113,
+        130
+      ],
+      [
+        141,
+        158
+      ],
+      [
+        169,
+        185
+      ]
+    ]
+  },
+  {
+    "name": "hunters-path",
+    "source_id": 15511,
+    "type": "bow",
+    "rarity": 5,
+    "hidden": false,
+    "attack": [
+      [
+        44,
+        110
+      ],
+      [
+        141,
+        210
+      ],
+      [
+        241,
+        275
+      ],
+      [
+        307,
+        341
+      ],
+      [
+        373,
+        408
+      ],
+      [
+        439,
+        475
+      ],
+      [
+        506,
+        542
+      ]
+    ],
+    "secondary": {
+      "stat": "crit_rate",
+      "start": 9.6,
+      "end": 44.1
+    }
+  },
+  {
+    "name": "ibis-piercer",
+    "source_id": 15419,
+    "type": "bow",
+    "rarity": 4,
+    "hidden": false,
+    "attack": [
+      [
+        44,
+        119
+      ],
+      [
+        144,
+        226
+      ],
+      [
+        252,
+        293
+      ],
+      [
+        319,
+        361
+      ],
+      [
+        387,
+        429
+      ],
+      [
+        455,
+        497
+      ],
+      [
+        523,
+        565
+      ]
+    ],
+    "secondary": {
+      "stat": "atk",
+      "start": 6.0,
+      "end": 27.6
+    }
+  },
+  {
+    "name": "jade-vista",
+    "source_id": 15435,
+    "type": "bow",
+    "rarity": 4,
+    "hidden": false,
+    "attack": [
+      [
+        42,
+        109
+      ],
+      [
+        135,
+        205
+      ],
+      [
+        231,
+        266
+      ],
+      [
+        292,
+        327
+      ],
+      [
+        353,
+        388
+      ],
+      [
+        414,
+        449
+      ],
+      [
+        475,
+        510
+      ]
+    ],
+    "secondary": {
+      "stat": "crit_rate",
+      "start": 6.0,
+      "end": 27.6
+    }
+  },
+  {
+    "name": "kings-squire",
+    "source_id": 15417,
+    "type": "bow",
+    "rarity": 4,
+    "hidden": false,
+    "attack": [
+      [
+        41,
+        99
+      ],
+      [
+        125,
+        184
+      ],
+      [
+        210,
+        238
+      ],
+      [
+        264,
+        293
+      ],
+      [
+        319,
+        347
+      ],
+      [
+        373,
+        401
+      ],
+      [
+        427,
+        454
+      ]
+    ],
+    "secondary": {
+      "stat": "atk",
+      "start": 12.0,
+      "end": 55.1
+    }
+  },
+  {
+    "name": "kunwus-wyrmbane",
+    "source_id": 15504,
+    "type": "bow",
+    "rarity": 5,
+    "hidden": true,
+    "attack": [
+      [
+        46,
+        111
+      ],
+      [
+        123,
+        189
+      ],
+      [
+        201,
+        233
+      ],
+      [
+        245,
+        277
+      ],
+      [
+        289,
+        321
+      ],
+      [
+        0,
+        0
+      ],
+      [
+        0,
+        0
+      ]
+    ]
+  },
+  {
+    "name": "messenger",
+    "source_id": 15305,
+    "type": "bow",
+    "rarity": 3,
+    "hidden": false,
+    "attack": [
+      [
+        40,
+        102
+      ],
+      [
+        121,
+        187
+      ],
+      [
+        207,
+        239
+      ],
+      [
+        259,
+        292
+      ],
+      [
+        311,
+        344
+      ],
+      [
+        363,
+        396
+      ],
+      [
+        415,
+        448
+      ]
+    ],
+    "secondary": {
+      "stat": "crit_dmg",
+      "start": 6.8,
+      "end": 31.2
+    }
+  },
+  {
+    "name": "mirror-breaker",
+    "source_id": 15506,
+    "type": "bow",
+    "rarity": 5,
+    "hidden": true,
+    "attack": [
+      [
+        43,
+        103
+      ],
+      [
+        115,
+        177
+      ],
+      [
+        189,
+        219
+      ],
+      [
+        230,
+        260
+      ],
+      [
+        272,
+        302
+      ],
+      [
+        0,
+        0
+      ],
+      [
+        0,
+        0
+      ]
+    ]
+  },
+  {
+    "name": "mitternachts-waltz",
+    "source_id": 15412,
+    "type": "bow",
+    "rarity": 4,
+    "hidden": false,
+    "attack": [
+      [
+        42,
+        109
+      ],
+      [
+        135,
+        205
+      ],
+      [
+        231,
+        266
+      ],
+      [
+        292,
+        327
+      ],
+      [
+        353,
+        388
+      ],
+      [
+        414,
+        449
+      ],
+      [
+        475,
+        510
+      ]
+    ],
+    "secondary": {
+      "stat": "physical_dmg",
+      "start": 11.3,
+      "end": 51.7
+    }
+  },
+  {
+    "name": "mouuns-moon",
+    "source_id": 15416,
+    "type": "bow",
+    "rarity": 4,
+    "hidden": false,
+    "attack": [
+      [
+        44,
+        119
+      ],
+      [
+        144,
+        226
+      ],
+      [
+        252,
+        293
+      ],
+      [
+        319,
+        361
+      ],
+      [
+        387,
+        429
+      ],
+      [
+        455,
+        497
+      ],
+      [
+        523,
+        565
+      ]
+    ],
+    "secondary": {
+      "stat": "atk",
+      "start": 6.0,
+      "end": 27.6
+    }
+  },
+  {
+    "name": "polar-star",
+    "source_id": 15507,
+    "type": "bow",
+    "rarity": 5,
+    "hidden": false,
+    "attack": [
+      [
+        46,
+        122
+      ],
+      [
+        153,
+        235
+      ],
+      [
+        266,
+        308
+      ],
+      [
+        340,
+        382
+      ],
+      [
+        414,
+        457
+      ],
+      [
+        488,
+        532
+      ],
+      [
+        563,
+        608
+      ]
+    ],
+    "secondary": {
+      "stat": "crit_rate",
+      "start": 7.2,
+      "end": 33.1
+    }
+  },
+  {
+    "name": "predator",
+    "source_id": 15415,
+    "type": "bow",
+    "rarity": 4,
+    "hidden": false,
+    "attack": [
+      [
+        42,
+        109
+      ],
+      [
+        135,
+        205
+      ],
+      [
+        231,
+        266
+      ],
+      [
+        292,
+        327
+      ],
+      [
+        353,
+        388
+      ],
+      [
+        414,
+        449
+      ],
+      [
+        475,
+        510
+      ]
+    ],
+    "secondary": {
+      "stat": "atk",
+      "start": 9.0,
+      "end": 41.3
+    }
+  },
+  {
+    "name": "primordial-jade-vista",
+    "source_id": 15505,
+    "type": "bow",
+    "rarity": 5,
+    "hidden": true,
+    "attack": [
+      [
+        46,
+        111
+      ],
+      [
+        123,
+        189
+      ],
+      [
+        201,
+        233
+      ],
+      [
+        245,
+        277
+      ],
+      [
+        289,
+        321
+      ],
+      [
+        0,
+        0
+      ],
+      [
+        0,
+        0
+      ]
+    ]
+  },
+  {
+    "name": "prototype-crescent",
+    "source_id": 15406,
+    "type": "bow",
+    "rarity": 4,
+    "hidden": false,
+    "attack": [
+      [
+        42,
+        109
+      ],
+      [
+        135,
+        205
+      ],
+      [
+        231,
+        266
+      ],
+      [
+        292,
+        327
+      ],
+      [
+        353,
+        388
+      ],
+      [
+        414,
+        449
+      ],
+      [
+        475,
+        510
+      ]
+    ],
+    "secondary": {
+      "stat": "atk",
+      "start": 9.0,
+      "end": 41.3
+    }
+  },
+  {
+    "name": "rainbow-serpents-rain-bow",
+    "source_id": 15434,
+    "type": "bow",
+    "rarity": 4,
+    "hidden": false,
+    "attack": [
+      [
+        42,
+        109
+      ],
+      [
+        135,
+        205
+      ],
+      [
+        231,
+        266
+      ],
+      [
+        292,
+        327
+      ],
+      [
+        353,
+        388
+      ],
+      [
+        414,
+        449
+      ],
+      [
+        475,
+        510
+      ]
+    ],
+    "secondary": {
+      "stat": "energy_recharge",
+      "start": 10.0,
+      "end": 45.9
+    }
+  },
+  {
+    "name": "range-gauge",
+    "source_id": 15427,
+    "type": "bow",
+    "rarity": 4,
+    "hidden": false,
+    "attack": [
+      [
+        44,
+        119
+      ],
+      [
+        144,
+        226
+      ],
+      [
+        252,
+        293
+      ],
+      [
+        319,
+        361
+      ],
+      [
+        387,
+        429
+      ],
+      [
+        455,
+        497
+      ],
+      [
+        523,
+        565
+      ]
+    ],
+    "secondary": {
+      "stat": "atk",
+      "start": 6.0,
+      "end": 27.6
+    }
+  },
+  {
+    "name": "raven-bow",
+    "source_id": 15301,
+    "type": "bow",
+    "rarity": 3,
+    "hidden": false,
+    "attack": [
+      [
+        40,
+        102
+      ],
+      [
+        121,
+        187
+      ],
+      [
+        207,
+        239
+      ],
+      [
+        259,
+        292
+      ],
+      [
+        311,
+        344
+      ],
+      [
+        363,
+        396
+      ],
+      [
+        415,
+        448
+      ]
+    ],
+    "secondary": {
+      "stat": "elemental_mastery",
+      "start": 20.0,
+      "end": 94.0
+    }
+  },
+  {
+    "name": "recurve-bow",
+    "source_id": 15303,
+    "type": "bow",
+    "rarity": 3,
+    "hidden": false,
+    "attack": [
+      [
+        38,
+        86
+      ],
+      [
+        105,
+        151
+      ],
+      [
+        171,
+        193
+      ],
+      [
+        212,
+        234
+      ],
+      [
+        253,
+        274
+      ],
+      [
+        294,
+        314
+      ],
+      [
+        334,
+        354
+      ]
+    ],
+    "secondary": {
+      "stat": "hp",
+      "start": 10.2,
+      "end": 46.9
+    }
+  },
+  {
+    "name": "royal-bow",
+    "source_id": 15404,
+    "type": "bow",
+    "rarity": 4,
+    "hidden": false,
+    "attack": [
+      [
+        42,
+        109
+      ],
+      [
+        135,
+        205
+      ],
+      [
+        231,
+        266
+      ],
+      [
+        292,
+        327
+      ],
+      [
+        353,
+        388
+      ],
+      [
+        414,
+        449
+      ],
+      [
+        475,
+        510
+      ]
+    ],
+    "secondary": {
+      "stat": "atk",
+      "start": 9.0,
+      "end": 41.3
+    }
+  },
+  {
+    "name": "rust",
+    "source_id": 15405,
+    "type": "bow",
+    "rarity": 4,
+    "hidden": false,
+    "attack": [
+      [
+        42,
+        109
+      ],
+      [
+        135,
+        205
+      ],
+      [
+        231,
+        266
+      ],
+      [
+        292,
+        327
+      ],
+      [
+        353,
+        388
+      ],
+      [
+        414,
+        449
+      ],
+      [
+        475,
+        510
+      ]
+    ],
+    "secondary": {
+      "stat": "atk",
+      "start": 9.0,
+      "end": 41.3
+    }
+  },
+  {
+    "name": "sacrificial-bow",
+    "source_id": 15403,
+    "type": "bow",
+    "rarity": 4,
+    "hidden": false,
+    "attack": [
+      [
+        44,
+        119
+      ],
+      [
+        144,
+        226
+      ],
+      [
+        252,
+        293
+      ],
+      [
+        319,
+        361
+      ],
+      [
+        387,
+        429
+      ],
+      [
+        455,
+        497
+      ],
+      [
+        523,
+        565
+      ]
+    ],
+    "secondary": {
+      "stat": "energy_recharge",
+      "start": 6.7,
+      "end": 30.6
+    }
+  },
+  {
+    "name": "scion-of-the-blazing-sun",
+    "source_id": 15424,
+    "type": "bow",
+    "rarity": 4,
+    "hidden": false,
+    "attack": [
+      [
+        44,
+        119
+      ],
+      [
+        144,
+        226
+      ],
+      [
+        252,
+        293
+      ],
+      [
+        319,
+        361
+      ],
+      [
+        387,
+        429
+      ],
+      [
+        455,
+        497
+      ],
+      [
+        523,
+        565
+      ]
+    ],
+    "secondary": {
+      "stat": "crit_rate",
+      "start": 4.0,
+      "end": 18.4
+    }
+  },
+  {
+    "name": "seasoned-hunters-bow",
+    "source_id": 15201,
+    "type": "bow",
+    "rarity": 2,
+    "hidden": false,
+    "attack": [
+      [
+        33,
+        80
+      ],
+      [
+        91,
+        139
+      ],
+      [
+        151,
+        174
+      ],
+      [
+        186,
+        209
+      ],
+      [
+        220,
+        243
+      ]
+    ]
+  },
+  {
+    "name": "sequence-of-solitude",
+    "source_id": 15432,
+    "type": "bow",
+    "rarity": 4,
+    "hidden": false,
+    "attack": [
+      [
+        42,
+        109
+      ],
+      [
+        135,
+        205
+      ],
+      [
+        231,
+        266
+      ],
+      [
+        292,
+        327
+      ],
+      [
+        353,
+        388
+      ],
+      [
+        414,
+        449
+      ],
+      [
+        475,
+        510
+      ]
+    ],
+    "secondary": {
+      "stat": "hp",
+      "start": 9.0,
+      "end": 41.3
+    }
+  },
+  {
+    "name": "sharpshooters-oath",
+    "source_id": 15302,
+    "type": "bow",
+    "rarity": 3,
+    "hidden": false,
+    "attack": [
+      [
+        39,
+        94
+      ],
+      [
+        113,
+        169
+      ],
+      [
+        189,
+        216
+      ],
+      [
+        236,
+        263
+      ],
+      [
+        282,
+        309
+      ],
+      [
+        329,
+        355
+      ],
+      [
+        375,
+        401
+      ]
+    ],
+    "secondary": {
+      "stat": "crit_dmg",
+      "start": 10.2,
+      "end": 46.9
+    }
+  },
+  {
+    "name": "silverdawn",
+    "source_id": 15517,
+    "type": "bow",
+    "rarity": 5,
+    "hidden": false,
+    "attack": [
+      [
+        48,
+        133
+      ],
+      [
+        164,
+        261
+      ],
+      [
+        292,
+        341
+      ],
+      [
+        373,
+        423
+      ],
+      [
+        455,
+        506
+      ],
+      [
+        537,
+        590
+      ],
+      [
+        621,
+        674
+      ]
+    ],
+    "secondary": {
+      "stat": "crit_dmg",
+      "start": 9.6,
+      "end": 44.1
+    }
+  },
+  {
+    "name": "silvershower-heartstrings",
+    "source_id": 15513,
+    "type": "bow",
+    "rarity": 5,
+    "hidden": false,
+    "attack": [
+      [
+        44,
+        110
+      ],
+      [
+        141,
+        210
+      ],
+      [
+        241,
+        275
+      ],
+      [
+        307,
+        341
+      ],
+      [
+        373,
+        408
+      ],
+      [
+        439,
+        475
+      ],
+      [
+        506,
+        542
+      ]
+    ],
+    "secondary": {
+      "stat": "hp",
+      "start": 14.4,
+      "end": 66.2
+    }
+  },
+  {
+    "name": "skyward-harp",
+    "source_id": 15501,
+    "type": "bow",
+    "rarity": 5,
+    "hidden": false,
+    "attack": [
+      [
+        48,
+        133
+      ],
+      [
+        164,
+        261
+      ],
+      [
+        292,
+        341
+      ],
+      [
+        373,
+        423
+      ],
+      [
+        455,
+        506
+      ],
+      [
+        537,
+        590
+      ],
+      [
+        621,
+        674
+      ]
+    ],
+    "secondary": {
+      "stat": "crit_rate",
+      "start": 4.8,
+      "end": 22.1
+    }
+  },
+  {
+    "name": "slingshot",
+    "source_id": 15304,
+    "type": "bow",
+    "rarity": 3,
+    "hidden": false,
+    "attack": [
+      [
+        38,
+        86
+      ],
+      [
+        105,
+        151
+      ],
+      [
+        171,
+        193
+      ],
+      [
+        212,
+        234
+      ],
+      [
+        253,
+        274
+      ],
+      [
+        294,
+        314
+      ],
+      [
+        334,
+        354
+      ]
+    ],
+    "secondary": {
+      "stat": "crit_rate",
+      "start": 6.8,
+      "end": 31.2
+    }
+  },
+  {
+    "name": "snare-hook",
+    "source_id": 15433,
+    "type": "bow",
+    "rarity": 4,
+    "hidden": false,
+    "attack": [
+      [
+        41,
+        99
+      ],
+      [
+        125,
+        184
+      ],
+      [
+        210,
+        238
+      ],
+      [
+        264,
+        293
+      ],
+      [
+        319,
+        347
+      ],
+      [
+        373,
+        401
+      ],
+      [
+        427,
+        454
+      ]
+    ],
+    "secondary": {
+      "stat": "energy_recharge",
+      "start": 13.3,
+      "end": 61.3
+    }
+  },
+  {
+    "name": "song-of-stillness",
+    "source_id": 15425,
+    "type": "bow",
+    "rarity": 4,
+    "hidden": false,
+    "attack": [
+      [
+        42,
+        109
+      ],
+      [
+        135,
+        205
+      ],
+      [
+        231,
+        266
+      ],
+      [
+        292,
+        327
+      ],
+      [
+        353,
+        388
+      ],
+      [
+        414,
+        449
+      ],
+      [
+        475,
+        510
+      ]
+    ],
+    "secondary": {
+      "stat": "atk",
+      "start": 9.0,
+      "end": 41.3
+    }
+  },
+  {
+    "name": "the-daybreak-chronicles",
+    "source_id": 15515,
+    "type": "bow",
+    "rarity": 5,
+    "hidden": false,
+    "attack": [
+      [
+        48,
+        133
+      ],
+      [
+        164,
+        261
+      ],
+      [
+        292,
+        341
+      ],
+      [
+        373,
+        423
+      ],
+      [
+        455,
+        506
+      ],
+      [
+        537,
+        590
+      ],
+      [
+        621,
+        674
+      ]
+    ],
+    "secondary": {
+      "stat": "crit_dmg",
+      "start": 9.6,
+      "end": 44.1
+    }
+  },
+  {
+    "name": "the-first-great-magic",
+    "source_id": 15512,
+    "type": "bow",
+    "rarity": 5,
+    "hidden": false,
+    "attack": [
+      [
+        46,
+        122
+      ],
+      [
+        153,
+        235
+      ],
+      [
+        266,
+        308
+      ],
+      [
+        340,
+        382
+      ],
+      [
+        414,
+        457
+      ],
+      [
+        488,
+        532
+      ],
+      [
+        563,
+        608
+      ]
+    ],
+    "secondary": {
+      "stat": "crit_dmg",
+      "start": 14.4,
+      "end": 66.2
+    }
+  },
+  {
+    "name": "the-stringless",
+    "source_id": 15402,
+    "type": "bow",
+    "rarity": 4,
+    "hidden": false,
+    "attack": [
+      [
+        42,
+        109
+      ],
+      [
+        135,
+        205
+      ],
+      [
+        231,
+        266
+      ],
+      [
+        292,
+        327
+      ],
+      [
+        353,
+        388
+      ],
+      [
+        414,
+        449
+      ],
+      [
+        475,
+        510
+      ]
+    ],
+    "secondary": {
+      "stat": "elemental_mastery",
+      "start": 36.0,
+      "end": 165.0
+    }
+  },
+  {
+    "name": "the-viridescent-hunt",
+    "source_id": 15409,
+    "type": "bow",
+    "rarity": 4,
+    "hidden": false,
+    "attack": [
+      [
+        42,
+        109
+      ],
+      [
+        135,
+        205
+      ],
+      [
+        231,
+        266
+      ],
+      [
+        292,
+        327
+      ],
+      [
+        353,
+        388
+      ],
+      [
+        414,
+        449
+      ],
+      [
+        475,
+        510
+      ]
+    ],
+    "secondary": {
+      "stat": "crit_rate",
+      "start": 6.0,
+      "end": 27.6
+    }
+  },
+  {
+    "name": "thundering-pulse",
+    "source_id": 15509,
+    "type": "bow",
+    "rarity": 5,
+    "hidden": false,
+    "attack": [
+      [
+        46,
+        122
+      ],
+      [
+        153,
+        235
+      ],
+      [
+        266,
+        308
+      ],
+      [
+        340,
+        382
+      ],
+      [
+        414,
+        457
+      ],
+      [
+        488,
+        532
+      ],
+      [
+        563,
+        608
+      ]
+    ],
+    "secondary": {
+      "stat": "crit_dmg",
+      "start": 14.4,
+      "end": 66.2
+    }
+  },
+  {
+    "name": "windblume-ode",
+    "source_id": 15413,
+    "type": "bow",
+    "rarity": 4,
+    "hidden": false,
+    "attack": [
+      [
+        42,
+        109
+      ],
+      [
+        135,
+        205
+      ],
+      [
+        231,
+        266
+      ],
+      [
+        292,
+        327
+      ],
+      [
+        353,
+        388
+      ],
+      [
+        414,
+        449
+      ],
+      [
+        475,
+        510
+      ]
+    ],
+    "secondary": {
+      "stat": "elemental_mastery",
+      "start": 36.0,
+      "end": 165.0
+    }
+  },
+  {
+    "name": "a-thousand-floating-dreams",
+    "source_id": 14511,
+    "type": "catalyst",
+    "rarity": 5,
+    "hidden": false,
+    "attack": [
+      [
+        44,
+        110
+      ],
+      [
+        141,
+        210
+      ],
+      [
+        241,
+        275
+      ],
+      [
+        307,
+        341
+      ],
+      [
+        373,
+        408
+      ],
+      [
+        439,
+        475
+      ],
+      [
+        506,
+        542
+      ]
+    ],
+    "secondary": {
+      "stat": "elemental_mastery",
+      "start": 58.0,
+      "end": 265.0
+    }
+  },
+  {
+    "name": "amber-bead",
+    "source_id": 14306,
+    "type": "catalyst",
+    "rarity": 3,
+    "hidden": true,
+    "attack": [
+      [
+        39,
+        94
+      ],
+      [
+        113,
+        169
+      ],
+      [
+        189,
+        216
+      ],
+      [
+        236,
+        263
+      ],
+      [
+        282,
+        309
+      ],
+      [
+        329,
+        355
+      ],
+      [
+        375,
+        401
+      ]
+    ],
+    "secondary": {
+      "stat": "elemental_mastery",
+      "start": 31.0,
+      "end": 141.0
+    }
+  },
+  {
+    "name": "angelos-heptades",
+    "source_id": 14523,
+    "type": "catalyst",
+    "rarity": 5,
+    "hidden": false,
+    "attack": [
+      [
+        49,
+        145
+      ],
+      [
+        176,
+        286
+      ],
+      [
+        317,
+        374
+      ],
+      [
+        406,
+        464
+      ],
+      [
+        495,
+        555
+      ],
+      [
+        586,
+        648
+      ],
+      [
+        679,
+        741
+      ]
+    ],
+    "secondary": {
+      "stat": "atk",
+      "start": 3.6,
+      "end": 16.5
+    }
+  },
+  {
+    "name": "apprentices-notes",
+    "source_id": 14101,
+    "type": "catalyst",
+    "rarity": 1,
+    "hidden": false,
+    "attack": [
+      [
+        23,
+        56
+      ],
+      [
+        68,
+        102
+      ],
+      [
+        113,
+        130
+      ],
+      [
+        141,
+        158
+      ],
+      [
+        169,
+        185
+      ]
+    ]
+  },
+  {
+    "name": "ash-graven-drinking-horn",
+    "source_id": 14427,
+    "type": "catalyst",
+    "rarity": 4,
+    "hidden": false,
+    "attack": [
+      [
+        42,
+        109
+      ],
+      [
+        135,
+        205
+      ],
+      [
+        231,
+        266
+      ],
+      [
+        292,
+        327
+      ],
+      [
+        353,
+        388
+      ],
+      [
+        414,
+        449
+      ],
+      [
+        475,
+        510
+      ]
+    ],
+    "secondary": {
+      "stat": "hp",
+      "start": 9.0,
+      "end": 41.3
+    }
+  },
+  {
+    "name": "ballad-of-the-boundless-blue",
+    "source_id": 14426,
+    "type": "catalyst",
+    "rarity": 4,
+    "hidden": false,
+    "attack": [
+      [
+        44,
+        119
+      ],
+      [
+        144,
+        226
+      ],
+      [
+        252,
+        293
+      ],
+      [
+        319,
+        361
+      ],
+      [
+        387,
+        429
+      ],
+      [
+        455,
+        497
+      ],
+      [
+        523,
+        565
+      ]
+    ],
+    "secondary": {
+      "stat": "energy_recharge",
+      "start": 6.7,
+      "end": 30.6
+    }
+  },
+  {
+    "name": "blackcliff-agate",
+    "source_id": 14408,
+    "type": "catalyst",
+    "rarity": 4,
+    "hidden": false,
+    "attack": [
+      [
+        42,
+        109
+      ],
+      [
+        135,
+        205
+      ],
+      [
+        231,
+        266
+      ],
+      [
+        292,
+        327
+      ],
+      [
+        353,
+        388
+      ],
+      [
+        414,
+        449
+      ],
+      [
+        475,
+        510
+      ]
+    ],
+    "secondary": {
+      "stat": "crit_dmg",
+      "start": 12.0,
+      "end": 55.1
+    }
+  },
+  {
+    "name": "blackmarrow-lantern",
+    "source_id": 14433,
+    "type": "catalyst",
+    "rarity": 4,
+    "hidden": false,
+    "attack": [
+      [
+        41,
+        99
+      ],
+      [
+        125,
+        184
+      ],
+      [
+        210,
+        238
+      ],
+      [
+        264,
+        293
+      ],
+      [
+        319,
+        347
+      ],
+      [
+        373,
+        401
+      ],
+      [
+        427,
+        454
+      ]
+    ],
+    "secondary": {
+      "stat": "elemental_mastery",
+      "start": 48.0,
+      "end": 221.0
+    }
+  },
+  {
+    "name": "cashflow-supervision",
+    "source_id": 14513,
+    "type": "catalyst",
+    "rarity": 5,
+    "hidden": false,
+    "attack": [
+      [
+        48,
+        133
+      ],
+      [
+        164,
+        261
+      ],
+      [
+        292,
+        341
+      ],
+      [
+        373,
+        423
+      ],
+      [
+        455,
+        506
+      ],
+      [
+        537,
+        590
+      ],
+      [
+        621,
+        674
+      ]
+    ],
+    "secondary": {
+      "stat": "crit_rate",
+      "start": 4.8,
+      "end": 22.1
+    }
+  },
+  {
+    "name": "clash-of-kings",
+    "source_id": 14435,
+    "type": "catalyst",
+    "rarity": 4,
+    "hidden": false,
+    "attack": [
+      [
+        42,
+        109
+      ],
+      [
+        135,
+        205
+      ],
+      [
+        231,
+        266
+      ],
+      [
+        292,
+        327
+      ],
+      [
+        353,
+        388
+      ],
+      [
+        414,
+        449
+      ],
+      [
+        475,
+        510
+      ]
+    ],
+    "secondary": {
+      "stat": "crit_rate",
+      "start": 6.0,
+      "end": 27.6
+    }
+  },
+  {
+    "name": "cranes-echoing-call",
+    "source_id": 14515,
+    "type": "catalyst",
+    "rarity": 5,
+    "hidden": false,
+    "attack": [
+      [
+        49,
+        145
+      ],
+      [
+        176,
+        286
+      ],
+      [
+        317,
+        374
+      ],
+      [
+        406,
+        464
+      ],
+      [
+        495,
+        555
+      ],
+      [
+        586,
+        648
+      ],
+      [
+        679,
+        741
+      ]
+    ],
+    "secondary": {
+      "stat": "atk",
+      "start": 3.6,
+      "end": 16.5
+    }
+  },
+  {
+    "name": "dawning-frost",
+    "source_id": 14434,
+    "type": "catalyst",
+    "rarity": 4,
+    "hidden": false,
+    "attack": [
+      [
+        42,
+        109
+      ],
+      [
+        135,
+        205
+      ],
+      [
+        231,
+        266
+      ],
+      [
+        292,
+        327
+      ],
+      [
+        353,
+        388
+      ],
+      [
+        414,
+        449
+      ],
+      [
+        475,
+        510
+      ]
+    ],
+    "secondary": {
+      "stat": "crit_dmg",
+      "start": 12.0,
+      "end": 55.1
+    }
+  },
+  {
+    "name": "dodoco-tales",
+    "source_id": 14413,
+    "type": "catalyst",
+    "rarity": 4,
+    "hidden": false,
+    "attack": [
+      [
+        41,
+        99
+      ],
+      [
+        125,
+        184
+      ],
+      [
+        210,
+        238
+      ],
+      [
+        264,
+        293
+      ],
+      [
+        319,
+        347
+      ],
+      [
+        373,
+        401
+      ],
+      [
+        427,
+        454
+      ]
+    ],
+    "secondary": {
+      "stat": "atk",
+      "start": 12.0,
+      "end": 55.1
+    }
+  },
+  {
+    "name": "echoes-of-the-heart",
+    "source_id": 14436,
+    "type": "catalyst",
+    "rarity": 4,
+    "hidden": false,
+    "attack": [
+      [
+        44,
+        119
+      ],
+      [
+        144,
+        226
+      ],
+      [
+        252,
+        293
+      ],
+      [
+        319,
+        361
+      ],
+      [
+        387,
+        429
+      ],
+      [
+        455,
+        497
+      ],
+      [
+        523,
+        565
+      ]
+    ],
+    "secondary": {
+      "stat": "atk",
+      "start": 6.0,
+      "end": 27.6
+    }
+  },
+  {
+    "name": "emerald-orb",
+    "source_id": 14304,
+    "type": "catalyst",
+    "rarity": 3,
+    "hidden": false,
+    "attack": [
+      [
+        40,
+        102
+      ],
+      [
+        121,
+        187
+      ],
+      [
+        207,
+        239
+      ],
+      [
+        259,
+        292
+      ],
+      [
+        311,
+        344
+      ],
+      [
+        363,
+        396
+      ],
+      [
+        415,
+        448
+      ]
+    ],
+    "secondary": {
+      "stat": "elemental_mastery",
+      "start": 20.0,
+      "end": 94.0
+    }
+  },
+  {
+    "name": "etherlight-spindlelute",
+    "source_id": 14432,
+    "type": "catalyst",
+    "rarity": 4,
+    "hidden": false,
+    "attack": [
+      [
+        42,
+        109
+      ],
+      [
+        135,
+        205
+      ],
+      [
+        231,
+        266
+      ],
+      [
+        292,
+        327
+      ],
+      [
+        353,
+        388
+      ],
+      [
+        414,
+        449
+      ],
+      [
+        475,
+        510
+      ]
+    ],
+    "secondary": {
+      "stat": "energy_recharge",
+      "start": 10.0,
+      "end": 45.9
+    }
+  },
+  {
+    "name": "everlasting-moonglow",
+    "source_id": 14506,
+    "type": "catalyst",
+    "rarity": 5,
+    "hidden": false,
+    "attack": [
+      [
+        46,
+        122
+      ],
+      [
+        153,
+        235
+      ],
+      [
+        266,
+        308
+      ],
+      [
+        340,
+        382
+      ],
+      [
+        414,
+        457
+      ],
+      [
+        488,
+        532
+      ],
+      [
+        563,
+        608
+      ]
+    ],
+    "secondary": {
+      "stat": "hp",
+      "start": 10.8,
+      "end": 49.6
+    }
+  },
+  {
+    "name": "eye-of-perception",
+    "source_id": 14409,
+    "type": "catalyst",
+    "rarity": 4,
+    "hidden": false,
+    "attack": [
+      [
+        41,
+        99
+      ],
+      [
+        125,
+        184
+      ],
+      [
+        210,
+        238
+      ],
+      [
+        264,
+        293
+      ],
+      [
+        319,
+        347
+      ],
+      [
+        373,
+        401
+      ],
+      [
+        427,
+        454
+      ]
+    ],
+    "secondary": {
+      "stat": "atk",
+      "start": 12.0,
+      "end": 55.1
+    }
+  },
+  {
+    "name": "favonius-codex",
+    "source_id": 14401,
+    "type": "catalyst",
+    "rarity": 4,
+    "hidden": false,
+    "attack": [
+      [
+        42,
+        109
+      ],
+      [
+        135,
+        205
+      ],
+      [
+        231,
+        266
+      ],
+      [
+        292,
+        327
+      ],
+      [
+        353,
+        388
+      ],
+      [
+        414,
+        449
+      ],
+      [
+        475,
+        510
+      ]
+    ],
+    "secondary": {
+      "stat": "energy_recharge",
+      "start": 10.0,
+      "end": 45.9
+    }
+  },
+  {
+    "name": "flowing-purity",
+    "source_id": 14425,
+    "type": "catalyst",
+    "rarity": 4,
+    "hidden": false,
+    "attack": [
+      [
+        44,
+        119
+      ],
+      [
+        144,
+        226
+      ],
+      [
+        252,
+        293
+      ],
+      [
+        319,
+        361
+      ],
+      [
+        387,
+        429
+      ],
+      [
+        455,
+        497
+      ],
+      [
+        523,
+        565
+      ]
+    ],
+    "secondary": {
+      "stat": "atk",
+      "start": 6.0,
+      "end": 27.6
+    }
+  },
+  {
+    "name": "frostbearer",
+    "source_id": 14412,
+    "type": "catalyst",
+    "rarity": 4,
+    "hidden": false,
+    "attack": [
+      [
+        42,
+        109
+      ],
+      [
+        135,
+        205
+      ],
+      [
+        231,
+        266
+      ],
+      [
+        292,
+        327
+      ],
+      [
+        353,
+        388
+      ],
+      [
+        414,
+        449
+      ],
+      [
+        475,
+        510
+      ]
+    ],
+    "secondary": {
+      "stat": "atk",
+      "start": 9.0,
+      "end": 41.3
+    }
+  },
+  {
+    "name": "fruit-of-fulfillment",
+    "source_id": 14417,
+    "type": "catalyst",
+    "rarity": 4,
+    "hidden": false,
+    "attack": [
+      [
+        42,
+        109
+      ],
+      [
+        135,
+        205
+      ],
+      [
+        231,
+        266
+      ],
+      [
+        292,
+        327
+      ],
+      [
+        353,
+        388
+      ],
+      [
+        414,
+        449
+      ],
+      [
+        475,
+        510
+      ]
+    ],
+    "secondary": {
+      "stat": "energy_recharge",
+      "start": 10.0,
+      "end": 45.9
+    }
+  },
+  {
+    "name": "hakushin-ring",
+    "source_id": 14414,
+    "type": "catalyst",
+    "rarity": 4,
+    "hidden": false,
+    "attack": [
+      [
+        44,
+        119
+      ],
+      [
+        144,
+        226
+      ],
+      [
+        252,
+        293
+      ],
+      [
+        319,
+        361
+      ],
+      [
+        387,
+        429
+      ],
+      [
+        455,
+        497
+      ],
+      [
+        523,
+        565
+      ]
+    ],
+    "secondary": {
+      "stat": "energy_recharge",
+      "start": 6.7,
+      "end": 30.6
+    }
+  },
+  {
+    "name": "hymn-of-the-maelstrom",
+    "source_id": 14524,
+    "type": "catalyst",
+    "rarity": 5,
+    "hidden": false,
+    "attack": [
+      [
+        44,
+        110
+      ],
+      [
+        141,
+        210
+      ],
+      [
+        241,
+        275
+      ],
+      [
+        307,
+        341
+      ],
+      [
+        373,
+        408
+      ],
+      [
+        439,
+        475
+      ],
+      [
+        506,
+        542
+      ]
+    ],
+    "secondary": {
+      "stat": "hp",
+      "start": 14.4,
+      "end": 66.2
+    }
+  },
+  {
+    "name": "jadefalls-splendor",
+    "source_id": 14505,
+    "type": "catalyst",
+    "rarity": 5,
+    "hidden": false,
+    "attack": [
+      [
+        46,
+        122
+      ],
+      [
+        153,
+        235
+      ],
+      [
+        266,
+        308
+      ],
+      [
+        340,
+        382
+      ],
+      [
+        414,
+        457
+      ],
+      [
+        488,
+        532
+      ],
+      [
+        563,
+        608
+      ]
+    ],
+    "secondary": {
+      "stat": "hp",
+      "start": 10.8,
+      "end": 49.6
+    }
+  },
+  {
+    "name": "kaguras-verity",
+    "source_id": 14509,
+    "type": "catalyst",
+    "rarity": 5,
+    "hidden": false,
+    "attack": [
+      [
+        46,
+        122
+      ],
+      [
+        153,
+        235
+      ],
+      [
+        266,
+        308
+      ],
+      [
+        340,
+        382
+      ],
+      [
+        414,
+        457
+      ],
+      [
+        488,
+        532
+      ],
+      [
+        563,
+        608
+      ]
+    ],
+    "secondary": {
+      "stat": "crit_dmg",
+      "start": 14.4,
+      "end": 66.2
+    }
+  },
+  {
+    "name": "lost-ballade",
+    "source_id": 14503,
+    "type": "catalyst",
+    "rarity": 5,
+    "hidden": true,
+    "attack": [
+      [
+        46,
+        111
+      ],
+      [
+        123,
+        189
+      ],
+      [
+        201,
+        233
+      ],
+      [
+        245,
+        277
+      ],
+      [
+        289,
+        321
+      ],
+      [
+        0,
+        0
+      ],
+      [
+        0,
+        0
+      ]
+    ]
+  },
+  {
+    "name": "lost-prayer-to-the-sacred-winds",
+    "source_id": 14502,
+    "type": "catalyst",
+    "rarity": 5,
+    "hidden": false,
+    "attack": [
+      [
+        46,
+        122
+      ],
+      [
+        153,
+        235
+      ],
+      [
+        266,
+        308
+      ],
+      [
+        340,
+        382
+      ],
+      [
+        414,
+        457
+      ],
+      [
+        488,
+        532
+      ],
+      [
+        563,
+        608
+      ]
+    ],
+    "secondary": {
+      "stat": "crit_rate",
+      "start": 7.2,
+      "end": 33.1
+    }
+  },
+  {
+    "name": "magic-guide",
+    "source_id": 14301,
+    "type": "catalyst",
+    "rarity": 3,
+    "hidden": false,
+    "attack": [
+      [
+        38,
+        86
+      ],
+      [
+        105,
+        151
+      ],
+      [
+        171,
+        193
+      ],
+      [
+        212,
+        234
+      ],
+      [
+        253,
+        274
+      ],
+      [
+        294,
+        314
+      ],
+      [
+        334,
+        354
+      ]
+    ],
+    "secondary": {
+      "stat": "elemental_mastery",
+      "start": 41.0,
+      "end": 187.0
+    }
+  },
+  {
+    "name": "mappa-mare",
+    "source_id": 14407,
+    "type": "catalyst",
+    "rarity": 4,
+    "hidden": false,
+    "attack": [
+      [
+        44,
+        119
+      ],
+      [
+        144,
+        226
+      ],
+      [
+        252,
+        293
+      ],
+      [
+        319,
+        361
+      ],
+      [
+        387,
+        429
+      ],
+      [
+        455,
+        497
+      ],
+      [
+        523,
+        565
+      ]
+    ],
+    "secondary": {
+      "stat": "elemental_mastery",
+      "start": 24.0,
+      "end": 110.0
+    }
+  },
+  {
+    "name": "memory-of-dust",
+    "source_id": 14504,
+    "type": "catalyst",
+    "rarity": 5,
+    "hidden": false,
+    "attack": [
+      [
+        46,
+        122
+      ],
+      [
+        153,
+        235
+      ],
+      [
+        266,
+        308
+      ],
+      [
+        340,
+        382
+      ],
+      [
+        414,
+        457
+      ],
+      [
+        488,
+        532
+      ],
+      [
+        563,
+        608
+      ]
+    ],
+    "secondary": {
+      "stat": "atk",
+      "start": 10.8,
+      "end": 49.6
+    }
+  },
+  {
+    "name": "nightweavers-looking-glass",
+    "source_id": 14520,
+    "type": "catalyst",
+    "rarity": 5,
+    "hidden": false,
+    "attack": [
+      [
+        44,
+        110
+      ],
+      [
+        141,
+        210
+      ],
+      [
+        241,
+        275
+      ],
+      [
+        307,
+        341
+      ],
+      [
+        373,
+        408
+      ],
+      [
+        439,
+        475
+      ],
+      [
+        506,
+        542
+      ]
+    ],
+    "secondary": {
+      "stat": "elemental_mastery",
+      "start": 58.0,
+      "end": 265.0
+    }
+  },
+  {
+    "name": "nocturnes-curtain-call",
+    "source_id": 14522,
+    "type": "catalyst",
+    "rarity": 5,
+    "hidden": false,
+    "attack": [
+      [
+        44,
+        110
+      ],
+      [
+        141,
+        210
+      ],
+      [
+        241,
+        275
+      ],
+      [
+        307,
+        341
+      ],
+      [
+        373,
+        408
+      ],
+      [
+        439,
+        475
+      ],
+      [
+        506,
+        542
+      ]
+    ],
+    "secondary": {
+      "stat": "crit_dmg",
+      "start": 19.2,
+      "end": 88.2
+    }
+  },
+  {
+    "name": "oathsworn-eye",
+    "source_id": 14415,
+    "type": "catalyst",
+    "rarity": 4,
+    "hidden": false,
+    "attack": [
+      [
+        44,
+        119
+      ],
+      [
+        144,
+        226
+      ],
+      [
+        252,
+        293
+      ],
+      [
+        319,
+        361
+      ],
+      [
+        387,
+        429
+      ],
+      [
+        455,
+        497
+      ],
+      [
+        523,
+        565
+      ]
+    ],
+    "secondary": {
+      "stat": "atk",
+      "start": 6.0,
+      "end": 27.6
+    }
+  },
+  {
+    "name": "otherworldly-story",
+    "source_id": 14303,
+    "type": "catalyst",
+    "rarity": 3,
+    "hidden": false,
+    "attack": [
+      [
+        39,
+        94
+      ],
+      [
+        113,
+        169
+      ],
+      [
+        189,
+        216
+      ],
+      [
+        236,
+        263
+      ],
+      [
+        282,
+        309
+      ],
+      [
+        329,
+        355
+      ],
+      [
+        375,
+        401
+      ]
+    ],
+    "secondary": {
+      "stat": "energy_recharge",
+      "start": 8.5,
+      "end": 39.0
+    }
+  },
+  {
+    "name": "pocket-grimoire",
+    "source_id": 14201,
+    "type": "catalyst",
+    "rarity": 2,
+    "hidden": false,
+    "attack": [
+      [
+        33,
+        80
+      ],
+      [
+        91,
+        139
+      ],
+      [
+        151,
+        174
+      ],
+      [
+        186,
+        209
+      ],
+      [
+        220,
+        243
+      ]
+    ]
+  },
+  {
+    "name": "prototype-amber",
+    "source_id": 14406,
+    "type": "catalyst",
+    "rarity": 4,
+    "hidden": false,
+    "attack": [
+      [
+        42,
+        109
+      ],
+      [
+        135,
+        205
+      ],
+      [
+        231,
+        266
+      ],
+      [
+        292,
+        327
+      ],
+      [
+        353,
+        388
+      ],
+      [
+        414,
+        449
+      ],
+      [
+        475,
+        510
+      ]
+    ],
+    "secondary": {
+      "stat": "hp",
+      "start": 9.0,
+      "end": 41.3
+    }
+  },
+  {
+    "name": "reliquary-of-truth",
+    "source_id": 14521,
+    "type": "catalyst",
+    "rarity": 5,
+    "hidden": false,
+    "attack": [
+      [
+        44,
+        110
+      ],
+      [
+        141,
+        210
+      ],
+      [
+        241,
+        275
+      ],
+      [
+        307,
+        341
+      ],
+      [
+        373,
+        408
+      ],
+      [
+        439,
+        475
+      ],
+      [
+        506,
+        542
+      ]
+    ],
+    "secondary": {
+      "stat": "crit_dmg",
+      "start": 19.2,
+      "end": 88.2
+    }
+  },
+  {
+    "name": "ring-of-yaxche",
+    "source_id": 14431,
+    "type": "catalyst",
+    "rarity": 4,
+    "hidden": false,
+    "attack": [
+      [
+        42,
+        109
+      ],
+      [
+        135,
+        205
+      ],
+      [
+        231,
+        266
+      ],
+      [
+        292,
+        327
+      ],
+      [
+        353,
+        388
+      ],
+      [
+        414,
+        449
+      ],
+      [
+        475,
+        510
+      ]
+    ],
+    "secondary": {
+      "stat": "hp",
+      "start": 9.0,
+      "end": 41.3
+    }
+  },
+  {
+    "name": "royal-grimoire",
+    "source_id": 14404,
+    "type": "catalyst",
+    "rarity": 4,
+    "hidden": false,
+    "attack": [
+      [
+        44,
+        119
+      ],
+      [
+        144,
+        226
+      ],
+      [
+        252,
+        293
+      ],
+      [
+        319,
+        361
+      ],
+      [
+        387,
+        429
+      ],
+      [
+        455,
+        497
+      ],
+      [
+        523,
+        565
+      ]
+    ],
+    "secondary": {
+      "stat": "atk",
+      "start": 6.0,
+      "end": 27.6
+    }
+  },
+  {
+    "name": "sacrificial-fragments",
+    "source_id": 14403,
+    "type": "catalyst",
+    "rarity": 4,
+    "hidden": false,
+    "attack": [
+      [
+        41,
+        99
+      ],
+      [
+        125,
+        184
+      ],
+      [
+        210,
+        238
+      ],
+      [
+        264,
+        293
+      ],
+      [
+        319,
+        347
+      ],
+      [
+        373,
+        401
+      ],
+      [
+        427,
+        454
+      ]
+    ],
+    "secondary": {
+      "stat": "elemental_mastery",
+      "start": 48.0,
+      "end": 221.0
+    }
+  },
+  {
+    "name": "sacrificial-jade",
+    "source_id": 14424,
+    "type": "catalyst",
+    "rarity": 4,
+    "hidden": false,
+    "attack": [
+      [
+        41,
+        99
+      ],
+      [
+        125,
+        184
+      ],
+      [
+        210,
+        238
+      ],
+      [
+        264,
+        293
+      ],
+      [
+        319,
+        347
+      ],
+      [
+        373,
+        401
+      ],
+      [
+        427,
+        454
+      ]
+    ],
+    "secondary": {
+      "stat": "crit_rate",
+      "start": 8.0,
+      "end": 36.8
+    }
+  },
+  {
+    "name": "skyward-atlas",
+    "source_id": 14501,
+    "type": "catalyst",
+    "rarity": 5,
+    "hidden": false,
+    "attack": [
+      [
+        48,
+        133
+      ],
+      [
+        164,
+        261
+      ],
+      [
+        292,
+        341
+      ],
+      [
+        373,
+        423
+      ],
+      [
+        455,
+        506
+      ],
+      [
+        537,
+        590
+      ],
+      [
+        621,
+        674
+      ]
+    ],
+    "secondary": {
+      "stat": "atk",
+      "start": 7.2,
+      "end": 33.1
+    }
+  },
+  {
+    "name": "solar-pearl",
+    "source_id": 14405,
+    "type": "catalyst",
+    "rarity": 4,
+    "hidden": false,
+    "attack": [
+      [
+        42,
+        109
+      ],
+      [
+        135,
+        205
+      ],
+      [
+        231,
+        266
+      ],
+      [
+        292,
+        327
+      ],
+      [
+        353,
+        388
+      ],
+      [
+        414,
+        449
+      ],
+      [
+        475,
+        510
+      ]
+    ],
+    "secondary": {
+      "stat": "crit_rate",
+      "start": 6.0,
+      "end": 27.6
+    }
+  },
+  {
+    "name": "starcallers-watch",
+    "source_id": 14517,
+    "type": "catalyst",
+    "rarity": 5,
+    "hidden": false,
+    "attack": [
+      [
+        44,
+        110
+      ],
+      [
+        141,
+        210
+      ],
+      [
+        241,
+        275
+      ],
+      [
+        307,
+        341
+      ],
+      [
+        373,
+        408
+      ],
+      [
+        439,
+        475
+      ],
+      [
+        506,
+        542
+      ]
+    ],
+    "secondary": {
+      "stat": "elemental_mastery",
+      "start": 58.0,
+      "end": 265.0
+    }
+  },
+  {
+    "name": "starsealed-edict",
+    "source_id": 14525,
+    "type": "catalyst",
+    "rarity": 5,
+    "hidden": false,
+    "attack": [
+      [
+        44,
+        110
+      ],
+      [
+        141,
+        210
+      ],
+      [
+        241,
+        275
+      ],
+      [
+        307,
+        341
+      ],
+      [
+        373,
+        408
+      ],
+      [
+        439,
+        475
+      ],
+      [
+        506,
+        542
+      ]
+    ],
+    "secondary": {
+      "stat": "crit_dmg",
+      "start": 19.2,
+      "end": 88.2
+    }
+  },
+  {
+    "name": "sunny-morning-sleep-in",
+    "source_id": 14518,
+    "type": "catalyst",
+    "rarity": 5,
+    "hidden": false,
+    "attack": [
+      [
+        44,
+        110
+      ],
+      [
+        141,
+        210
+      ],
+      [
+        241,
+        275
+      ],
+      [
+        307,
+        341
+      ],
+      [
+        373,
+        408
+      ],
+      [
+        439,
+        475
+      ],
+      [
+        506,
+        542
+      ]
+    ],
+    "secondary": {
+      "stat": "elemental_mastery",
+      "start": 58.0,
+      "end": 265.0
+    }
+  },
+  {
+    "name": "surfs-up",
+    "source_id": 14516,
+    "type": "catalyst",
+    "rarity": 5,
+    "hidden": false,
+    "attack": [
+      [
+        44,
+        110
+      ],
+      [
+        141,
+        210
+      ],
+      [
+        241,
+        275
+      ],
+      [
+        307,
+        341
+      ],
+      [
+        373,
+        408
+      ],
+      [
+        439,
+        475
+      ],
+      [
+        506,
+        542
+      ]
+    ],
+    "secondary": {
+      "stat": "crit_dmg",
+      "start": 19.2,
+      "end": 88.2
+    }
+  },
+  {
+    "name": "the-widsith",
+    "source_id": 14402,
+    "type": "catalyst",
+    "rarity": 4,
+    "hidden": false,
+    "attack": [
+      [
+        42,
+        109
+      ],
+      [
+        135,
+        205
+      ],
+      [
+        231,
+        266
+      ],
+      [
+        292,
+        327
+      ],
+      [
+        353,
+        388
+      ],
+      [
+        414,
+        449
+      ],
+      [
+        475,
+        510
+      ]
+    ],
+    "secondary": {
+      "stat": "crit_dmg",
+      "start": 12.0,
+      "end": 55.1
+    }
+  },
+  {
+    "name": "thrilling-tales-of-dragon-slayers",
+    "source_id": 14302,
+    "type": "catalyst",
+    "rarity": 3,
+    "hidden": false,
+    "attack": [
+      [
+        39,
+        94
+      ],
+      [
+        113,
+        169
+      ],
+      [
+        189,
+        216
+      ],
+      [
+        236,
+        263
+      ],
+      [
+        282,
+        309
+      ],
+      [
+        329,
+        355
+      ],
+      [
+        375,
+        401
+      ]
+    ],
+    "secondary": {
+      "stat": "hp",
+      "start": 7.7,
+      "end": 35.2
+    }
+  },
+  {
+    "name": "tome-of-the-eternal-flow",
+    "source_id": 14514,
+    "type": "catalyst",
+    "rarity": 5,
+    "hidden": false,
+    "attack": [
+      [
+        44,
+        110
+      ],
+      [
+        141,
+        210
+      ],
+      [
+        241,
+        275
+      ],
+      [
+        307,
+        341
+      ],
+      [
+        373,
+        408
+      ],
+      [
+        439,
+        475
+      ],
+      [
+        506,
+        542
+      ]
+    ],
+    "secondary": {
+      "stat": "crit_dmg",
+      "start": 19.2,
+      "end": 88.2
+    }
+  },
+  {
+    "name": "tulaytullahs-remembrance",
+    "source_id": 14512,
+    "type": "catalyst",
+    "rarity": 5,
+    "hidden": false,
+    "attack": [
+      [
+        48,
+        133
+      ],
+      [
+        164,
+        261
+      ],
+      [
+        292,
+        341
+      ],
+      [
+        373,
+        423
+      ],
+      [
+        455,
+        506
+      ],
+      [
+        537,
+        590
+      ],
+      [
+        621,
+        674
+      ]
+    ],
+    "secondary": {
+      "stat": "crit_dmg",
+      "start": 9.6,
+      "end": 44.1
+    }
+  },
+  {
+    "name": "twin-nephrite",
+    "source_id": 14305,
+    "type": "catalyst",
+    "rarity": 3,
+    "hidden": false,
+    "attack": [
+      [
+        40,
+        102
+      ],
+      [
+        121,
+        187
+      ],
+      [
+        207,
+        239
+      ],
+      [
+        259,
+        292
+      ],
+      [
+        311,
+        344
+      ],
+      [
+        363,
+        396
+      ],
+      [
+        415,
+        448
+      ]
+    ],
+    "secondary": {
+      "stat": "crit_rate",
+      "start": 3.4,
+      "end": 15.6
+    }
+  },
+  {
+    "name": "vivid-notions",
+    "source_id": 14519,
+    "type": "catalyst",
+    "rarity": 5,
+    "hidden": false,
+    "attack": [
+      [
+        48,
+        133
+      ],
+      [
+        164,
+        261
+      ],
+      [
+        292,
+        341
+      ],
+      [
+        373,
+        423
+      ],
+      [
+        455,
+        506
+      ],
+      [
+        537,
+        590
+      ],
+      [
+        621,
+        674
+      ]
+    ],
+    "secondary": {
+      "stat": "crit_dmg",
+      "start": 9.6,
+      "end": 44.1
+    }
+  },
+  {
+    "name": "wandering-evenstar",
+    "source_id": 14416,
+    "type": "catalyst",
+    "rarity": 4,
+    "hidden": false,
+    "attack": [
+      [
+        42,
+        109
+      ],
+      [
+        135,
+        205
+      ],
+      [
+        231,
+        266
+      ],
+      [
+        292,
+        327
+      ],
+      [
+        353,
+        388
+      ],
+      [
+        414,
+        449
+      ],
+      [
+        475,
+        510
+      ]
+    ],
+    "secondary": {
+      "stat": "elemental_mastery",
+      "start": 36.0,
+      "end": 165.0
+    }
+  },
+  {
+    "name": "waveriding-whirl",
+    "source_id": 14430,
+    "type": "catalyst",
+    "rarity": 4,
+    "hidden": false,
+    "attack": [
+      [
+        41,
+        99
+      ],
+      [
+        125,
+        184
+      ],
+      [
+        210,
+        238
+      ],
+      [
+        264,
+        293
+      ],
+      [
+        319,
+        347
+      ],
+      [
+        373,
+        401
+      ],
+      [
+        427,
+        454
+      ]
+    ],
+    "secondary": {
+      "stat": "energy_recharge",
+      "start": 13.3,
+      "end": 61.3
+    }
+  },
+  {
+    "name": "wine-and-song",
+    "source_id": 14410,
+    "type": "catalyst",
+    "rarity": 4,
+    "hidden": false,
+    "attack": [
+      [
+        44,
+        119
+      ],
+      [
+        144,
+        226
+      ],
+      [
+        252,
+        293
+      ],
+      [
+        319,
+        361
+      ],
+      [
+        387,
+        429
+      ],
+      [
+        455,
+        497
+      ],
+      [
+        523,
+        565
+      ]
+    ],
+    "secondary": {
+      "stat": "energy_recharge",
+      "start": 6.7,
+      "end": 30.6
+    }
+  },
+  {
+    "name": "winters-heavy-heart",
+    "source_id": 14437,
+    "type": "catalyst",
+    "rarity": 4,
+    "hidden": false,
+    "attack": [
+      [
+        42,
+        109
+      ],
+      [
+        135,
+        205
+      ],
+      [
+        231,
+        266
+      ],
+      [
+        292,
+        327
+      ],
+      [
+        353,
+        388
+      ],
+      [
+        414,
+        449
+      ],
+      [
+        475,
+        510
+      ]
+    ],
+    "secondary": {
+      "stat": "crit_dmg",
+      "start": 12.0,
+      "end": 55.1
+    }
+  },
+  {
+    "name": "a-teaspoon-of-transcendence",
+    "source_id": 12516,
+    "type": "claymore",
+    "rarity": 5,
+    "hidden": false,
+    "attack": [
+      [
+        48,
+        133
+      ],
+      [
+        164,
+        261
+      ],
+      [
+        292,
+        341
+      ],
+      [
+        373,
+        423
+      ],
+      [
+        455,
+        506
+      ],
+      [
+        537,
+        590
+      ],
+      [
+        621,
+        674
+      ]
+    ],
+    "secondary": {
+      "stat": "crit_dmg",
+      "start": 9.6,
+      "end": 44.1
+    }
+  },
+  {
+    "name": "a-thousand-blazing-suns",
+    "source_id": 12514,
+    "type": "claymore",
+    "rarity": 5,
+    "hidden": false,
+    "attack": [
+      [
+        49,
+        145
+      ],
+      [
+        176,
+        286
+      ],
+      [
+        317,
+        374
+      ],
+      [
+        406,
+        464
+      ],
+      [
+        495,
+        555
+      ],
+      [
+        586,
+        648
+      ],
+      [
+        679,
+        741
+      ]
+    ],
+    "secondary": {
+      "stat": "crit_rate",
+      "start": 2.4,
+      "end": 11.0
+    }
+  },
+  {
+    "name": "akuoumaru",
+    "source_id": 12416,
+    "type": "claymore",
+    "rarity": 4,
+    "hidden": false,
+    "attack": [
+      [
+        42,
+        109
+      ],
+      [
+        135,
+        205
+      ],
+      [
+        231,
+        266
+      ],
+      [
+        292,
+        327
+      ],
+      [
+        353,
+        388
+      ],
+      [
+        414,
+        449
+      ],
+      [
+        475,
+        510
+      ]
+    ],
+    "secondary": {
+      "stat": "atk",
+      "start": 9.0,
+      "end": 41.3
+    }
+  },
+  {
+    "name": "beacon-of-the-reed-sea",
+    "source_id": 12511,
+    "type": "claymore",
+    "rarity": 5,
+    "hidden": false,
+    "attack": [
+      [
+        46,
+        122
+      ],
+      [
+        153,
+        235
+      ],
+      [
+        266,
+        308
+      ],
+      [
+        340,
+        382
+      ],
+      [
+        414,
+        457
+      ],
+      [
+        488,
+        532
+      ],
+      [
+        563,
+        608
+      ]
+    ],
+    "secondary": {
+      "stat": "crit_rate",
+      "start": 7.2,
+      "end": 33.1
+    }
+  },
+  {
+    "name": "blackcliff-slasher",
+    "source_id": 12408,
+    "type": "claymore",
+    "rarity": 4,
+    "hidden": false,
+    "attack": [
+      [
+        42,
+        109
+      ],
+      [
+        135,
+        205
+      ],
+      [
+        231,
+        266
+      ],
+      [
+        292,
+        327
+      ],
+      [
+        353,
+        388
+      ],
+      [
+        414,
+        449
+      ],
+      [
+        475,
+        510
+      ]
+    ],
+    "secondary": {
+      "stat": "crit_dmg",
+      "start": 12.0,
+      "end": 55.1
+    }
+  },
+  {
+    "name": "blade-of-atonement",
+    "source_id": 12436,
+    "type": "claymore",
+    "rarity": 4,
+    "hidden": false,
+    "attack": [
+      [
+        44,
+        119
+      ],
+      [
+        144,
+        226
+      ],
+      [
+        252,
+        293
+      ],
+      [
+        319,
+        361
+      ],
+      [
+        387,
+        429
+      ],
+      [
+        455,
+        497
+      ],
+      [
+        523,
+        565
+      ]
+    ],
+    "secondary": {
+      "stat": "atk",
+      "start": 6.0,
+      "end": 27.6
+    }
+  },
+  {
+    "name": "blazing-lionfang",
+    "source_id": 12438,
+    "type": "claymore",
+    "rarity": 4,
+    "hidden": false,
+    "attack": [
+      [
+        42,
+        109
+      ],
+      [
+        135,
+        205
+      ],
+      [
+        231,
+        266
+      ],
+      [
+        292,
+        327
+      ],
+      [
+        353,
+        388
+      ],
+      [
+        414,
+        449
+      ],
+      [
+        475,
+        510
+      ]
+    ],
+    "secondary": {
+      "stat": "energy_recharge",
+      "start": 10.0,
+      "end": 45.9
+    }
+  },
+  {
+    "name": "bloodtainted-greatsword",
+    "source_id": 12302,
+    "type": "claymore",
+    "rarity": 3,
+    "hidden": false,
+    "attack": [
+      [
+        38,
+        86
+      ],
+      [
+        105,
+        151
+      ],
+      [
+        171,
+        193
+      ],
+      [
+        212,
+        234
+      ],
+      [
+        253,
+        274
+      ],
+      [
+        294,
+        314
+      ],
+      [
+        334,
+        354
+      ]
+    ],
+    "secondary": {
+      "stat": "elemental_mastery",
+      "start": 41.0,
+      "end": 187.0
+    }
+  },
+  {
+    "name": "debate-club",
+    "source_id": 12305,
+    "type": "claymore",
+    "rarity": 3,
+    "hidden": false,
+    "attack": [
+      [
+        39,
+        94
+      ],
+      [
+        113,
+        169
+      ],
+      [
+        189,
+        216
+      ],
+      [
+        236,
+        263
+      ],
+      [
+        282,
+        309
+      ],
+      [
+        329,
+        355
+      ],
+      [
+        375,
+        401
+      ]
+    ],
+    "secondary": {
+      "stat": "atk",
+      "start": 7.7,
+      "end": 35.2
+    }
+  },
+  {
+    "name": "earth-shaker",
+    "source_id": 12431,
+    "type": "claymore",
+    "rarity": 4,
+    "hidden": false,
+    "attack": [
+      [
+        44,
+        119
+      ],
+      [
+        144,
+        226
+      ],
+      [
+        252,
+        293
+      ],
+      [
+        319,
+        361
+      ],
+      [
+        387,
+        429
+      ],
+      [
+        455,
+        497
+      ],
+      [
+        523,
+        565
+      ]
+    ],
+    "secondary": {
+      "stat": "atk",
+      "start": 6.0,
+      "end": 27.6
+    }
+  },
+  {
+    "name": "fang-of-the-mountain-king",
+    "source_id": 12513,
+    "type": "claymore",
+    "rarity": 5,
+    "hidden": false,
+    "attack": [
+      [
+        49,
+        145
+      ],
+      [
+        176,
+        286
+      ],
+      [
+        317,
+        374
+      ],
+      [
+        406,
+        464
+      ],
+      [
+        495,
+        555
+      ],
+      [
+        586,
+        648
+      ],
+      [
+        679,
+        741
+      ]
+    ],
+    "secondary": {
+      "stat": "crit_rate",
+      "start": 2.4,
+      "end": 11.0
+    }
+  },
+  {
+    "name": "favonius-greatsword",
+    "source_id": 12401,
+    "type": "claymore",
+    "rarity": 4,
+    "hidden": false,
+    "attack": [
+      [
+        41,
+        99
+      ],
+      [
+        125,
+        184
+      ],
+      [
+        210,
+        238
+      ],
+      [
+        264,
+        293
+      ],
+      [
+        319,
+        347
+      ],
+      [
+        373,
+        401
+      ],
+      [
+        427,
+        454
+      ]
+    ],
+    "secondary": {
+      "stat": "energy_recharge",
+      "start": 13.3,
+      "end": 61.3
+    }
+  },
+  {
+    "name": "ferrous-shadow",
+    "source_id": 12301,
+    "type": "claymore",
+    "rarity": 3,
+    "hidden": false,
+    "attack": [
+      [
+        39,
+        94
+      ],
+      [
+        113,
+        169
+      ],
+      [
+        189,
+        216
+      ],
+      [
+        236,
+        263
+      ],
+      [
+        282,
+        309
+      ],
+      [
+        329,
+        355
+      ],
+      [
+        375,
+        401
+      ]
+    ],
+    "secondary": {
+      "stat": "hp",
+      "start": 7.7,
+      "end": 35.2
+    }
+  },
+  {
+    "name": "flame-forged-insight",
+    "source_id": 12432,
+    "type": "claymore",
+    "rarity": 4,
+    "hidden": false,
+    "attack": [
+      [
+        42,
+        109
+      ],
+      [
+        135,
+        205
+      ],
+      [
+        231,
+        266
+      ],
+      [
+        292,
+        327
+      ],
+      [
+        353,
+        388
+      ],
+      [
+        414,
+        449
+      ],
+      [
+        475,
+        510
+      ]
+    ],
+    "secondary": {
+      "stat": "elemental_mastery",
+      "start": 36.0,
+      "end": 165.0
+    }
+  },
+  {
+    "name": "forest-regalia",
+    "source_id": 12417,
+    "type": "claymore",
+    "rarity": 4,
+    "hidden": false,
+    "attack": [
+      [
+        44,
+        119
+      ],
+      [
+        144,
+        226
+      ],
+      [
+        252,
+        293
+      ],
+      [
+        319,
+        361
+      ],
+      [
+        387,
+        429
+      ],
+      [
+        455,
+        497
+      ],
+      [
+        523,
+        565
+      ]
+    ],
+    "secondary": {
+      "stat": "energy_recharge",
+      "start": 6.7,
+      "end": 30.6
+    }
+  },
+  {
+    "name": "forged-by-the-golden-melody",
+    "source_id": 12435,
+    "type": "claymore",
+    "rarity": 4,
+    "hidden": false,
+    "attack": [
+      [
+        42,
+        109
+      ],
+      [
+        135,
+        205
+      ],
+      [
+        231,
+        266
+      ],
+      [
+        292,
+        327
+      ],
+      [
+        353,
+        388
+      ],
+      [
+        414,
+        449
+      ],
+      [
+        475,
+        510
+      ]
+    ],
+    "secondary": {
+      "stat": "crit_rate",
+      "start": 6.0,
+      "end": 27.6
+    }
+  },
+  {
+    "name": "fruitful-hook",
+    "source_id": 12430,
+    "type": "claymore",
+    "rarity": 4,
+    "hidden": false,
+    "attack": [
+      [
+        44,
+        119
+      ],
+      [
+        144,
+        226
+      ],
+      [
+        252,
+        293
+      ],
+      [
+        319,
+        361
+      ],
+      [
+        387,
+        429
+      ],
+      [
+        455,
+        497
+      ],
+      [
+        523,
+        565
+      ]
+    ],
+    "secondary": {
+      "stat": "atk",
+      "start": 6.0,
+      "end": 27.6
+    }
+  },
+  {
+    "name": "gest-of-the-mighty-wolf",
+    "source_id": 12515,
+    "type": "claymore",
+    "rarity": 5,
+    "hidden": false,
+    "attack": [
+      [
+        46,
+        122
+      ],
+      [
+        153,
+        235
+      ],
+      [
+        266,
+        308
+      ],
+      [
+        340,
+        382
+      ],
+      [
+        414,
+        457
+      ],
+      [
+        488,
+        532
+      ],
+      [
+        563,
+        608
+      ]
+    ],
+    "secondary": {
+      "stat": "crit_rate",
+      "start": 7.2,
+      "end": 33.1
+    }
+  },
+  {
+    "name": "katsuragikiri-nagamasa",
+    "source_id": 12414,
+    "type": "claymore",
+    "rarity": 4,
+    "hidden": false,
+    "attack": [
+      [
+        42,
+        109
+      ],
+      [
+        135,
+        205
+      ],
+      [
+        231,
+        266
+      ],
+      [
+        292,
+        327
+      ],
+      [
+        353,
+        388
+      ],
+      [
+        414,
+        449
+      ],
+      [
+        475,
+        510
+      ]
+    ],
+    "secondary": {
+      "stat": "energy_recharge",
+      "start": 10.0,
+      "end": 45.9
+    }
+  },
+  {
+    "name": "lithic-blade",
+    "source_id": 12410,
+    "type": "claymore",
+    "rarity": 4,
+    "hidden": false,
+    "attack": [
+      [
+        42,
+        109
+      ],
+      [
+        135,
+        205
+      ],
+      [
+        231,
+        266
+      ],
+      [
+        292,
+        327
+      ],
+      [
+        353,
+        388
+      ],
+      [
+        414,
+        449
+      ],
+      [
+        475,
+        510
+      ]
+    ],
+    "secondary": {
+      "stat": "atk",
+      "start": 9.0,
+      "end": 41.3
+    }
+  },
+  {
+    "name": "luxurious-sea-lord",
+    "source_id": 12412,
+    "type": "claymore",
+    "rarity": 4,
+    "hidden": false,
+    "attack": [
+      [
+        41,
+        99
+      ],
+      [
+        125,
+        184
+      ],
+      [
+        210,
+        238
+      ],
+      [
+        264,
+        293
+      ],
+      [
+        319,
+        347
+      ],
+      [
+        373,
+        401
+      ],
+      [
+        427,
+        454
+      ]
+    ],
+    "secondary": {
+      "stat": "atk",
+      "start": 12.0,
+      "end": 55.1
+    }
+  },
+  {
+    "name": "mailed-flower",
+    "source_id": 12418,
+    "type": "claymore",
+    "rarity": 4,
+    "hidden": false,
+    "attack": [
+      [
+        44,
+        119
+      ],
+      [
+        144,
+        226
+      ],
+      [
+        252,
+        293
+      ],
+      [
+        319,
+        361
+      ],
+      [
+        387,
+        429
+      ],
+      [
+        455,
+        497
+      ],
+      [
+        523,
+        565
+      ]
+    ],
+    "secondary": {
+      "stat": "elemental_mastery",
+      "start": 24.0,
+      "end": 110.0
+    }
+  },
+  {
+    "name": "makhaira-aquamarine",
+    "source_id": 12415,
+    "type": "claymore",
+    "rarity": 4,
+    "hidden": false,
+    "attack": [
+      [
+        42,
+        109
+      ],
+      [
+        135,
+        205
+      ],
+      [
+        231,
+        266
+      ],
+      [
+        292,
+        327
+      ],
+      [
+        353,
+        388
+      ],
+      [
+        414,
+        449
+      ],
+      [
+        475,
+        510
+      ]
+    ],
+    "secondary": {
+      "stat": "elemental_mastery",
+      "start": 36.0,
+      "end": 165.0
+    }
+  },
+  {
+    "name": "master-key",
+    "source_id": 12433,
+    "type": "claymore",
+    "rarity": 4,
+    "hidden": false,
+    "attack": [
+      [
+        41,
+        99
+      ],
+      [
+        125,
+        184
+      ],
+      [
+        210,
+        238
+      ],
+      [
+        264,
+        293
+      ],
+      [
+        319,
+        347
+      ],
+      [
+        373,
+        401
+      ],
+      [
+        427,
+        454
+      ]
+    ],
+    "secondary": {
+      "stat": "energy_recharge",
+      "start": 13.3,
+      "end": 61.3
+    }
+  },
+  {
+    "name": "old-mercs-pal",
+    "source_id": 12201,
+    "type": "claymore",
+    "rarity": 2,
+    "hidden": false,
+    "attack": [
+      [
+        33,
+        80
+      ],
+      [
+        91,
+        139
+      ],
+      [
+        151,
+        174
+      ],
+      [
+        186,
+        209
+      ],
+      [
+        220,
+        243
+      ]
+    ]
+  },
+  {
+    "name": "portable-power-saw",
+    "source_id": 12427,
+    "type": "claymore",
+    "rarity": 4,
+    "hidden": false,
+    "attack": [
+      [
+        41,
+        99
+      ],
+      [
+        125,
+        184
+      ],
+      [
+        210,
+        238
+      ],
+      [
+        264,
+        293
+      ],
+      [
+        319,
+        347
+      ],
+      [
+        373,
+        401
+      ],
+      [
+        427,
+        454
+      ]
+    ],
+    "secondary": {
+      "stat": "hp",
+      "start": 12.0,
+      "end": 55.1
+    }
+  },
+  {
+    "name": "primordial-jade-greatsword",
+    "source_id": 12505,
+    "type": "claymore",
+    "rarity": 5,
+    "hidden": true,
+    "attack": [
+      [
+        48,
+        115
+      ],
+      [
+        127,
+        195
+      ],
+      [
+        207,
+        241
+      ],
+      [
+        252,
+        286
+      ],
+      [
+        297,
+        330
+      ],
+      [
+        0,
+        0
+      ],
+      [
+        0,
+        0
+      ]
+    ]
+  },
+  {
+    "name": "prototype-archaic",
+    "source_id": 12406,
+    "type": "claymore",
+    "rarity": 4,
+    "hidden": false,
+    "attack": [
+      [
+        44,
+        119
+      ],
+      [
+        144,
+        226
+      ],
+      [
+        252,
+        293
+      ],
+      [
+        319,
+        361
+      ],
+      [
+        387,
+        429
+      ],
+      [
+        455,
+        497
+      ],
+      [
+        523,
+        565
+      ]
+    ],
+    "secondary": {
+      "stat": "atk",
+      "start": 6.0,
+      "end": 27.6
+    }
+  },
+  {
+    "name": "quartz",
+    "source_id": 12304,
+    "type": "claymore",
+    "rarity": 3,
+    "hidden": true,
+    "attack": [
+      [
+        39,
+        94
+      ],
+      [
+        113,
+        169
+      ],
+      [
+        189,
+        216
+      ],
+      [
+        236,
+        263
+      ],
+      [
+        282,
+        309
+      ],
+      [
+        329,
+        355
+      ],
+      [
+        375,
+        401
+      ]
+    ],
+    "secondary": {
+      "stat": "elemental_mastery",
+      "start": 31.0,
+      "end": 141.0
+    }
+  },
+  {
+    "name": "rainslasher",
+    "source_id": 12405,
+    "type": "claymore",
+    "rarity": 4,
+    "hidden": false,
+    "attack": [
+      [
+        42,
+        109
+      ],
+      [
+        135,
+        205
+      ],
+      [
+        231,
+        266
+      ],
+      [
+        292,
+        327
+      ],
+      [
+        353,
+        388
+      ],
+      [
+        414,
+        449
+      ],
+      [
+        475,
+        510
+      ]
+    ],
+    "secondary": {
+      "stat": "elemental_mastery",
+      "start": 36.0,
+      "end": 165.0
+    }
+  },
+  {
+    "name": "redhorn-stonethresher",
+    "source_id": 12510,
+    "type": "claymore",
+    "rarity": 5,
+    "hidden": false,
+    "attack": [
+      [
+        44,
+        110
+      ],
+      [
+        141,
+        210
+      ],
+      [
+        241,
+        275
+      ],
+      [
+        307,
+        341
+      ],
+      [
+        373,
+        408
+      ],
+      [
+        439,
+        475
+      ],
+      [
+        506,
+        542
+      ]
+    ],
+    "secondary": {
+      "stat": "crit_dmg",
+      "start": 19.2,
+      "end": 88.2
+    }
+  },
+  {
+    "name": "royal-greatsword",
+    "source_id": 12404,
+    "type": "claymore",
+    "rarity": 4,
+    "hidden": false,
+    "attack": [
+      [
+        44,
+        119
+      ],
+      [
+        144,
+        226
+      ],
+      [
+        252,
+        293
+      ],
+      [
+        319,
+        361
+      ],
+      [
+        387,
+        429
+      ],
+      [
+        455,
+        497
+      ],
+      [
+        523,
+        565
+      ]
+    ],
+    "secondary": {
+      "stat": "atk",
+      "start": 6.0,
+      "end": 27.6
+    }
+  },
+  {
+    "name": "sacrificial-greatsword",
+    "source_id": 12403,
+    "type": "claymore",
+    "rarity": 4,
+    "hidden": false,
+    "attack": [
+      [
+        44,
+        119
+      ],
+      [
+        144,
+        226
+      ],
+      [
+        252,
+        293
+      ],
+      [
+        319,
+        361
+      ],
+      [
+        387,
+        429
+      ],
+      [
+        455,
+        497
+      ],
+      [
+        523,
+        565
+      ]
+    ],
+    "secondary": {
+      "stat": "energy_recharge",
+      "start": 6.7,
+      "end": 30.6
+    }
+  },
+  {
+    "name": "serpent-spine",
+    "source_id": 12409,
+    "type": "claymore",
+    "rarity": 4,
+    "hidden": false,
+    "attack": [
+      [
+        42,
+        109
+      ],
+      [
+        135,
+        205
+      ],
+      [
+        231,
+        266
+      ],
+      [
+        292,
+        327
+      ],
+      [
+        353,
+        388
+      ],
+      [
+        414,
+        449
+      ],
+      [
+        475,
+        510
+      ]
+    ],
+    "secondary": {
+      "stat": "crit_rate",
+      "start": 6.0,
+      "end": 27.6
+    }
+  },
+  {
+    "name": "skyrider-greatsword",
+    "source_id": 12306,
+    "type": "claymore",
+    "rarity": 3,
+    "hidden": false,
+    "attack": [
+      [
+        39,
+        94
+      ],
+      [
+        113,
+        169
+      ],
+      [
+        189,
+        216
+      ],
+      [
+        236,
+        263
+      ],
+      [
+        282,
+        309
+      ],
+      [
+        329,
+        355
+      ],
+      [
+        375,
+        401
+      ]
+    ],
+    "secondary": {
+      "stat": "physical_dmg",
+      "start": 9.6,
+      "end": 43.9
+    }
+  },
+  {
+    "name": "skyward-pride",
+    "source_id": 12501,
+    "type": "claymore",
+    "rarity": 5,
+    "hidden": false,
+    "attack": [
+      [
+        48,
+        133
+      ],
+      [
+        164,
+        261
+      ],
+      [
+        292,
+        341
+      ],
+      [
+        373,
+        423
+      ],
+      [
+        455,
+        506
+      ],
+      [
+        537,
+        590
+      ],
+      [
+        621,
+        674
+      ]
+    ],
+    "secondary": {
+      "stat": "energy_recharge",
+      "start": 8.0,
+      "end": 36.8
+    }
+  },
+  {
+    "name": "snow-tombed-starsilver",
+    "source_id": 12411,
+    "type": "claymore",
+    "rarity": 4,
+    "hidden": false,
+    "attack": [
+      [
+        44,
+        119
+      ],
+      [
+        144,
+        226
+      ],
+      [
+        252,
+        293
+      ],
+      [
+        319,
+        361
+      ],
+      [
+        387,
+        429
+      ],
+      [
+        455,
+        497
+      ],
+      [
+        523,
+        565
+      ]
+    ],
+    "secondary": {
+      "stat": "physical_dmg",
+      "start": 7.5,
+      "end": 34.5
+    }
+  },
+  {
+    "name": "song-of-broken-pines",
+    "source_id": 12503,
+    "type": "claymore",
+    "rarity": 5,
+    "hidden": false,
+    "attack": [
+      [
+        49,
+        145
+      ],
+      [
+        176,
+        286
+      ],
+      [
+        317,
+        374
+      ],
+      [
+        406,
+        464
+      ],
+      [
+        495,
+        555
+      ],
+      [
+        586,
+        648
+      ],
+      [
+        679,
+        741
+      ]
+    ],
+    "secondary": {
+      "stat": "physical_dmg",
+      "start": 4.5,
+      "end": 20.7
+    }
+  },
+  {
+    "name": "talking-stick",
+    "source_id": 12424,
+    "type": "claymore",
+    "rarity": 4,
+    "hidden": false,
+    "attack": [
+      [
+        44,
+        119
+      ],
+      [
+        144,
+        226
+      ],
+      [
+        252,
+        293
+      ],
+      [
+        319,
+        361
+      ],
+      [
+        387,
+        429
+      ],
+      [
+        455,
+        497
+      ],
+      [
+        523,
+        565
+      ]
+    ],
+    "secondary": {
+      "stat": "crit_rate",
+      "start": 4.0,
+      "end": 18.4
+    }
+  },
+  {
+    "name": "the-bell",
+    "source_id": 12402,
+    "type": "claymore",
+    "rarity": 4,
+    "hidden": false,
+    "attack": [
+      [
+        42,
+        109
+      ],
+      [
+        135,
+        205
+      ],
+      [
+        231,
+        266
+      ],
+      [
+        292,
+        327
+      ],
+      [
+        353,
+        388
+      ],
+      [
+        414,
+        449
+      ],
+      [
+        475,
+        510
+      ]
+    ],
+    "secondary": {
+      "stat": "hp",
+      "start": 9.0,
+      "end": 41.3
+    }
+  },
+  {
+    "name": "the-other-side",
+    "source_id": 12506,
+    "type": "claymore",
+    "rarity": 5,
+    "hidden": true,
+    "attack": [
+      [
+        48,
+        115
+      ],
+      [
+        127,
+        195
+      ],
+      [
+        207,
+        241
+      ],
+      [
+        252,
+        286
+      ],
+      [
+        297,
+        330
+      ],
+      [
+        0,
+        0
+      ],
+      [
+        0,
+        0
+      ]
+    ]
+  },
+  {
+    "name": "the-unforged",
+    "source_id": 12504,
+    "type": "claymore",
+    "rarity": 5,
+    "hidden": false,
+    "attack": [
+      [
+        46,
+        122
+      ],
+      [
+        153,
+        235
+      ],
+      [
+        266,
+        308
+      ],
+      [
+        340,
+        382
+      ],
+      [
+        414,
+        457
+      ],
+      [
+        488,
+        532
+      ],
+      [
+        563,
+        608
+      ]
+    ],
+    "secondary": {
+      "stat": "atk",
+      "start": 10.8,
+      "end": 49.6
+    }
+  },
+  {
+    "name": "tidal-shadow",
+    "source_id": 12425,
+    "type": "claymore",
+    "rarity": 4,
+    "hidden": false,
+    "attack": [
+      [
+        42,
+        109
+      ],
+      [
+        135,
+        205
+      ],
+      [
+        231,
+        266
+      ],
+      [
+        292,
+        327
+      ],
+      [
+        353,
+        388
+      ],
+      [
+        414,
+        449
+      ],
+      [
+        475,
+        510
+      ]
+    ],
+    "secondary": {
+      "stat": "atk",
+      "start": 9.0,
+      "end": 41.3
+    }
+  },
+  {
+    "name": "torrents-of-spring",
+    "source_id": 12517,
+    "type": "claymore",
+    "rarity": 5,
+    "hidden": false,
+    "attack": [
+      [
+        49,
+        145
+      ],
+      [
+        176,
+        286
+      ],
+      [
+        317,
+        374
+      ],
+      [
+        406,
+        464
+      ],
+      [
+        495,
+        555
+      ],
+      [
+        586,
+        648
+      ],
+      [
+        679,
+        741
+      ]
+    ],
+    "secondary": {
+      "stat": "atk",
+      "start": 3.6,
+      "end": 16.5
+    }
+  },
+  {
+    "name": "ultimate-overlords-mega-magic-sword",
+    "source_id": 12426,
+    "type": "claymore",
+    "rarity": 4,
+    "hidden": false,
+    "attack": [
+      [
+        44,
+        119
+      ],
+      [
+        144,
+        226
+      ],
+      [
+        252,
+        293
+      ],
+      [
+        319,
+        361
+      ],
+      [
+        387,
+        429
+      ],
+      [
+        455,
+        497
+      ],
+      [
+        523,
+        565
+      ]
+    ],
+    "secondary": {
+      "stat": "energy_recharge",
+      "start": 6.7,
+      "end": 30.6
+    }
+  },
+  {
+    "name": "verdict",
+    "source_id": 12512,
+    "type": "claymore",
+    "rarity": 5,
+    "hidden": false,
+    "attack": [
+      [
+        48,
+        133
+      ],
+      [
+        164,
+        261
+      ],
+      [
+        292,
+        341
+      ],
+      [
+        373,
+        423
+      ],
+      [
+        455,
+        506
+      ],
+      [
+        537,
+        590
+      ],
+      [
+        621,
+        674
+      ]
+    ],
+    "secondary": {
+      "stat": "crit_rate",
+      "start": 4.8,
+      "end": 22.1
+    }
+  },
+  {
+    "name": "waster-greatsword",
+    "source_id": 12101,
+    "type": "claymore",
+    "rarity": 1,
+    "hidden": false,
+    "attack": [
+      [
+        23,
+        56
+      ],
+      [
+        68,
+        102
+      ],
+      [
+        113,
+        130
+      ],
+      [
+        141,
+        158
+      ],
+      [
+        169,
+        185
+      ]
+    ]
+  },
+  {
+    "name": "white-iron-greatsword",
+    "source_id": 12303,
+    "type": "claymore",
+    "rarity": 3,
+    "hidden": false,
+    "attack": [
+      [
+        39,
+        94
+      ],
+      [
+        113,
+        169
+      ],
+      [
+        189,
+        216
+      ],
+      [
+        236,
+        263
+      ],
+      [
+        282,
+        309
+      ],
+      [
+        329,
+        355
+      ],
+      [
+        375,
+        401
+      ]
+    ],
+    "secondary": {
+      "stat": "def",
+      "start": 9.6,
+      "end": 43.9
+    }
+  },
+  {
+    "name": "whiteblind",
+    "source_id": 12407,
+    "type": "claymore",
+    "rarity": 4,
+    "hidden": false,
+    "attack": [
+      [
+        42,
+        109
+      ],
+      [
+        135,
+        205
+      ],
+      [
+        231,
+        266
+      ],
+      [
+        292,
+        327
+      ],
+      [
+        353,
+        388
+      ],
+      [
+        414,
+        449
+      ],
+      [
+        475,
+        510
+      ]
+    ],
+    "secondary": {
+      "stat": "def",
+      "start": 11.3,
+      "end": 51.7
+    }
+  },
+  {
+    "name": "wolfs-gravestone",
+    "source_id": 12502,
+    "type": "claymore",
+    "rarity": 5,
+    "hidden": false,
+    "attack": [
+      [
+        46,
+        122
+      ],
+      [
+        153,
+        235
+      ],
+      [
+        266,
+        308
+      ],
+      [
+        340,
+        382
+      ],
+      [
+        414,
+        457
+      ],
+      [
+        488,
+        532
+      ],
+      [
+        563,
+        608
+      ]
+    ],
+    "secondary": {
+      "stat": "atk",
+      "start": 10.8,
+      "end": 49.6
+    }
+  },
+  {
+    "name": "ballad-of-the-fjords",
+    "source_id": 13424,
+    "type": "polearm",
+    "rarity": 4,
+    "hidden": false,
+    "attack": [
+      [
+        42,
+        109
+      ],
+      [
+        135,
+        205
+      ],
+      [
+        231,
+        266
+      ],
+      [
+        292,
+        327
+      ],
+      [
+        353,
+        388
+      ],
+      [
+        414,
+        449
+      ],
+      [
+        475,
+        510
+      ]
+    ],
+    "secondary": {
+      "stat": "crit_rate",
+      "start": 6.0,
+      "end": 27.6
+    }
+  },
+  {
+    "name": "beginners-protector",
+    "source_id": 13101,
+    "type": "polearm",
+    "rarity": 1,
+    "hidden": false,
+    "attack": [
+      [
+        23,
+        56
+      ],
+      [
+        68,
+        102
+      ],
+      [
+        113,
+        130
+      ],
+      [
+        141,
+        158
+      ],
+      [
+        169,
+        185
+      ]
+    ]
+  },
+  {
+    "name": "black-tassel",
+    "source_id": 13303,
+    "type": "polearm",
+    "rarity": 3,
+    "hidden": false,
+    "attack": [
+      [
+        38,
+        86
+      ],
+      [
+        105,
+        151
+      ],
+      [
+        171,
+        193
+      ],
+      [
+        212,
+        234
+      ],
+      [
+        253,
+        274
+      ],
+      [
+        294,
+        314
+      ],
+      [
+        334,
+        354
+      ]
+    ],
+    "secondary": {
+      "stat": "hp",
+      "start": 10.2,
+      "end": 46.9
+    }
+  },
+  {
+    "name": "blackcliff-pole",
+    "source_id": 13404,
+    "type": "polearm",
+    "rarity": 4,
+    "hidden": false,
+    "attack": [
+      [
+        42,
+        109
+      ],
+      [
+        135,
+        205
+      ],
+      [
+        231,
+        266
+      ],
+      [
+        292,
+        327
+      ],
+      [
+        353,
+        388
+      ],
+      [
+        414,
+        449
+      ],
+      [
+        475,
+        510
+      ]
+    ],
+    "secondary": {
+      "stat": "crit_dmg",
+      "start": 12.0,
+      "end": 55.1
+    }
+  },
+  {
+    "name": "bloodsoaked-ruins",
+    "source_id": 13516,
+    "type": "polearm",
+    "rarity": 5,
+    "hidden": false,
+    "attack": [
+      [
+        48,
+        133
+      ],
+      [
+        164,
+        261
+      ],
+      [
+        292,
+        341
+      ],
+      [
+        373,
+        423
+      ],
+      [
+        455,
+        506
+      ],
+      [
+        537,
+        590
+      ],
+      [
+        621,
+        674
+      ]
+    ],
+    "secondary": {
+      "stat": "crit_rate",
+      "start": 4.8,
+      "end": 22.1
+    }
+  },
+  {
+    "name": "calamity-queller",
+    "source_id": 13507,
+    "type": "polearm",
+    "rarity": 5,
+    "hidden": false,
+    "attack": [
+      [
+        49,
+        145
+      ],
+      [
+        176,
+        286
+      ],
+      [
+        317,
+        374
+      ],
+      [
+        406,
+        464
+      ],
+      [
+        495,
+        555
+      ],
+      [
+        586,
+        648
+      ],
+      [
+        679,
+        741
+      ]
+    ],
+    "secondary": {
+      "stat": "atk",
+      "start": 3.6,
+      "end": 16.5
+    }
+  },
+  {
+    "name": "crescent-pike",
+    "source_id": 13403,
+    "type": "polearm",
+    "rarity": 4,
+    "hidden": false,
+    "attack": [
+      [
+        44,
+        119
+      ],
+      [
+        144,
+        226
+      ],
+      [
+        252,
+        293
+      ],
+      [
+        319,
+        361
+      ],
+      [
+        387,
+        429
+      ],
+      [
+        455,
+        497
+      ],
+      [
+        523,
+        565
+      ]
+    ],
+    "secondary": {
+      "stat": "physical_dmg",
+      "start": 7.5,
+      "end": 34.5
+    }
+  },
+  {
+    "name": "crimson-moons-semblance",
+    "source_id": 13512,
+    "type": "polearm",
+    "rarity": 5,
+    "hidden": false,
+    "attack": [
+      [
+        48,
+        133
+      ],
+      [
+        164,
+        261
+      ],
+      [
+        292,
+        341
+      ],
+      [
+        373,
+        423
+      ],
+      [
+        455,
+        506
+      ],
+      [
+        537,
+        590
+      ],
+      [
+        621,
+        674
+      ]
+    ],
+    "secondary": {
+      "stat": "crit_rate",
+      "start": 4.8,
+      "end": 22.1
+    }
+  },
+  {
+    "name": "deathmatch",
+    "source_id": 13405,
+    "type": "polearm",
+    "rarity": 4,
+    "hidden": false,
+    "attack": [
+      [
+        41,
+        99
+      ],
+      [
+        125,
+        184
+      ],
+      [
+        210,
+        238
+      ],
+      [
+        264,
+        293
+      ],
+      [
+        319,
+        347
+      ],
+      [
+        373,
+        401
+      ],
+      [
+        427,
+        454
+      ]
+    ],
+    "secondary": {
+      "stat": "crit_rate",
+      "start": 8.0,
+      "end": 36.8
+    }
+  },
+  {
+    "name": "deicide",
+    "source_id": 13506,
+    "type": "polearm",
+    "rarity": 5,
+    "hidden": true,
+    "attack": [
+      [
+        46,
+        111
+      ],
+      [
+        123,
+        189
+      ],
+      [
+        201,
+        233
+      ],
+      [
+        245,
+        277
+      ],
+      [
+        289,
+        321
+      ],
+      [
+        0,
+        0
+      ],
+      [
+        0,
+        0
+      ]
+    ]
+  },
+  {
+    "name": "dialogues-of-the-desert-sages",
+    "source_id": 13426,
+    "type": "polearm",
+    "rarity": 4,
+    "hidden": false,
+    "attack": [
+      [
+        42,
+        109
+      ],
+      [
+        135,
+        205
+      ],
+      [
+        231,
+        266
+      ],
+      [
+        292,
+        327
+      ],
+      [
+        353,
+        388
+      ],
+      [
+        414,
+        449
+      ],
+      [
+        475,
+        510
+      ]
+    ],
+    "secondary": {
+      "stat": "hp",
+      "start": 9.0,
+      "end": 41.3
+    }
+  },
+  {
+    "name": "disaster-and-remorse",
+    "source_id": 13517,
+    "type": "polearm",
+    "rarity": 5,
+    "hidden": false,
+    "attack": [
+      [
+        48,
+        133
+      ],
+      [
+        164,
+        261
+      ],
+      [
+        292,
+        341
+      ],
+      [
+        373,
+        423
+      ],
+      [
+        455,
+        506
+      ],
+      [
+        537,
+        590
+      ],
+      [
+        621,
+        674
+      ]
+    ],
+    "secondary": {
+      "stat": "crit_rate",
+      "start": 4.8,
+      "end": 22.1
+    }
+  },
+  {
+    "name": "dragons-bane",
+    "source_id": 13401,
+    "type": "polearm",
+    "rarity": 4,
+    "hidden": false,
+    "attack": [
+      [
+        41,
+        99
+      ],
+      [
+        125,
+        184
+      ],
+      [
+        210,
+        238
+      ],
+      [
+        264,
+        293
+      ],
+      [
+        319,
+        347
+      ],
+      [
+        373,
+        401
+      ],
+      [
+        427,
+        454
+      ]
+    ],
+    "secondary": {
+      "stat": "elemental_mastery",
+      "start": 48.0,
+      "end": 221.0
+    }
+  },
+  {
+    "name": "dragonspine-spear",
+    "source_id": 13409,
+    "type": "polearm",
+    "rarity": 4,
+    "hidden": false,
+    "attack": [
+      [
+        41,
+        99
+      ],
+      [
+        125,
+        184
+      ],
+      [
+        210,
+        238
+      ],
+      [
+        264,
+        293
+      ],
+      [
+        319,
+        347
+      ],
+      [
+        373,
+        401
+      ],
+      [
+        427,
+        454
+      ]
+    ],
+    "secondary": {
+      "stat": "physical_dmg",
+      "start": 15.0,
+      "end": 69.0
+    }
+  },
+  {
+    "name": "engulfing-lightning",
+    "source_id": 13509,
+    "type": "polearm",
+    "rarity": 5,
+    "hidden": false,
+    "attack": [
+      [
+        46,
+        122
+      ],
+      [
+        153,
+        235
+      ],
+      [
+        266,
+        308
+      ],
+      [
+        340,
+        382
+      ],
+      [
+        414,
+        457
+      ],
+      [
+        488,
+        532
+      ],
+      [
+        563,
+        608
+      ]
+    ],
+    "secondary": {
+      "stat": "energy_recharge",
+      "start": 12.0,
+      "end": 55.1
+    }
+  },
+  {
+    "name": "favonius-lance",
+    "source_id": 13407,
+    "type": "polearm",
+    "rarity": 4,
+    "hidden": false,
+    "attack": [
+      [
+        44,
+        119
+      ],
+      [
+        144,
+        226
+      ],
+      [
+        252,
+        293
+      ],
+      [
+        319,
+        361
+      ],
+      [
+        387,
+        429
+      ],
+      [
+        455,
+        497
+      ],
+      [
+        523,
+        565
+      ]
+    ],
+    "secondary": {
+      "stat": "energy_recharge",
+      "start": 6.7,
+      "end": 30.6
+    }
+  },
+  {
+    "name": "footprint-of-the-rainbow",
+    "source_id": 13431,
+    "type": "polearm",
+    "rarity": 4,
+    "hidden": false,
+    "attack": [
+      [
+        42,
+        109
+      ],
+      [
+        135,
+        205
+      ],
+      [
+        231,
+        266
+      ],
+      [
+        292,
+        327
+      ],
+      [
+        353,
+        388
+      ],
+      [
+        414,
+        449
+      ],
+      [
+        475,
+        510
+      ]
+    ],
+    "secondary": {
+      "stat": "def",
+      "start": 11.3,
+      "end": 51.7
+    }
+  },
+  {
+    "name": "fractured-halo",
+    "source_id": 13515,
+    "type": "polearm",
+    "rarity": 5,
+    "hidden": false,
+    "attack": [
+      [
+        46,
+        122
+      ],
+      [
+        153,
+        235
+      ],
+      [
+        266,
+        308
+      ],
+      [
+        340,
+        382
+      ],
+      [
+        414,
+        457
+      ],
+      [
+        488,
+        532
+      ],
+      [
+        563,
+        608
+      ]
+    ],
+    "secondary": {
+      "stat": "crit_dmg",
+      "start": 14.4,
+      "end": 66.2
+    }
+  },
+  {
+    "name": "frostbreath",
+    "source_id": 13435,
+    "type": "polearm",
+    "rarity": 4,
+    "hidden": false,
+    "attack": [
+      [
+        42,
+        109
+      ],
+      [
+        135,
+        205
+      ],
+      [
+        231,
+        266
+      ],
+      [
+        292,
+        327
+      ],
+      [
+        353,
+        388
+      ],
+      [
+        414,
+        449
+      ],
+      [
+        475,
+        510
+      ]
+    ],
+    "secondary": {
+      "stat": "energy_recharge",
+      "start": 10.0,
+      "end": 45.9
+    }
+  },
+  {
+    "name": "halberd",
+    "source_id": 13302,
+    "type": "polearm",
+    "rarity": 3,
+    "hidden": false,
+    "attack": [
+      [
+        40,
+        102
+      ],
+      [
+        121,
+        187
+      ],
+      [
+        207,
+        239
+      ],
+      [
+        259,
+        292
+      ],
+      [
+        311,
+        344
+      ],
+      [
+        363,
+        396
+      ],
+      [
+        415,
+        448
+      ]
+    ],
+    "secondary": {
+      "stat": "atk",
+      "start": 5.1,
+      "end": 23.5
+    }
+  },
+  {
+    "name": "iron-point",
+    "source_id": 13201,
+    "type": "polearm",
+    "rarity": 2,
+    "hidden": false,
+    "attack": [
+      [
+        33,
+        80
+      ],
+      [
+        91,
+        139
+      ],
+      [
+        151,
+        174
+      ],
+      [
+        186,
+        209
+      ],
+      [
+        220,
+        243
+      ]
+    ]
+  },
+  {
+    "name": "kitain-cross-spear",
+    "source_id": 13414,
+    "type": "polearm",
+    "rarity": 4,
+    "hidden": false,
+    "attack": [
+      [
+        44,
+        119
+      ],
+      [
+        144,
+        226
+      ],
+      [
+        252,
+        293
+      ],
+      [
+        319,
+        361
+      ],
+      [
+        387,
+        429
+      ],
+      [
+        455,
+        497
+      ],
+      [
+        523,
+        565
+      ]
+    ],
+    "secondary": {
+      "stat": "elemental_mastery",
+      "start": 24.0,
+      "end": 110.0
+    }
+  },
+  {
+    "name": "lithic-spear",
+    "source_id": 13406,
+    "type": "polearm",
+    "rarity": 4,
+    "hidden": false,
+    "attack": [
+      [
+        44,
+        119
+      ],
+      [
+        144,
+        226
+      ],
+      [
+        252,
+        293
+      ],
+      [
+        319,
+        361
+      ],
+      [
+        387,
+        429
+      ],
+      [
+        455,
+        497
+      ],
+      [
+        523,
+        565
+      ]
+    ],
+    "secondary": {
+      "stat": "atk",
+      "start": 6.0,
+      "end": 27.6
+    }
+  },
+  {
+    "name": "lumidouce-elegy",
+    "source_id": 13513,
+    "type": "polearm",
+    "rarity": 5,
+    "hidden": false,
+    "attack": [
+      [
+        46,
+        122
+      ],
+      [
+        153,
+        235
+      ],
+      [
+        266,
+        308
+      ],
+      [
+        340,
+        382
+      ],
+      [
+        414,
+        457
+      ],
+      [
+        488,
+        532
+      ],
+      [
+        563,
+        608
+      ]
+    ],
+    "secondary": {
+      "stat": "crit_rate",
+      "start": 7.2,
+      "end": 33.1
+    }
+  },
+  {
+    "name": "missive-windspear",
+    "source_id": 13419,
+    "type": "polearm",
+    "rarity": 4,
+    "hidden": false,
+    "attack": [
+      [
+        42,
+        109
+      ],
+      [
+        135,
+        205
+      ],
+      [
+        231,
+        266
+      ],
+      [
+        292,
+        327
+      ],
+      [
+        353,
+        388
+      ],
+      [
+        414,
+        449
+      ],
+      [
+        475,
+        510
+      ]
+    ],
+    "secondary": {
+      "stat": "atk",
+      "start": 9.0,
+      "end": 41.3
+    }
+  },
+  {
+    "name": "moonpiercer",
+    "source_id": 13417,
+    "type": "polearm",
+    "rarity": 4,
+    "hidden": false,
+    "attack": [
+      [
+        44,
+        119
+      ],
+      [
+        144,
+        226
+      ],
+      [
+        252,
+        293
+      ],
+      [
+        319,
+        361
+      ],
+      [
+        387,
+        429
+      ],
+      [
+        455,
+        497
+      ],
+      [
+        523,
+        565
+      ]
+    ],
+    "secondary": {
+      "stat": "elemental_mastery",
+      "start": 24.0,
+      "end": 110.0
+    }
+  },
+  {
+    "name": "mountain-bracing-bolt",
+    "source_id": 13430,
+    "type": "polearm",
+    "rarity": 4,
+    "hidden": false,
+    "attack": [
+      [
+        44,
+        119
+      ],
+      [
+        144,
+        226
+      ],
+      [
+        252,
+        293
+      ],
+      [
+        319,
+        361
+      ],
+      [
+        387,
+        429
+      ],
+      [
+        455,
+        497
+      ],
+      [
+        523,
+        565
+      ]
+    ],
+    "secondary": {
+      "stat": "energy_recharge",
+      "start": 6.7,
+      "end": 30.6
+    }
+  },
+  {
+    "name": "primordial-jade-winged-spear",
+    "source_id": 13505,
+    "type": "polearm",
+    "rarity": 5,
+    "hidden": false,
+    "attack": [
+      [
+        48,
+        133
+      ],
+      [
+        164,
+        261
+      ],
+      [
+        292,
+        341
+      ],
+      [
+        373,
+        423
+      ],
+      [
+        455,
+        506
+      ],
+      [
+        537,
+        590
+      ],
+      [
+        621,
+        674
+      ]
+    ],
+    "secondary": {
+      "stat": "crit_rate",
+      "start": 4.8,
+      "end": 22.1
+    }
+  },
+  {
+    "name": "prospectors-drill",
+    "source_id": 13427,
+    "type": "polearm",
+    "rarity": 4,
+    "hidden": false,
+    "attack": [
+      [
+        44,
+        119
+      ],
+      [
+        144,
+        226
+      ],
+      [
+        252,
+        293
+      ],
+      [
+        319,
+        361
+      ],
+      [
+        387,
+        429
+      ],
+      [
+        455,
+        497
+      ],
+      [
+        523,
+        565
+      ]
+    ],
+    "secondary": {
+      "stat": "atk",
+      "start": 6.0,
+      "end": 27.6
+    }
+  },
+  {
+    "name": "prospectors-shovel",
+    "source_id": 13433,
+    "type": "polearm",
+    "rarity": 4,
+    "hidden": false,
+    "attack": [
+      [
+        42,
+        109
+      ],
+      [
+        135,
+        205
+      ],
+      [
+        231,
+        266
+      ],
+      [
+        292,
+        327
+      ],
+      [
+        353,
+        388
+      ],
+      [
+        414,
+        449
+      ],
+      [
+        475,
+        510
+      ]
+    ],
+    "secondary": {
+      "stat": "atk",
+      "start": 9.0,
+      "end": 41.3
+    }
+  },
+  {
+    "name": "prototype-starglitter",
+    "source_id": 13402,
+    "type": "polearm",
+    "rarity": 4,
+    "hidden": false,
+    "attack": [
+      [
+        42,
+        109
+      ],
+      [
+        135,
+        205
+      ],
+      [
+        231,
+        266
+      ],
+      [
+        292,
+        327
+      ],
+      [
+        353,
+        388
+      ],
+      [
+        414,
+        449
+      ],
+      [
+        475,
+        510
+      ]
+    ],
+    "secondary": {
+      "stat": "energy_recharge",
+      "start": 10.0,
+      "end": 45.9
+    }
+  },
+  {
+    "name": "rightful-reward",
+    "source_id": 13425,
+    "type": "polearm",
+    "rarity": 4,
+    "hidden": false,
+    "attack": [
+      [
+        44,
+        119
+      ],
+      [
+        144,
+        226
+      ],
+      [
+        252,
+        293
+      ],
+      [
+        319,
+        361
+      ],
+      [
+        387,
+        429
+      ],
+      [
+        455,
+        497
+      ],
+      [
+        523,
+        565
+      ]
+    ],
+    "secondary": {
+      "stat": "hp",
+      "start": 6.0,
+      "end": 27.6
+    }
+  },
+  {
+    "name": "royal-spear",
+    "source_id": 13408,
+    "type": "polearm",
+    "rarity": 4,
+    "hidden": false,
+    "attack": [
+      [
+        44,
+        119
+      ],
+      [
+        144,
+        226
+      ],
+      [
+        252,
+        293
+      ],
+      [
+        319,
+        361
+      ],
+      [
+        387,
+        429
+      ],
+      [
+        455,
+        497
+      ],
+      [
+        523,
+        565
+      ]
+    ],
+    "secondary": {
+      "stat": "atk",
+      "start": 6.0,
+      "end": 27.6
+    }
+  },
+  {
+    "name": "sacrificers-staff",
+    "source_id": 13434,
+    "type": "polearm",
+    "rarity": 4,
+    "hidden": false,
+    "attack": [
+      [
+        45,
+        128
+      ],
+      [
+        154,
+        247
+      ],
+      [
+        273,
+        321
+      ],
+      [
+        347,
+        395
+      ],
+      [
+        421,
+        470
+      ],
+      [
+        496,
+        545
+      ],
+      [
+        571,
+        620
+      ]
+    ],
+    "secondary": {
+      "stat": "crit_rate",
+      "start": 2.0,
+      "end": 9.2
+    }
+  },
+  {
+    "name": "skyward-spine",
+    "source_id": 13502,
+    "type": "polearm",
+    "rarity": 5,
+    "hidden": false,
+    "attack": [
+      [
+        48,
+        133
+      ],
+      [
+        164,
+        261
+      ],
+      [
+        292,
+        341
+      ],
+      [
+        373,
+        423
+      ],
+      [
+        455,
+        506
+      ],
+      [
+        537,
+        590
+      ],
+      [
+        621,
+        674
+      ]
+    ],
+    "secondary": {
+      "stat": "energy_recharge",
+      "start": 8.0,
+      "end": 36.8
+    }
+  },
+  {
+    "name": "song-of-the-vigil",
+    "source_id": 13436,
+    "type": "polearm",
+    "rarity": 4,
+    "hidden": false,
+    "attack": [
+      [
+        44,
+        119
+      ],
+      [
+        144,
+        226
+      ],
+      [
+        252,
+        293
+      ],
+      [
+        319,
+        361
+      ],
+      [
+        387,
+        429
+      ],
+      [
+        455,
+        497
+      ],
+      [
+        523,
+        565
+      ]
+    ],
+    "secondary": {
+      "stat": "elemental_mastery",
+      "start": 24.0,
+      "end": 110.0
+    }
+  },
+  {
+    "name": "staff-of-homa",
+    "source_id": 13501,
+    "type": "polearm",
+    "rarity": 5,
+    "hidden": false,
+    "attack": [
+      [
+        46,
+        122
+      ],
+      [
+        153,
+        235
+      ],
+      [
+        266,
+        308
+      ],
+      [
+        340,
+        382
+      ],
+      [
+        414,
+        457
+      ],
+      [
+        488,
+        532
+      ],
+      [
+        563,
+        608
+      ]
+    ],
+    "secondary": {
+      "stat": "crit_dmg",
+      "start": 14.4,
+      "end": 66.2
+    }
+  },
+  {
+    "name": "staff-of-the-scarlet-sands",
+    "source_id": 13511,
+    "type": "polearm",
+    "rarity": 5,
+    "hidden": false,
+    "attack": [
+      [
+        44,
+        110
+      ],
+      [
+        141,
+        210
+      ],
+      [
+        241,
+        275
+      ],
+      [
+        307,
+        341
+      ],
+      [
+        373,
+        408
+      ],
+      [
+        439,
+        475
+      ],
+      [
+        506,
+        542
+      ]
+    ],
+    "secondary": {
+      "stat": "crit_rate",
+      "start": 9.6,
+      "end": 44.1
+    }
+  },
+  {
+    "name": "symphonist-of-scents",
+    "source_id": 13514,
+    "type": "polearm",
+    "rarity": 5,
+    "hidden": false,
+    "attack": [
+      [
+        46,
+        122
+      ],
+      [
+        153,
+        235
+      ],
+      [
+        266,
+        308
+      ],
+      [
+        340,
+        382
+      ],
+      [
+        414,
+        457
+      ],
+      [
+        488,
+        532
+      ],
+      [
+        563,
+        608
+      ]
+    ],
+    "secondary": {
+      "stat": "crit_dmg",
+      "start": 14.4,
+      "end": 66.2
+    }
+  },
+  {
+    "name": "tamayuratei-no-ohanashi",
+    "source_id": 13432,
+    "type": "polearm",
+    "rarity": 4,
+    "hidden": false,
+    "attack": [
+      [
+        44,
+        119
+      ],
+      [
+        144,
+        226
+      ],
+      [
+        252,
+        293
+      ],
+      [
+        319,
+        361
+      ],
+      [
+        387,
+        429
+      ],
+      [
+        455,
+        497
+      ],
+      [
+        523,
+        565
+      ]
+    ],
+    "secondary": {
+      "stat": "energy_recharge",
+      "start": 6.7,
+      "end": 30.6
+    }
+  },
+  {
+    "name": "the-catch",
+    "source_id": 13415,
+    "type": "polearm",
+    "rarity": 4,
+    "hidden": false,
+    "attack": [
+      [
+        42,
+        109
+      ],
+      [
+        135,
+        205
+      ],
+      [
+        231,
+        266
+      ],
+      [
+        292,
+        327
+      ],
+      [
+        353,
+        388
+      ],
+      [
+        414,
+        449
+      ],
+      [
+        475,
+        510
+      ]
+    ],
+    "secondary": {
+      "stat": "energy_recharge",
+      "start": 10.0,
+      "end": 45.9
+    }
+  },
+  {
+    "name": "the-flagstaff",
+    "source_id": 13304,
+    "type": "polearm",
+    "rarity": 3,
+    "hidden": true,
+    "attack": [
+      [
+        10,
+        24
+      ],
+      [
+        43,
+        58
+      ],
+      [
+        77,
+        84
+      ],
+      [
+        104,
+        111
+      ],
+      [
+        130,
+        137
+      ],
+      [
+        156,
+        163
+      ],
+      [
+        183,
+        189
+      ]
+    ]
+  },
+  {
+    "name": "vortex-vanquisher",
+    "source_id": 13504,
+    "type": "polearm",
+    "rarity": 5,
+    "hidden": false,
+    "attack": [
+      [
+        46,
+        122
+      ],
+      [
+        153,
+        235
+      ],
+      [
+        266,
+        308
+      ],
+      [
+        340,
+        382
+      ],
+      [
+        414,
+        457
+      ],
+      [
+        488,
+        532
+      ],
+      [
+        563,
+        608
+      ]
+    ],
+    "secondary": {
+      "stat": "atk",
+      "start": 10.8,
+      "end": 49.6
+    }
+  },
+  {
+    "name": "wavebreakers-fin",
+    "source_id": 13416,
+    "type": "polearm",
+    "rarity": 4,
+    "hidden": false,
+    "attack": [
+      [
+        45,
+        128
+      ],
+      [
+        154,
+        247
+      ],
+      [
+        273,
+        321
+      ],
+      [
+        347,
+        395
+      ],
+      [
+        421,
+        470
+      ],
+      [
+        496,
+        545
+      ],
+      [
+        571,
+        620
+      ]
+    ],
+    "secondary": {
+      "stat": "atk",
+      "start": 3.0,
+      "end": 13.8
+    }
+  },
+  {
+    "name": "white-tassel",
+    "source_id": 13301,
+    "type": "polearm",
+    "rarity": 3,
+    "hidden": false,
+    "attack": [
+      [
+        39,
+        94
+      ],
+      [
+        113,
+        169
+      ],
+      [
+        189,
+        216
+      ],
+      [
+        236,
+        263
+      ],
+      [
+        282,
+        309
+      ],
+      [
+        329,
+        355
+      ],
+      [
+        375,
+        401
+      ]
+    ],
+    "secondary": {
+      "stat": "crit_rate",
+      "start": 5.1,
+      "end": 23.4
+    }
+  },
+  {
+    "name": "absolution",
+    "source_id": 11515,
+    "type": "sword",
+    "rarity": 5,
+    "hidden": false,
+    "attack": [
+      [
+        48,
+        133
+      ],
+      [
+        164,
+        261
+      ],
+      [
+        292,
+        341
+      ],
+      [
+        373,
+        423
+      ],
+      [
+        455,
+        506
+      ],
+      [
+        537,
+        590
+      ],
+      [
+        621,
+        674
+      ]
+    ],
+    "secondary": {
+      "stat": "crit_dmg",
+      "start": 9.6,
+      "end": 44.1
+    }
+  },
+  {
+    "name": "amenoma-kageuchi",
+    "source_id": 11414,
+    "type": "sword",
+    "rarity": 4,
+    "hidden": false,
+    "attack": [
+      [
+        41,
+        99
+      ],
+      [
+        125,
+        184
+      ],
+      [
+        210,
+        238
+      ],
+      [
+        264,
+        293
+      ],
+      [
+        319,
+        347
+      ],
+      [
+        373,
+        401
+      ],
+      [
+        427,
+        454
+      ]
+    ],
+    "secondary": {
+      "stat": "atk",
+      "start": 12.0,
+      "end": 55.1
+    }
+  },
+  {
+    "name": "aquila-favonia",
+    "source_id": 11501,
+    "type": "sword",
+    "rarity": 5,
+    "hidden": false,
+    "attack": [
+      [
+        48,
+        133
+      ],
+      [
+        164,
+        261
+      ],
+      [
+        292,
+        341
+      ],
+      [
+        373,
+        423
+      ],
+      [
+        455,
+        506
+      ],
+      [
+        537,
+        590
+      ],
+      [
+        621,
+        674
+      ]
+    ],
+    "secondary": {
+      "stat": "physical_dmg",
+      "start": 9.0,
+      "end": 41.3
+    }
+  },
+  {
+    "name": "athame-artis",
+    "source_id": 11518,
+    "type": "sword",
+    "rarity": 5,
+    "hidden": false,
+    "attack": [
+      [
+        46,
+        122
+      ],
+      [
+        153,
+        235
+      ],
+      [
+        266,
+        308
+      ],
+      [
+        340,
+        382
+      ],
+      [
+        414,
+        457
+      ],
+      [
+        488,
+        532
+      ],
+      [
+        563,
+        608
+      ]
+    ],
+    "secondary": {
+      "stat": "crit_rate",
+      "start": 7.2,
+      "end": 33.1
+    }
+  },
+  {
+    "name": "azurelight",
+    "source_id": 11517,
+    "type": "sword",
+    "rarity": 5,
+    "hidden": false,
+    "attack": [
+      [
+        48,
+        133
+      ],
+      [
+        164,
+        261
+      ],
+      [
+        292,
+        341
+      ],
+      [
+        373,
+        423
+      ],
+      [
+        455,
+        506
+      ],
+      [
+        537,
+        590
+      ],
+      [
+        621,
+        674
+      ]
+    ],
+    "secondary": {
+      "stat": "crit_rate",
+      "start": 4.8,
+      "end": 22.1
+    }
+  },
+  {
+    "name": "beyond-the-chrysalis",
+    "source_id": 11522,
+    "type": "sword",
+    "rarity": 5,
+    "hidden": false,
+    "attack": [
+      [
+        48,
+        133
+      ],
+      [
+        164,
+        261
+      ],
+      [
+        292,
+        341
+      ],
+      [
+        373,
+        423
+      ],
+      [
+        455,
+        506
+      ],
+      [
+        537,
+        590
+      ],
+      [
+        621,
+        674
+      ]
+    ],
+    "secondary": {
+      "stat": "crit_dmg",
+      "start": 9.6,
+      "end": 44.1
+    }
+  },
+  {
+    "name": "blackcliff-longsword",
+    "source_id": 11408,
+    "type": "sword",
+    "rarity": 4,
+    "hidden": false,
+    "attack": [
+      [
+        44,
+        119
+      ],
+      [
+        144,
+        226
+      ],
+      [
+        252,
+        293
+      ],
+      [
+        319,
+        361
+      ],
+      [
+        387,
+        429
+      ],
+      [
+        455,
+        497
+      ],
+      [
+        523,
+        565
+      ]
+    ],
+    "secondary": {
+      "stat": "crit_dmg",
+      "start": 8.0,
+      "end": 36.8
+    }
+  },
+  {
+    "name": "calamity-of-eshu",
+    "source_id": 11432,
+    "type": "sword",
+    "rarity": 4,
+    "hidden": false,
+    "attack": [
+      [
+        44,
+        119
+      ],
+      [
+        144,
+        226
+      ],
+      [
+        252,
+        293
+      ],
+      [
+        319,
+        361
+      ],
+      [
+        387,
+        429
+      ],
+      [
+        455,
+        497
+      ],
+      [
+        523,
+        565
+      ]
+    ],
+    "secondary": {
+      "stat": "atk",
+      "start": 6.0,
+      "end": 27.6
+    }
+  },
+  {
+    "name": "cinnabar-spindle",
+    "source_id": 11415,
+    "type": "sword",
+    "rarity": 4,
+    "hidden": false,
+    "attack": [
+      [
+        41,
+        99
+      ],
+      [
+        125,
+        184
+      ],
+      [
+        210,
+        238
+      ],
+      [
+        264,
+        293
+      ],
+      [
+        319,
+        347
+      ],
+      [
+        373,
+        401
+      ],
+      [
+        427,
+        454
+      ]
+    ],
+    "secondary": {
+      "stat": "def",
+      "start": 15.0,
+      "end": 69.0
+    }
+  },
+  {
+    "name": "cool-steel",
+    "source_id": 11301,
+    "type": "sword",
+    "rarity": 3,
+    "hidden": false,
+    "attack": [
+      [
+        39,
+        94
+      ],
+      [
+        113,
+        169
+      ],
+      [
+        189,
+        216
+      ],
+      [
+        236,
+        263
+      ],
+      [
+        282,
+        309
+      ],
+      [
+        329,
+        355
+      ],
+      [
+        375,
+        401
+      ]
+    ],
+    "secondary": {
+      "stat": "atk",
+      "start": 7.7,
+      "end": 35.2
+    }
+  },
+  {
+    "name": "dark-iron-sword",
+    "source_id": 11304,
+    "type": "sword",
+    "rarity": 3,
+    "hidden": false,
+    "attack": [
+      [
+        39,
+        94
+      ],
+      [
+        113,
+        169
+      ],
+      [
+        189,
+        216
+      ],
+      [
+        236,
+        263
+      ],
+      [
+        282,
+        309
+      ],
+      [
+        329,
+        355
+      ],
+      [
+        375,
+        401
+      ]
+    ],
+    "secondary": {
+      "stat": "elemental_mastery",
+      "start": 31.0,
+      "end": 141.0
+    }
+  },
+  {
+    "name": "dull-blade",
+    "source_id": 11101,
+    "type": "sword",
+    "rarity": 1,
+    "hidden": false,
+    "attack": [
+      [
+        23,
+        56
+      ],
+      [
+        68,
+        102
+      ],
+      [
+        113,
+        130
+      ],
+      [
+        141,
+        158
+      ],
+      [
+        169,
+        185
+      ]
+    ]
+  },
+  {
+    "name": "emberwell",
+    "source_id": 11436,
+    "type": "sword",
+    "rarity": 4,
+    "hidden": false,
+    "attack": [
+      [
+        42,
+        109
+      ],
+      [
+        135,
+        205
+      ],
+      [
+        231,
+        266
+      ],
+      [
+        292,
+        327
+      ],
+      [
+        353,
+        388
+      ],
+      [
+        414,
+        449
+      ],
+      [
+        475,
+        510
+      ]
+    ],
+    "secondary": {
+      "stat": "elemental_mastery",
+      "start": 36.0,
+      "end": 165.0
+    }
+  },
+  {
+    "name": "exaiphanes-blade",
+    "source_id": 11521,
+    "type": "sword",
+    "rarity": 5,
+    "hidden": false,
+    "attack": [
+      [
+        46,
+        122
+      ],
+      [
+        153,
+        235
+      ],
+      [
+        266,
+        308
+      ],
+      [
+        340,
+        382
+      ],
+      [
+        414,
+        457
+      ],
+      [
+        488,
+        532
+      ],
+      [
+        563,
+        608
+      ]
+    ],
+    "secondary": {
+      "stat": "crit_rate",
+      "start": 7.2,
+      "end": 33.1
+    }
+  },
+  {
+    "name": "favonius-sword",
+    "source_id": 11401,
+    "type": "sword",
+    "rarity": 4,
+    "hidden": false,
+    "attack": [
+      [
+        41,
+        99
+      ],
+      [
+        125,
+        184
+      ],
+      [
+        210,
+        238
+      ],
+      [
+        264,
+        293
+      ],
+      [
+        319,
+        347
+      ],
+      [
+        373,
+        401
+      ],
+      [
+        427,
+        454
+      ]
+    ],
+    "secondary": {
+      "stat": "energy_recharge",
+      "start": 13.3,
+      "end": 61.3
+    }
+  },
+  {
+    "name": "festering-desire",
+    "source_id": 11413,
+    "type": "sword",
+    "rarity": 4,
+    "hidden": false,
+    "attack": [
+      [
+        42,
+        109
+      ],
+      [
+        135,
+        205
+      ],
+      [
+        231,
+        266
+      ],
+      [
+        292,
+        327
+      ],
+      [
+        353,
+        388
+      ],
+      [
+        414,
+        449
+      ],
+      [
+        475,
+        510
+      ]
+    ],
+    "secondary": {
+      "stat": "energy_recharge",
+      "start": 10.0,
+      "end": 45.9
+    }
+  },
+  {
+    "name": "fillet-blade",
+    "source_id": 11305,
+    "type": "sword",
+    "rarity": 3,
+    "hidden": false,
+    "attack": [
+      [
+        39,
+        94
+      ],
+      [
+        113,
+        169
+      ],
+      [
+        189,
+        216
+      ],
+      [
+        236,
+        263
+      ],
+      [
+        282,
+        309
+      ],
+      [
+        329,
+        355
+      ],
+      [
+        375,
+        401
+      ]
+    ],
+    "secondary": {
+      "stat": "atk",
+      "start": 7.7,
+      "end": 35.2
+    }
+  },
+  {
+    "name": "finale-of-the-deep",
+    "source_id": 11425,
+    "type": "sword",
+    "rarity": 4,
+    "hidden": false,
+    "attack": [
+      [
+        44,
+        119
+      ],
+      [
+        144,
+        226
+      ],
+      [
+        252,
+        293
+      ],
+      [
+        319,
+        361
+      ],
+      [
+        387,
+        429
+      ],
+      [
+        455,
+        497
+      ],
+      [
+        523,
+        565
+      ]
+    ],
+    "secondary": {
+      "stat": "atk",
+      "start": 6.0,
+      "end": 27.6
+    }
+  },
+  {
+    "name": "fleuve-cendre-ferryman",
+    "source_id": 11426,
+    "type": "sword",
+    "rarity": 4,
+    "hidden": false,
+    "attack": [
+      [
+        42,
+        109
+      ],
+      [
+        135,
+        205
+      ],
+      [
+        231,
+        266
+      ],
+      [
+        292,
+        327
+      ],
+      [
+        353,
+        388
+      ],
+      [
+        414,
+        449
+      ],
+      [
+        475,
+        510
+      ]
+    ],
+    "secondary": {
+      "stat": "energy_recharge",
+      "start": 10.0,
+      "end": 45.9
+    }
+  },
+  {
+    "name": "flute-of-ezpitzal",
+    "source_id": 11431,
+    "type": "sword",
+    "rarity": 4,
+    "hidden": false,
+    "attack": [
+      [
+        41,
+        99
+      ],
+      [
+        125,
+        184
+      ],
+      [
+        210,
+        238
+      ],
+      [
+        264,
+        293
+      ],
+      [
+        319,
+        347
+      ],
+      [
+        373,
+        401
+      ],
+      [
+        427,
+        454
+      ]
+    ],
+    "secondary": {
+      "stat": "def",
+      "start": 15.0,
+      "end": 69.0
+    }
+  },
+  {
+    "name": "freedom-sworn",
+    "source_id": 11503,
+    "type": "sword",
+    "rarity": 5,
+    "hidden": false,
+    "attack": [
+      [
+        46,
+        122
+      ],
+      [
+        153,
+        235
+      ],
+      [
+        266,
+        308
+      ],
+      [
+        340,
+        382
+      ],
+      [
+        414,
+        457
+      ],
+      [
+        488,
+        532
+      ],
+      [
+        563,
+        608
+      ]
+    ],
+    "secondary": {
+      "stat": "elemental_mastery",
+      "start": 43.0,
+      "end": 198.0
+    }
+  },
+  {
+    "name": "haran-geppaku-futsu",
+    "source_id": 11510,
+    "type": "sword",
+    "rarity": 5,
+    "hidden": false,
+    "attack": [
+      [
+        46,
+        122
+      ],
+      [
+        153,
+        235
+      ],
+      [
+        266,
+        308
+      ],
+      [
+        340,
+        382
+      ],
+      [
+        414,
+        457
+      ],
+      [
+        488,
+        532
+      ],
+      [
+        563,
+        608
+      ]
+    ],
+    "secondary": {
+      "stat": "crit_rate",
+      "start": 7.2,
+      "end": 33.1
+    }
+  },
+  {
+    "name": "harbinger-of-dawn",
+    "source_id": 11302,
+    "type": "sword",
+    "rarity": 3,
+    "hidden": false,
+    "attack": [
+      [
+        39,
+        94
+      ],
+      [
+        113,
+        169
+      ],
+      [
+        189,
+        216
+      ],
+      [
+        236,
+        263
+      ],
+      [
+        282,
+        309
+      ],
+      [
+        329,
+        355
+      ],
+      [
+        375,
+        401
+      ]
+    ],
+    "secondary": {
+      "stat": "crit_dmg",
+      "start": 10.2,
+      "end": 46.9
+    }
+  },
+  {
+    "name": "heretics-molten-blade",
+    "source_id": 11435,
+    "type": "sword",
+    "rarity": 4,
+    "hidden": false,
+    "attack": [
+      [
+        42,
+        109
+      ],
+      [
+        135,
+        205
+      ],
+      [
+        231,
+        266
+      ],
+      [
+        292,
+        327
+      ],
+      [
+        353,
+        388
+      ],
+      [
+        414,
+        449
+      ],
+      [
+        475,
+        510
+      ]
+    ],
+    "secondary": {
+      "stat": "crit_rate",
+      "start": 6.0,
+      "end": 27.6
+    }
+  },
+  {
+    "name": "iron-sting",
+    "source_id": 11407,
+    "type": "sword",
+    "rarity": 4,
+    "hidden": false,
+    "attack": [
+      [
+        42,
+        109
+      ],
+      [
+        135,
+        205
+      ],
+      [
+        231,
+        266
+      ],
+      [
+        292,
+        327
+      ],
+      [
+        353,
+        388
+      ],
+      [
+        414,
+        449
+      ],
+      [
+        475,
+        510
+      ]
+    ],
+    "secondary": {
+      "stat": "elemental_mastery",
+      "start": 36.0,
+      "end": 165.0
+    }
+  },
+  {
+    "name": "kagotsurube-isshin",
+    "source_id": 11416,
+    "type": "sword",
+    "rarity": 4,
+    "hidden": false,
+    "attack": [
+      [
+        42,
+        109
+      ],
+      [
+        135,
+        205
+      ],
+      [
+        231,
+        266
+      ],
+      [
+        292,
+        327
+      ],
+      [
+        353,
+        388
+      ],
+      [
+        414,
+        449
+      ],
+      [
+        475,
+        510
+      ]
+    ],
+    "secondary": {
+      "stat": "atk",
+      "start": 9.0,
+      "end": 41.3
+    }
+  },
+  {
+    "name": "key-of-khaj-nisut",
+    "source_id": 11511,
+    "type": "sword",
+    "rarity": 5,
+    "hidden": false,
+    "attack": [
+      [
+        44,
+        110
+      ],
+      [
+        141,
+        210
+      ],
+      [
+        241,
+        275
+      ],
+      [
+        307,
+        341
+      ],
+      [
+        373,
+        408
+      ],
+      [
+        439,
+        475
+      ],
+      [
+        506,
+        542
+      ]
+    ],
+    "secondary": {
+      "stat": "hp",
+      "start": 14.4,
+      "end": 66.2
+    }
+  },
+  {
+    "name": "light-of-foliar-incision",
+    "source_id": 11512,
+    "type": "sword",
+    "rarity": 5,
+    "hidden": false,
+    "attack": [
+      [
+        44,
+        110
+      ],
+      [
+        141,
+        210
+      ],
+      [
+        241,
+        275
+      ],
+      [
+        307,
+        341
+      ],
+      [
+        373,
+        408
+      ],
+      [
+        439,
+        475
+      ],
+      [
+        506,
+        542
+      ]
+    ],
+    "secondary": {
+      "stat": "crit_dmg",
+      "start": 19.2,
+      "end": 88.2
+    }
+  },
+  {
+    "name": "lightbearing-moonshard",
+    "source_id": 11519,
+    "type": "sword",
+    "rarity": 5,
+    "hidden": false,
+    "attack": [
+      [
+        44,
+        110
+      ],
+      [
+        141,
+        210
+      ],
+      [
+        241,
+        275
+      ],
+      [
+        307,
+        341
+      ],
+      [
+        373,
+        408
+      ],
+      [
+        439,
+        475
+      ],
+      [
+        506,
+        542
+      ]
+    ],
+    "secondary": {
+      "stat": "crit_dmg",
+      "start": 19.2,
+      "end": 88.2
+    }
+  },
+  {
+    "name": "lions-roar",
+    "source_id": 11405,
+    "type": "sword",
+    "rarity": 4,
+    "hidden": false,
+    "attack": [
+      [
+        42,
+        109
+      ],
+      [
+        135,
+        205
+      ],
+      [
+        231,
+        266
+      ],
+      [
+        292,
+        327
+      ],
+      [
+        353,
+        388
+      ],
+      [
+        414,
+        449
+      ],
+      [
+        475,
+        510
+      ]
+    ],
+    "secondary": {
+      "stat": "atk",
+      "start": 9.0,
+      "end": 41.3
+    }
+  },
+  {
+    "name": "mistsplitter-reforged",
+    "source_id": 11509,
+    "type": "sword",
+    "rarity": 5,
+    "hidden": false,
+    "attack": [
+      [
+        48,
+        133
+      ],
+      [
+        164,
+        261
+      ],
+      [
+        292,
+        341
+      ],
+      [
+        373,
+        423
+      ],
+      [
+        455,
+        506
+      ],
+      [
+        537,
+        590
+      ],
+      [
+        621,
+        674
+      ]
+    ],
+    "secondary": {
+      "stat": "crit_dmg",
+      "start": 9.6,
+      "end": 44.1
+    }
+  },
+  {
+    "name": "moonweavers-dawn",
+    "source_id": 11434,
+    "type": "sword",
+    "rarity": 4,
+    "hidden": false,
+    "attack": [
+      [
+        44,
+        119
+      ],
+      [
+        144,
+        226
+      ],
+      [
+        252,
+        293
+      ],
+      [
+        319,
+        361
+      ],
+      [
+        387,
+        429
+      ],
+      [
+        455,
+        497
+      ],
+      [
+        523,
+        565
+      ]
+    ],
+    "secondary": {
+      "stat": "atk",
+      "start": 6.0,
+      "end": 27.6
+    }
+  },
+  {
+    "name": "new-bough",
+    "source_id": 11437,
+    "type": "sword",
+    "rarity": 4,
+    "hidden": false,
+    "attack": [
+      [
+        42,
+        109
+      ],
+      [
+        135,
+        205
+      ],
+      [
+        231,
+        266
+      ],
+      [
+        292,
+        327
+      ],
+      [
+        353,
+        388
+      ],
+      [
+        414,
+        449
+      ],
+      [
+        475,
+        510
+      ]
+    ],
+    "secondary": {
+      "stat": "crit_dmg",
+      "start": 12.0,
+      "end": 55.1
+    }
+  },
+  {
+    "name": "one-side",
+    "source_id": 11507,
+    "type": "sword",
+    "rarity": 5,
+    "hidden": true,
+    "attack": [
+      [
+        23,
+        56
+      ],
+      [
+        68,
+        102
+      ],
+      [
+        113,
+        130
+      ],
+      [
+        141,
+        158
+      ],
+      [
+        169,
+        185
+      ],
+      [
+        0,
+        0
+      ],
+      [
+        0,
+        0
+      ]
+    ]
+  },
+  {
+    "name": "peak-patrol-song",
+    "source_id": 11516,
+    "type": "sword",
+    "rarity": 5,
+    "hidden": false,
+    "attack": [
+      [
+        44,
+        110
+      ],
+      [
+        141,
+        210
+      ],
+      [
+        241,
+        275
+      ],
+      [
+        307,
+        341
+      ],
+      [
+        373,
+        408
+      ],
+      [
+        439,
+        475
+      ],
+      [
+        506,
+        542
+      ]
+    ],
+    "secondary": {
+      "stat": "def",
+      "start": 18.0,
+      "end": 82.7
+    }
+  },
+  {
+    "name": "primordial-jade-cutter-11506",
+    "source_id": 11506,
+    "type": "sword",
+    "rarity": 5,
+    "hidden": true,
+    "attack": [
+      [
+        23,
+        56
+      ],
+      [
+        68,
+        102
+      ],
+      [
+        113,
+        130
+      ],
+      [
+        141,
+        158
+      ],
+      [
+        169,
+        185
+      ],
+      [
+        0,
+        0
+      ],
+      [
+        0,
+        0
+      ]
+    ]
+  },
+  {
+    "name": "primordial-jade-cutter",
+    "source_id": 11505,
+    "type": "sword",
+    "rarity": 5,
+    "hidden": false,
+    "attack": [
+      [
+        44,
+        110
+      ],
+      [
+        141,
+        210
+      ],
+      [
+        241,
+        275
+      ],
+      [
+        307,
+        341
+      ],
+      [
+        373,
+        408
+      ],
+      [
+        439,
+        475
+      ],
+      [
+        506,
+        542
+      ]
+    ],
+    "secondary": {
+      "stat": "crit_rate",
+      "start": 9.6,
+      "end": 44.1
+    }
+  },
+  {
+    "name": "prized-isshin-blade-11420",
+    "source_id": 11420,
+    "type": "sword",
+    "rarity": 4,
+    "hidden": false,
+    "attack": [
+      [
+        42,
+        109
+      ],
+      [
+        135,
+        205
+      ],
+      [
+        231,
+        266
+      ],
+      [
+        292,
+        327
+      ],
+      [
+        353,
+        388
+      ],
+      [
+        414,
+        449
+      ],
+      [
+        475,
+        510
+      ]
+    ],
+    "secondary": {
+      "stat": "atk",
+      "start": 0.0,
+      "end": 0.0
+    }
+  },
+  {
+    "name": "prized-isshin-blade-11421",
+    "source_id": 11421,
+    "type": "sword",
+    "rarity": 4,
+    "hidden": false,
+    "attack": [
+      [
+        42,
+        109
+      ],
+      [
+        135,
+        205
+      ],
+      [
+        231,
+        266
+      ],
+      [
+        292,
+        327
+      ],
+      [
+        353,
+        388
+      ],
+      [
+        414,
+        449
+      ],
+      [
+        475,
+        510
+      ]
+    ],
+    "secondary": {
+      "stat": "atk",
+      "start": 4.5,
+      "end": 20.7
+    }
+  },
+  {
+    "name": "prized-isshin-blade",
+    "source_id": 11419,
+    "type": "sword",
+    "rarity": 4,
+    "hidden": false,
+    "attack": [
+      [
+        42,
+        109
+      ],
+      [
+        135,
+        205
+      ],
+      [
+        231,
+        266
+      ],
+      [
+        292,
+        327
+      ],
+      [
+        353,
+        388
+      ],
+      [
+        414,
+        449
+      ],
+      [
+        475,
+        510
+      ]
+    ],
+    "secondary": {
+      "stat": "atk",
+      "start": 9.0,
+      "end": 41.3
+    }
+  },
+  {
+    "name": "prototype-rancour",
+    "source_id": 11406,
+    "type": "sword",
+    "rarity": 4,
+    "hidden": false,
+    "attack": [
+      [
+        44,
+        119
+      ],
+      [
+        144,
+        226
+      ],
+      [
+        252,
+        293
+      ],
+      [
+        319,
+        361
+      ],
+      [
+        387,
+        429
+      ],
+      [
+        455,
+        497
+      ],
+      [
+        523,
+        565
+      ]
+    ],
+    "secondary": {
+      "stat": "physical_dmg",
+      "start": 7.5,
+      "end": 34.5
+    }
+  },
+  {
+    "name": "royal-longsword",
+    "source_id": 11404,
+    "type": "sword",
+    "rarity": 4,
+    "hidden": false,
+    "attack": [
+      [
+        42,
+        109
+      ],
+      [
+        135,
+        205
+      ],
+      [
+        231,
+        266
+      ],
+      [
+        292,
+        327
+      ],
+      [
+        353,
+        388
+      ],
+      [
+        414,
+        449
+      ],
+      [
+        475,
+        510
+      ]
+    ],
+    "secondary": {
+      "stat": "atk",
+      "start": 9.0,
+      "end": 41.3
+    }
+  },
+  {
+    "name": "sacrificial-sword",
+    "source_id": 11403,
+    "type": "sword",
+    "rarity": 4,
+    "hidden": false,
+    "attack": [
+      [
+        41,
+        99
+      ],
+      [
+        125,
+        184
+      ],
+      [
+        210,
+        238
+      ],
+      [
+        264,
+        293
+      ],
+      [
+        319,
+        347
+      ],
+      [
+        373,
+        401
+      ],
+      [
+        427,
+        454
+      ]
+    ],
+    "secondary": {
+      "stat": "energy_recharge",
+      "start": 13.3,
+      "end": 61.3
+    }
+  },
+  {
+    "name": "sapwood-blade",
+    "source_id": 11417,
+    "type": "sword",
+    "rarity": 4,
+    "hidden": false,
+    "attack": [
+      [
+        44,
+        119
+      ],
+      [
+        144,
+        226
+      ],
+      [
+        252,
+        293
+      ],
+      [
+        319,
+        361
+      ],
+      [
+        387,
+        429
+      ],
+      [
+        455,
+        497
+      ],
+      [
+        523,
+        565
+      ]
+    ],
+    "secondary": {
+      "stat": "energy_recharge",
+      "start": 6.7,
+      "end": 30.6
+    }
+  },
+  {
+    "name": "serenitys-call",
+    "source_id": 11433,
+    "type": "sword",
+    "rarity": 4,
+    "hidden": false,
+    "attack": [
+      [
+        41,
+        99
+      ],
+      [
+        125,
+        184
+      ],
+      [
+        210,
+        238
+      ],
+      [
+        264,
+        293
+      ],
+      [
+        319,
+        347
+      ],
+      [
+        373,
+        401
+      ],
+      [
+        427,
+        454
+      ]
+    ],
+    "secondary": {
+      "stat": "energy_recharge",
+      "start": 13.3,
+      "end": 61.3
+    }
+  },
+  {
+    "name": "silver-light",
+    "source_id": 11438,
+    "type": "sword",
+    "rarity": 4,
+    "hidden": false,
+    "attack": [
+      [
+        42,
+        109
+      ],
+      [
+        135,
+        205
+      ],
+      [
+        231,
+        266
+      ],
+      [
+        292,
+        327
+      ],
+      [
+        353,
+        388
+      ],
+      [
+        414,
+        449
+      ],
+      [
+        475,
+        510
+      ]
+    ],
+    "secondary": {
+      "stat": "atk",
+      "start": 9.0,
+      "end": 41.3
+    }
+  },
+  {
+    "name": "silver-sword",
+    "source_id": 11201,
+    "type": "sword",
+    "rarity": 2,
+    "hidden": false,
+    "attack": [
+      [
+        33,
+        80
+      ],
+      [
+        91,
+        139
+      ],
+      [
+        151,
+        174
+      ],
+      [
+        186,
+        209
+      ],
+      [
+        220,
+        243
+      ]
+    ]
+  },
+  {
+    "name": "skyrider-sword",
+    "source_id": 11306,
+    "type": "sword",
+    "rarity": 3,
+    "hidden": false,
+    "attack": [
+      [
+        38,
+        86
+      ],
+      [
+        105,
+        151
+      ],
+      [
+        171,
+        193
+      ],
+      [
+        212,
+        234
+      ],
+      [
+        253,
+        274
+      ],
+      [
+        294,
+        314
+      ],
+      [
+        334,
+        354
+      ]
+    ],
+    "secondary": {
+      "stat": "energy_recharge",
+      "start": 11.3,
+      "end": 52.1
+    }
+  },
+  {
+    "name": "skyward-blade",
+    "source_id": 11502,
+    "type": "sword",
+    "rarity": 5,
+    "hidden": false,
+    "attack": [
+      [
+        46,
+        122
+      ],
+      [
+        153,
+        235
+      ],
+      [
+        266,
+        308
+      ],
+      [
+        340,
+        382
+      ],
+      [
+        414,
+        457
+      ],
+      [
+        488,
+        532
+      ],
+      [
+        563,
+        608
+      ]
+    ],
+    "secondary": {
+      "stat": "energy_recharge",
+      "start": 12.0,
+      "end": 55.1
+    }
+  },
+  {
+    "name": "splendor-of-tranquil-waters",
+    "source_id": 11513,
+    "type": "sword",
+    "rarity": 5,
+    "hidden": false,
+    "attack": [
+      [
+        44,
+        110
+      ],
+      [
+        141,
+        210
+      ],
+      [
+        241,
+        275
+      ],
+      [
+        307,
+        341
+      ],
+      [
+        373,
+        408
+      ],
+      [
+        439,
+        475
+      ],
+      [
+        506,
+        542
+      ]
+    ],
+    "secondary": {
+      "stat": "crit_dmg",
+      "start": 19.2,
+      "end": 88.2
+    }
+  },
+  {
+    "name": "sturdy-bone",
+    "source_id": 11430,
+    "type": "sword",
+    "rarity": 4,
+    "hidden": false,
+    "attack": [
+      [
+        44,
+        119
+      ],
+      [
+        144,
+        226
+      ],
+      [
+        252,
+        293
+      ],
+      [
+        319,
+        361
+      ],
+      [
+        387,
+        429
+      ],
+      [
+        455,
+        497
+      ],
+      [
+        523,
+        565
+      ]
+    ],
+    "secondary": {
+      "stat": "atk",
+      "start": 6.0,
+      "end": 27.6
+    }
+  },
+  {
+    "name": "summit-shaper",
+    "source_id": 11504,
+    "type": "sword",
+    "rarity": 5,
+    "hidden": false,
+    "attack": [
+      [
+        46,
+        122
+      ],
+      [
+        153,
+        235
+      ],
+      [
+        266,
+        308
+      ],
+      [
+        340,
+        382
+      ],
+      [
+        414,
+        457
+      ],
+      [
+        488,
+        532
+      ],
+      [
+        563,
+        608
+      ]
+    ],
+    "secondary": {
+      "stat": "atk",
+      "start": 10.8,
+      "end": 49.6
+    }
+  },
+  {
+    "name": "sword-of-descension",
+    "source_id": 11412,
+    "type": "sword",
+    "rarity": 4,
+    "hidden": false,
+    "attack": [
+      [
+        39,
+        94
+      ],
+      [
+        120,
+        176
+      ],
+      [
+        202,
+        229
+      ],
+      [
+        255,
+        282
+      ],
+      [
+        308,
+        335
+      ],
+      [
+        361,
+        388
+      ],
+      [
+        414,
+        440
+      ]
+    ],
+    "secondary": {
+      "stat": "atk",
+      "start": 7.7,
+      "end": 35.2
+    }
+  },
+  {
+    "name": "sword-of-narzissenkreuz-11429",
+    "source_id": 11429,
+    "type": "sword",
+    "rarity": 4,
+    "hidden": false,
+    "attack": [
+      [
+        42,
+        109
+      ],
+      [
+        135,
+        205
+      ],
+      [
+        231,
+        266
+      ],
+      [
+        292,
+        327
+      ],
+      [
+        353,
+        388
+      ],
+      [
+        414,
+        449
+      ],
+      [
+        475,
+        510
+      ]
+    ],
+    "secondary": {
+      "stat": "atk",
+      "start": 9.0,
+      "end": 41.3
+    }
+  },
+  {
+    "name": "sword-of-narzissenkreuz",
+    "source_id": 11428,
+    "type": "sword",
+    "rarity": 4,
+    "hidden": false,
+    "attack": [
+      [
+        42,
+        109
+      ],
+      [
+        135,
+        205
+      ],
+      [
+        231,
+        266
+      ],
+      [
+        292,
+        327
+      ],
+      [
+        353,
+        388
+      ],
+      [
+        414,
+        449
+      ],
+      [
+        475,
+        510
+      ]
+    ],
+    "secondary": {
+      "stat": "atk",
+      "start": 9.0,
+      "end": 41.3
+    }
+  },
+  {
+    "name": "the-alley-flash",
+    "source_id": 11410,
+    "type": "sword",
+    "rarity": 4,
+    "hidden": false,
+    "attack": [
+      [
+        45,
+        128
+      ],
+      [
+        154,
+        247
+      ],
+      [
+        273,
+        321
+      ],
+      [
+        347,
+        395
+      ],
+      [
+        421,
+        470
+      ],
+      [
+        496,
+        545
+      ],
+      [
+        571,
+        620
+      ]
+    ],
+    "secondary": {
+      "stat": "elemental_mastery",
+      "start": 12.0,
+      "end": 55.0
+    }
+  },
+  {
+    "name": "the-black-sword",
+    "source_id": 11409,
+    "type": "sword",
+    "rarity": 4,
+    "hidden": false,
+    "attack": [
+      [
+        42,
+        109
+      ],
+      [
+        135,
+        205
+      ],
+      [
+        231,
+        266
+      ],
+      [
+        292,
+        327
+      ],
+      [
+        353,
+        388
+      ],
+      [
+        414,
+        449
+      ],
+      [
+        475,
+        510
+      ]
+    ],
+    "secondary": {
+      "stat": "crit_rate",
+      "start": 6.0,
+      "end": 27.6
+    }
+  },
+  {
+    "name": "the-dockhands-assistant",
+    "source_id": 11427,
+    "type": "sword",
+    "rarity": 4,
+    "hidden": false,
+    "attack": [
+      [
+        42,
+        109
+      ],
+      [
+        135,
+        205
+      ],
+      [
+        231,
+        266
+      ],
+      [
+        292,
+        327
+      ],
+      [
+        353,
+        388
+      ],
+      [
+        414,
+        449
+      ],
+      [
+        475,
+        510
+      ]
+    ],
+    "secondary": {
+      "stat": "hp",
+      "start": 9.0,
+      "end": 41.3
+    }
+  },
+  {
+    "name": "the-flute",
+    "source_id": 11402,
+    "type": "sword",
+    "rarity": 4,
+    "hidden": false,
+    "attack": [
+      [
+        42,
+        109
+      ],
+      [
+        135,
+        205
+      ],
+      [
+        231,
+        266
+      ],
+      [
+        292,
+        327
+      ],
+      [
+        353,
+        388
+      ],
+      [
+        414,
+        449
+      ],
+      [
+        475,
+        510
+      ]
+    ],
+    "secondary": {
+      "stat": "atk",
+      "start": 9.0,
+      "end": 41.3
+    }
+  },
+  {
+    "name": "toukabou-shigure",
+    "source_id": 11422,
+    "type": "sword",
+    "rarity": 4,
+    "hidden": false,
+    "attack": [
+      [
+        42,
+        109
+      ],
+      [
+        135,
+        205
+      ],
+      [
+        231,
+        266
+      ],
+      [
+        292,
+        327
+      ],
+      [
+        353,
+        388
+      ],
+      [
+        414,
+        449
+      ],
+      [
+        475,
+        510
+      ]
+    ],
+    "secondary": {
+      "stat": "elemental_mastery",
+      "start": 36.0,
+      "end": 165.0
+    }
+  },
+  {
+    "name": "travelers-handy-sword",
+    "source_id": 11303,
+    "type": "sword",
+    "rarity": 3,
+    "hidden": false,
+    "attack": [
+      [
+        40,
+        102
+      ],
+      [
+        121,
+        187
+      ],
+      [
+        207,
+        239
+      ],
+      [
+        259,
+        292
+      ],
+      [
+        311,
+        344
+      ],
+      [
+        363,
+        396
+      ],
+      [
+        415,
+        448
+      ]
+    ],
+    "secondary": {
+      "stat": "def",
+      "start": 6.4,
+      "end": 29.3
+    }
+  },
+  {
+    "name": "uraku-misugiri",
+    "source_id": 11514,
+    "type": "sword",
+    "rarity": 5,
+    "hidden": false,
+    "attack": [
+      [
+        44,
+        110
+      ],
+      [
+        141,
+        210
+      ],
+      [
+        241,
+        275
+      ],
+      [
+        307,
+        341
+      ],
+      [
+        373,
+        408
+      ],
+      [
+        439,
+        475
+      ],
+      [
+        506,
+        542
+      ]
+    ],
+    "secondary": {
+      "stat": "crit_dmg",
+      "start": 19.2,
+      "end": 88.2
+    }
+  },
+  {
+    "name": "whitelake-frostfeather",
+    "source_id": 11520,
+    "type": "sword",
+    "rarity": 5,
+    "hidden": false,
+    "attack": [
+      [
+        48,
+        133
+      ],
+      [
+        164,
+        261
+      ],
+      [
+        292,
+        341
+      ],
+      [
+        373,
+        423
+      ],
+      [
+        455,
+        506
+      ],
+      [
+        537,
+        590
+      ],
+      [
+        621,
+        674
+      ]
+    ],
+    "secondary": {
+      "stat": "crit_rate",
+      "start": 4.8,
+      "end": 22.1
+    }
+  },
+  {
+    "name": "wolf-fang",
+    "source_id": 11424,
+    "type": "sword",
+    "rarity": 4,
+    "hidden": false,
+    "attack": [
+      [
+        42,
+        109
+      ],
+      [
+        135,
+        205
+      ],
+      [
+        231,
+        266
+      ],
+      [
+        292,
+        327
+      ],
+      [
+        353,
+        388
+      ],
+      [
+        414,
+        449
+      ],
+      [
+        475,
+        510
+      ]
+    ],
+    "secondary": {
+      "stat": "crit_rate",
+      "start": 6.0,
+      "end": 27.6
+    }
+  },
+  {
+    "name": "xiphos-moonlight",
+    "source_id": 11418,
+    "type": "sword",
+    "rarity": 4,
+    "hidden": false,
+    "attack": [
+      [
+        42,
+        109
+      ],
+      [
+        135,
+        205
+      ],
+      [
+        231,
+        266
+      ],
+      [
+        292,
+        327
+      ],
+      [
+        353,
+        388
+      ],
+      [
+        414,
+        449
+      ],
+      [
+        475,
+        510
+      ]
+    ],
+    "secondary": {
+      "stat": "elemental_mastery",
+      "start": 36.0,
+      "end": 165.0
+    }
+  }
+]

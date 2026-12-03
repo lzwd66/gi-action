@@ -1,0 +1,14 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "giaction:item/weapons/prized-isshin-blade-11420"
+  },
+  "overrides": [
+    {
+      "predicate": {
+        "giaction:ascension": 2
+      },
+      "model": "giaction:item/weapons/prized-isshin-blade-11420-acs"
+    }
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "giaction:item/weapons/splendor-of-tranquil-waters"
+  },
+  "overrides": [
+    {
+      "predicate": {
+        "giaction:ascension": 2
+      },
+      "model": "giaction:item/weapons/splendor-of-tranquil-waters-acs"
+    }
+  ]
+}

@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "giaction:item/weapons/gest-of-the-mighty-wolf-acs"
+  }
+}

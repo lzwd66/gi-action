@@ -40,6 +40,8 @@ dependencies {
     minecraft "net.minecraftforge:forge:${minecraft_version}-${forge_version}"
 }
 
+sourceSets.main.resources.srcDir('src/generated/weapons')
+
 tasks.named('processResources', ProcessResources).configure {
     def metadata = [
             minecraft_version: minecraft_version,

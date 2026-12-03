@@ -1,0 +1,6 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "giaction:item/weapons/prized-isshin-blade-11420-acs"
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "giaction:item/weapons/fang-of-the-mountain-king"
+  },
+  "overrides": [
+    {
+      "predicate": {
+        "giaction:ascension": 2
+      },
+      "model": "giaction:item/weapons/fang-of-the-mountain-king-acs"
+    }
+  ]
+}

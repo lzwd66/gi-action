@@ -1,0 +1,14 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "giaction:item/weapons/calamity-of-eshu"
+  },
+  "overrides": [
+    {
+      "predicate": {
+        "giaction:ascension": 2
+      },
+      "model": "giaction:item/weapons/calamity-of-eshu-acs"
+    }
+  ]
+}
