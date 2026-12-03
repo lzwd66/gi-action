@@ -1,0 +1,343 @@
+package giaction.client;
+
+import com.mojang.blaze3d.platform.Window;
+import giaction.GIAction;
+import net.minecraft.Util;
+import net.minecraft.client.KeyMapping;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.client.renderer.texture.TextureAtlasSprite;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.Mth;
+import net.minecraft.world.effect.MobEffectInstance;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+
+import static giaction.client.ActionKeys.Action;
+
+final class ActionHud {
+    private static final int PANEL = 0xE51A232B;
+    private static final int BORDER = 0xFF657D86;
+    private static final int TEXT = 0xFFF4EDD9;
+    private static final int MUTED = 0xFFAFBFC5;
+    private static final int HIGHLIGHT = 0xFFB5E2D6;
+    private static final int HEALTHY_FILL = 0xFF96D722;
+    private static final int LOW_HEALTH_FILL = 0xFFFF675F;
+    private static final int LOW_HEALTH_TRACK = 0xFF743838;
+    private static final int DAMAGE_FILL = 0xFFFFB06C;
+    private static final long DAMAGE_HOLD_MS = 180;
+    private static final long DAMAGE_SLIDE_MS = 520;
+    private static final int TILE = 32;
+    private static final int ATLAS_WIDTH = TILE * 2;
+    private static final int ATLAS_HEIGHT = TILE * 4;
+    private static final ResourceLocation SKILLS =
+            ResourceLocation.fromNamespaceAndPath(GIAction.MOD_ID, "textures/gui/skills.png");
+
+    private static final List<Action> NAVIGATION = List.of(Action.CHARACTER, Action.INVENTORY, Action.QUESTS,
+            Action.WISH, Action.JOURNAL, Action.EVENTS, Action.WONDERLANDS);
+    private static final List<Action> SKILL_BAR = List.of(Action.BURST, Action.SKILL);
+
+    private LocalPlayer healthPlayer;
+    private float lastMaxHealth;
+    private float healthRatio;
+    private float trailFrom;
+    private long damageAt;
+
+    void updateHealth(LocalPlayer player, long now) {
+        float maxHealth = player.getMaxHealth();
+        float ratio = maxHealth > 0 ? Mth.clamp(player.getHealth() / maxHealth, 0, 1) : 0;
+        if (healthPlayer != player || lastMaxHealth != maxHealth || !player.isAlive() || ratio > healthRatio) {
+            trailFrom = ratio;
+        } else if (ratio < healthRatio) {
+            trailFrom = damageTrail(now);
+            damageAt = now;
+        }
+        healthPlayer = player;
+        lastMaxHealth = maxHealth;
+        healthRatio = ratio;
+    }
+
+    private float damageTrail(long now) {
+        float progress = Mth.clamp((now - damageAt - DAMAGE_HOLD_MS) / (float) DAMAGE_SLIDE_MS, 0, 1);
+        return Mth.lerp(progress, Math.max(healthRatio, trailFrom), healthRatio);
+    }
+
+    void render(Minecraft mc, GuiGraphics graphics, ActionParty party, boolean hotbar, boolean cursor,
+                int width, int height) {
+        long now = Util.getMillis();
+        Point mouse = cursor ? cursor(mc) : new Point(-1, -1);
+        Target hovered = null;
+        for (Target target : layout(width, height, party.members().size())) {
+            boolean highlighted = target.contains(mouse);
+            switch (target.action) {
+                case PARTY_1, PARTY_2, PARTY_3, PARTY_4 -> drawMember(graphics, mc.font, target, party, now, highlighted);
+                case SKILL, BURST -> drawSkill(graphics, mc.font, target, party, now, highlighted);
+                default -> drawButton(graphics, mc, target, highlighted, hotbar);
+            }
+            if (highlighted) {
+                hovered = target;
+            }
+        }
+
+        drawVitals(mc, graphics, width, height, hotbar, now);
+        if (hovered != null) {
+            graphics.renderTooltip(mc.font, tooltip(mc, hovered), mouse.x, mouse.y);
+        }
+    }
+
+    static Action actionAtCursor(Minecraft mc, ActionParty party) {
+        Window window = mc.getWindow();
+        Point mouse = cursor(mc);
+        for (Target target : layout(window.getGuiScaledWidth(), window.getGuiScaledHeight(), party.members().size())) {
+            if (target.contains(mouse)) {
+                return target.action;
+            }
+        }
+        return null;
+    }
+
+    private static List<Target> layout(int width, int height, int members) {
+        List<Target> targets = new ArrayList<>();
+        targets.add(new Target(Action.MENU, 8, 8, 25, 19));
+        for (int i = 0; i < NAVIGATION.size(); i++) {
+            targets.add(new Target(NAVIGATION.get(i), width - 29 - i * 23, 8, 20, 20));
+        }
+        int rowGap = 22;
+        int middle = Math.max(75, height * 39 / 100);
+        int firstRow = middle - ((members - 1) * rowGap + 19) / 2;
+        for (int i = 0; i < members; i++) {
+            targets.add(new Target(ActionKeys.PARTY[i], width - 100, firstRow + i * rowGap, 92, 19));
+        }
+        int burstSize = Mth.clamp(Math.min(width / 9, height / 6), 27, 46);
+        int skillSize = Math.round(burstSize * 0.76F);
+        int skillBottom = height - 13;
+        int right = width - 8;
+        for (Action action : SKILL_BAR) {
+            int size = action == Action.BURST ? burstSize : skillSize;
+            targets.add(new Target(action, right - size, skillBottom - size, size, size));
+            right -= size + 7;
+        }
+        targets.add(new Target(Action.HOTBAR, width - 20 - burstSize / 2, skillBottom - burstSize - 21, 24, 16));
+        targets.add(new Target(Action.CHAT, 8, height - 19, 37, 14));
+        return targets;
+    }
+
+    private static Point cursor(Minecraft mc) {
+        Window window = mc.getWindow();
+        return new Point((int) (mc.mouseHandler.xpos() * window.getGuiScaledWidth() / window.getScreenWidth()),
+                (int) (mc.mouseHandler.ypos() * window.getGuiScaledHeight() / window.getScreenHeight()));
+    }
+
+    private static void drawButton(GuiGraphics graphics, Minecraft mc, Target target, boolean hover, boolean hotbar) {
+        int edge = hover || target.action == Action.HOTBAR && hotbar ? HIGHLIGHT : BORDER;
+        plate(graphics, target, edge);
+        String symbol = switch (target.action) {
+            case MENU -> "=";
+            case CHARACTER -> "♦";
+            case INVENTORY -> "▣";
+            case QUESTS -> "!";
+            case WISH -> "+";
+            case JOURNAL -> "≡";
+            case EVENTS -> "*";
+            case WONDERLANDS -> "◇";
+            case HOTBAR -> keyLabel(target.action.key);
+            case CHAT -> "…";
+            default -> "";
+        };
+        int labelX = target.action == Action.CHAT ? target.x + 9 : target.centerX();
+        graphics.drawCenteredString(mc.font, symbol, labelX, target.y + (target.height - 8) / 2, TEXT);
+        if (target.action == Action.CHAT) {
+            graphics.drawCenteredString(mc.font, keyLabel(mc.options.keyChat), target.x + 25, target.y + 3, MUTED);
+        }
+    }
+
+    private static void drawMember(GuiGraphics graphics, Font font, Target target, ActionParty party,
+                                   long now, boolean hover) {
+        int index = target.action.ordinal() - Action.PARTY_1.ordinal();
+        ActionParty.Member member = party.members().get(index);
+        boolean selected = party.selectedIndex() == index;
+        plate(graphics, target, selected || hover ? member.accent : BORDER);
+        int portraitX = target.x + (selected ? 3 : 7);
+        graphics.fill(portraitX, target.y + 4, portraitX + 12, target.y + 15, member.accent);
+        graphics.fill(portraitX + 3, target.y + 7, portraitX + 9, target.y + 12, PANEL);
+        graphics.drawString(font, memberName(member), target.x + 24, target.y + 6, selected ? member.accent : TEXT);
+        graphics.drawCenteredString(font, keyLabel(target.action.key), target.right() - 10, target.y + 6,
+                selected ? 0xFF778991 : TEXT);
+
+        if (!selected) {
+            boolean burstReady = member.burstReady(now);
+            if (burstReady) {
+                sprite(graphics, index, 1, target.x - 19, target.y + 1, 17);
+            }
+            ActionParty.Cooldown cooldown = party.switchCooldown(now);
+            if (cooldown.isRunning()) {
+                drawCooldownRing(graphics, portraitX + 6, target.y + 9, 7, 24, cooldown.progress());
+                graphics.drawString(font, seconds(cooldown), target.x - (burstReady ? 40 : 21), target.y + 6, MUTED);
+            }
+        }
+    }
+
+    private static void drawSkill(GuiGraphics graphics, Font font, Target target, ActionParty party,
+                                  long now, boolean hover) {
+        ActionParty.Member member = party.selected();
+        int index = party.selectedIndex();
+        boolean burst = target.action == Action.BURST;
+        ActionParty.Cooldown cooldown = burst ? member.burstCooldown(now) : member.skillCooldown(now);
+        int column = burst ? 1 : 0;
+        int size = target.width;
+
+        if (hover || burst && member.isCharged()) {
+            float pulse = 0.61F + 0.16F * (float) Math.sin(now / 170.0);
+            graphics.setColor(1, 1, 1, hover ? 0.83F : pulse);
+            sprite(graphics, index, column, target.x - 3, target.y - 3, size + 6);
+            graphics.setColor(1, 1, 1, 1);
+        }
+
+        if (burst && !member.isCharged()) {
+            graphics.setColor(0.48F, 0.55F, 0.62F, 1);
+            sprite(graphics, index, column, target.x, target.y, size);
+            graphics.setColor(1, 1, 1, 1);
+            int filled = Math.round(size * member.charge());
+            if (filled > 0) {
+                graphics.enableScissor(target.x, target.bottom() - filled, target.right(), target.bottom());
+                sprite(graphics, index, column, target.x, target.y, size);
+                graphics.disableScissor();
+            }
+        } else {
+            sprite(graphics, index, column, target.x, target.y, size);
+        }
+
+        if (cooldown.isRunning()) {
+            drawCooldown(graphics, font, target, cooldown);
+        }
+        graphics.drawCenteredString(font, keyLabel(target.action.key), target.centerX(), target.bottom() + 2, TEXT);
+    }
+
+    private static void drawCooldown(GuiGraphics graphics, Font font, Target target, ActionParty.Cooldown cooldown) {
+        int centerX = target.centerX();
+        int centerY = target.y + target.height / 2;
+        drawCooldownRing(graphics, centerX, centerY, target.width / 2 - 3, 40, cooldown.progress());
+        String label = seconds(cooldown);
+        int halfLabel = (font.width(label) + 3) / 2;
+        graphics.fill(centerX - halfLabel, centerY - 5, centerX + halfLabel + 1, centerY + 5, 0xEE1A232B);
+        graphics.drawCenteredString(font, label, centerX, centerY - 4, TEXT);
+    }
+
+    private static void drawCooldownRing(GuiGraphics graphics, int centerX, int centerY, int radius, int segments,
+                                         float progress) {
+        int remaining = Math.round(segments * progress);
+        for (int i = 0; i < remaining; i++) {
+            double angle = i * 2 * Math.PI / segments;
+            int x = centerX + (int) Math.round(radius * Math.sin(angle));
+            int y = centerY - (int) Math.round(radius * Math.cos(angle));
+            graphics.fill(x, y, x + 1, y + 1, 0xEAF5F0D9);
+        }
+    }
+
+    private void drawVitals(Minecraft mc, GuiGraphics graphics, int width, int height, boolean hotbar, long now) {
+        int barWidth = Mth.clamp(width / 3, 100, 200);
+        int center = width / 2;
+        int y = height - (hotbar ? 44 : 16);
+        int x = center - barWidth / 2;
+        float health = mc.player.getHealth();
+        float maxHealth = mc.player.getMaxHealth();
+        boolean low = healthRatio < 0.20F;
+        int fillEnd = x + Math.round(barWidth * healthRatio);
+        int trailEnd = x + Math.round(barWidth * damageTrail(now));
+
+        graphics.fill(x - 1, y - 1, x + barWidth + 1, y + 7, PANEL);
+        graphics.fill(x, y, x + barWidth, y + 6, low ? LOW_HEALTH_TRACK : 0xFF4C6167);
+        if (trailEnd > fillEnd && mc.player.isAlive()) {
+            graphics.fill(fillEnd, y, trailEnd, y + 6, DAMAGE_FILL);
+        }
+        graphics.fill(x, y, fillEnd, y + 6, low ? LOW_HEALTH_FILL : HEALTHY_FILL);
+        graphics.drawCenteredString(mc.font, Component.translatable("gui.giaction.vitals", mc.player.experienceLevel,
+                healthText(health), healthText(maxHealth)), center, y - 11, TEXT);
+        drawEffects(mc, graphics, center, y - 30);
+    }
+
+    private static void drawEffects(Minecraft mc, GuiGraphics graphics, int center, int y) {
+        List<MobEffectInstance> effects = mc.player.getActiveEffects().stream()
+                .filter(MobEffectInstance::showIcon).sorted().toList();
+        int x = center - effects.size() * 9;
+        for (MobEffectInstance effect : effects) {
+            if (effect.getEffect().isBeneficial()) {
+                graphics.fill(x, y, x + 16, y + 16, 0xE53A6054);
+            } else {
+                graphics.fill(x, y, x + 16, y + 16, 0xE5683C42);
+            }
+            TextureAtlasSprite icon = mc.getMobEffectTextures().get(effect.getEffect());
+            graphics.blit(x + 2, y + 2, 0, 12, 12, icon);
+            x += 18;
+        }
+    }
+
+    private static void sprite(GuiGraphics graphics, int row, int column, int x, int y, int size) {
+        graphics.blit(SKILLS, x, y, size, size, column * TILE, row * TILE, TILE, TILE, ATLAS_WIDTH, ATLAS_HEIGHT);
+    }
+
+    private static void plate(GuiGraphics graphics, Target target, int edge) {
+        graphics.fill(target.x, target.y, target.right(), target.bottom(), PANEL);
+        graphics.fill(target.x, target.bottom() - 1, target.right(), target.bottom(), edge);
+    }
+
+    private static Component tooltip(Minecraft mc, Target target) {
+        if (target.action == Action.MENU) {
+            return Component.translatable("key.giaction.menu").append(" · Esc");
+        }
+        if (target.action == Action.CHAT) {
+            return Component.translatable("key.giaction.chat").append(" · ")
+                    .append(mc.options.keyChat.getTranslatedKeyMessage());
+        }
+        var label = Component.translatable("key.giaction." + target.action.id);
+        if (target.action.key != null && !target.action.key.isUnbound()) {
+            label.append(" · " + keyLabel(target.action.key));
+        }
+        return label;
+    }
+
+    static Component memberName(ActionParty.Member member) {
+        return Component.translatable("gui.giaction.member." + member.id);
+    }
+
+    private static String keyLabel(KeyMapping key) {
+        String label = key.isUnbound() ? "" : key.getTranslatedKeyMessage().getString();
+        if (label.length() == 1) {
+            return label.toUpperCase(Locale.ROOT);
+        }
+        return label;
+    }
+
+    private static String seconds(ActionParty.Cooldown cooldown) {
+        return String.format(Locale.ROOT, "%.1f", Math.ceil(cooldown.remaining() / 100.0) / 10.0);
+    }
+
+    private static String healthText(float health) {
+        return health == (int) health ? Integer.toString((int) health) : String.format(Locale.ROOT, "%.1f", health);
+    }
+
+    private record Point(int x, int y) {}
+
+    private record Target(Action action, int x, int y, int width, int height) {
+        int right() {
+            return x + width;
+        }
+
+        int bottom() {
+            return y + height;
+        }
+
+        int centerX() {
+            return x + width / 2;
+        }
+
+        boolean contains(Point cursor) {
+            return cursor.x >= x && cursor.x < right() && cursor.y >= y && cursor.y < bottom();
+        }
+    }
+}

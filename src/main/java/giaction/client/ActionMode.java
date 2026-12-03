@@ -1,0 +1,440 @@
+package giaction.client;
+
+import com.mojang.blaze3d.platform.InputConstants;
+import giaction.GIAction;
+import net.minecraft.Util;
+import net.minecraft.client.Camera;
+import net.minecraft.client.CameraType;
+import net.minecraft.client.KeyMapping;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.gui.screens.ChatScreen;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.gui.screens.inventory.InventoryScreen;
+import net.minecraft.network.chat.Component;
+import net.minecraft.util.Mth;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.client.event.ClientPlayerNetworkEvent;
+import net.minecraftforge.client.event.InputEvent;
+import net.minecraftforge.client.event.RegisterGuiOverlaysEvent;
+import net.minecraftforge.client.event.RegisterKeyMappingsEvent;
+import net.minecraftforge.client.event.RenderGuiOverlayEvent;
+import net.minecraftforge.client.event.ViewportEvent;
+import net.minecraftforge.client.gui.overlay.VanillaGuiOverlay;
+import net.minecraftforge.client.settings.IKeyConflictContext;
+import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+import org.lwjgl.glfw.GLFW;
+
+import java.util.Arrays;
+
+@Mod.EventBusSubscriber(modid = GIAction.MOD_ID, value = Dist.CLIENT)
+public final class ActionMode {
+    private static final double DEFAULT_DISTANCE = 4;
+    private static final double MIN_DISTANCE = 2;
+    private static final double MAX_DISTANCE = 8;
+    private static final long ZOOM_MS = 220;
+    private static final long TRANSITION_MS = 3000;
+    private static final long FADE_MS = 300;
+
+    private static CameraType previousCamera;
+    private static EntryScreen transition;
+    private static ActionParty party;
+    private static ActionHud hud;
+    private static boolean mappingsInstalled;
+    private static boolean hotbarVisible;
+    private static boolean cursorReleased;
+    private static boolean restoreVisibleGui;
+    private static double zoomFrom = DEFAULT_DISTANCE;
+    private static double zoomTarget = DEFAULT_DISTANCE;
+    private static long zoomStarted;
+
+    private ActionMode() {}
+
+    static boolean isActive() {
+        return party != null;
+    }
+
+    @Mod.EventBusSubscriber(modid = GIAction.MOD_ID, value = Dist.CLIENT, bus = Mod.EventBusSubscriber.Bus.MOD)
+    public static final class Registration {
+        private Registration() {}
+
+        @SubscribeEvent
+        public static void registerKeys(RegisterKeyMappingsEvent event) {
+            ActionKeys.register(event);
+        }
+
+        @SubscribeEvent
+        public static void registerHud(RegisterGuiOverlaysEvent event) {
+            event.registerAbove(VanillaGuiOverlay.HOTBAR.id(), "action_hud",
+                    (gui, graphics, partialTick, width, height) -> {
+                        Minecraft mc = Minecraft.getInstance();
+                        if (isActive() && mc.player != null && !mc.options.hideGui) {
+                            hud.render(mc, graphics, party, hotbarVisible, cursorReleased, width, height);
+                        }
+                    });
+        }
+    }
+
+    @SubscribeEvent
+    public static void onTick(TickEvent.ClientTickEvent event) {
+        Minecraft mc = Minecraft.getInstance();
+        if (event.phase != TickEvent.Phase.START) {
+            if (hud != null && mc.player != null) {
+                hud.updateHealth(mc.player, Util.getMillis());
+            }
+            return;
+        }
+        if (!mappingsInstalled) {
+            installKeyContexts(mc);
+            mappingsInstalled = true;
+        }
+        if (mc.player == null || mc.level == null) {
+            stop(mc);
+            return;
+        }
+        if (transition != null && mc.screen != transition) {
+            transition = null;
+        }
+        if (mc.screen != null || mc.getOverlay() != null) {
+            cursorReleased = false;
+            return;
+        }
+        if (ActionKeys.TOGGLE.consumeClick()) {
+            if (isActive()) {
+                stop(mc);
+            } else {
+                transition = new EntryScreen();
+                mc.setScreen(transition);
+            }
+            return;
+        }
+        if (!isActive()) {
+            return;
+        }
+        setCamera(mc, CameraType.THIRD_PERSON_BACK);
+        updateCursor(mc);
+        for (ActionKeys.Action action : ActionKeys.Action.values()) {
+            if (action.key != null && action.key.consumeClick()) {
+                activate(mc, action);
+                if (mc.screen != null) {
+                    break;
+                }
+            }
+        }
+        if (handControlsBlocked()) {
+            clearHandInputs(mc);
+        }
+    }
+
+    @SubscribeEvent
+    public static void onLogout(ClientPlayerNetworkEvent.LoggingOut event) {
+        stop(Minecraft.getInstance());
+    }
+
+    @SubscribeEvent
+    public static void onRenderTick(TickEvent.RenderTickEvent event) {
+        Minecraft mc = Minecraft.getInstance();
+        if (event.phase == TickEvent.Phase.START && transition != null && mc.screen == transition
+                && transition.opacity(Util.getMillis()) == 1) {
+            // Vanilla renders toasts after the current screen.
+            restoreVisibleGui = !mc.options.hideGui;
+            mc.options.hideGui = true;
+        } else if (event.phase == TickEvent.Phase.END && restoreVisibleGui) {
+            mc.options.hideGui = false;
+            restoreVisibleGui = false;
+        }
+    }
+
+    @SubscribeEvent
+    public static void onKey(InputEvent.Key event) {
+        Minecraft mc = Minecraft.getInstance();
+        if (isActive() && mc.screen == null && mc.getOverlay() == null) {
+            updateCursor(mc);
+        }
+    }
+
+    @SubscribeEvent
+    public static void onMouseButton(InputEvent.MouseButton.Pre event) {
+        Minecraft mc = Minecraft.getInstance();
+        if (!isActive() || mc.screen != null || mc.getOverlay() != null) {
+            return;
+        }
+        boolean wasReleased = cursorReleased;
+        updateCursor(mc);
+        if (cursorReleased || wasReleased) {
+            event.setCanceled(true);
+            if (cursorReleased && event.getButton() == GLFW.GLFW_MOUSE_BUTTON_LEFT
+                    && event.getAction() == GLFW.GLFW_PRESS && !mc.options.hideGui
+                    && !ActionKeys.CURSOR.matchesMouse(event.getButton())) {
+                ActionKeys.Action action = ActionHud.actionAtCursor(mc, party);
+                if (action != null) {
+                    activate(mc, action);
+                }
+            }
+        }
+    }
+
+    @SubscribeEvent
+    public static void onScroll(InputEvent.MouseScrollingEvent event) {
+        if (isActive() && !hotbarVisible) {
+            double nextTarget = Mth.clamp(zoomTarget - event.getScrollDelta() * 0.5, MIN_DISTANCE, MAX_DISTANCE);
+            if (nextTarget != zoomTarget) {
+                long now = Util.getMillis();
+                zoomFrom = cameraDistance(now);
+                zoomTarget = nextTarget;
+                zoomStarted = now;
+            }
+            event.setCanceled(true);
+        }
+    }
+
+    @SubscribeEvent
+    public static void onHandInteraction(InputEvent.InteractionKeyMappingTriggered event) {
+        if (handControlsBlocked()) {
+            event.setCanceled(true);
+            event.setSwingHand(false);
+        }
+    }
+
+    @SubscribeEvent
+    public static void onCamera(ViewportEvent.ComputeCameraAngles event) {
+        Camera camera = event.getCamera();
+        if (isActive() && camera.isDetached() && camera.getEntity() == Minecraft.getInstance().player) {
+            Entity player = camera.getEntity();
+            float frame = (float) event.getPartialTick();
+            Vec3 eye = player.getPosition(frame).add(0, Mth.lerp(frame, camera.eyeHeightOld, camera.eyeHeight), 0);
+            camera.setPosition(eye);
+            camera.move(-camera.getMaxZoom(cameraDistance(Util.getMillis())), 0, 0);
+        }
+    }
+
+    private static double cameraDistance(long now) {
+        return Mth.lerp(ease((now - zoomStarted) / (double) ZOOM_MS), zoomFrom, zoomTarget);
+    }
+
+    private static double ease(double progress) {
+        double clamped = Mth.clamp(progress, 0, 1);
+        return clamped * clamped * (3 - 2 * clamped);
+    }
+
+    @SubscribeEvent
+    public static void onVanillaHud(RenderGuiOverlayEvent.Pre event) {
+        if (!isActive() || !"minecraft".equals(event.getOverlay().id().getNamespace())) {
+            return;
+        }
+        boolean hide = switch (event.getOverlay().id().getPath()) {
+            case "hotbar", "item_name" -> !hotbarVisible;
+            case "crosshair", "player_health", "armor_level", "food_level", "air_level",
+                    "mount_health", "jump_bar", "experience_bar", "potion_icons" -> true;
+            default -> false;
+        };
+        if (hide) {
+            event.setCanceled(true);
+        }
+    }
+
+    private static void activate(Minecraft mc, ActionKeys.Action action) {
+        long now = Util.getMillis();
+        switch (action) {
+            case MENU -> {
+                cursorReleased = false;
+                mc.pauseGame(false);
+            }
+            case CHAT -> {
+                cursorReleased = false;
+                mc.setScreen(new ChatScreen(""));
+            }
+            case HOTBAR -> hotbarVisible = !hotbarVisible;
+            case SKILL -> party.useSkill(now);
+            case BURST -> party.useBurst(now);
+            case CHARACTER -> {
+                cursorReleased = false;
+                mc.setScreen(new ActionCharacterScreen(party));
+            }
+            case INVENTORY -> {
+                if (mc.gameMode == null) {
+                    return;
+                }
+                if (mc.gameMode.isServerControlledInventory()) {
+                    mc.player.sendOpenInventory();
+                } else {
+                    cursorReleased = false;
+                    mc.getTutorial().onOpenInventory();
+                    mc.setScreen(new InventoryScreen(mc.player));
+                }
+            }
+            case PARTY_1, PARTY_2, PARTY_3, PARTY_4 -> {
+                int slot = action.ordinal() - ActionKeys.Action.PARTY_1.ordinal();
+                party.select(slot, now);
+            }
+            case QUESTS, WISH, JOURNAL, EVENTS, WONDERLANDS -> { }
+        }
+    }
+
+    private static void enter(Minecraft mc, long now) {
+        previousCamera = mc.options.getCameraType();
+        party = new ActionParty();
+        hud = new ActionHud();
+        hud.updateHealth(mc.player, now);
+        hotbarVisible = false;
+        zoomFrom = DEFAULT_DISTANCE;
+        zoomTarget = DEFAULT_DISTANCE;
+        setCamera(mc, CameraType.THIRD_PERSON_BACK);
+    }
+
+    private static void stop(Minecraft mc) {
+        transition = null;
+        if (previousCamera != null) {
+            setCamera(mc, previousCamera);
+            previousCamera = null;
+        }
+        party = null;
+        hud = null;
+        if (cursorReleased && mc.screen == null && mc.player != null) {
+            mc.mouseHandler.grabMouse();
+        }
+        cursorReleased = false;
+    }
+
+    private static void setCamera(Minecraft mc, CameraType camera) {
+        CameraType current = mc.options.getCameraType();
+        if (current == camera) {
+            return;
+        }
+        mc.options.setCameraType(camera);
+        if (current.isFirstPerson() != camera.isFirstPerson()) {
+            mc.gameRenderer.checkEntityPostEffect(camera.isFirstPerson() ? mc.getCameraEntity() : null);
+        }
+        mc.levelRenderer.needsUpdate();
+    }
+
+    private static void updateCursor(Minecraft mc) {
+        KeyMapping key = ActionKeys.CURSOR;
+        InputConstants.Key input = key.getKey();
+        long window = mc.getWindow().getWindow();
+        boolean held = !key.isUnbound() && mc.isWindowActive()
+                && key.getKeyModifier().isActive(key.getKeyConflictContext())
+                && switch (input.getType()) {
+                    case KEYSYM -> InputConstants.isKeyDown(window, input.getValue());
+                    case MOUSE -> GLFW.glfwGetMouseButton(window, input.getValue()) == GLFW.GLFW_PRESS;
+                    case SCANCODE -> key.isDown();
+                };
+        if (held && !cursorReleased && mc.mouseHandler.isMouseGrabbed()) {
+            clearHandInputs(mc);
+            cursorReleased = true;
+            mc.mouseHandler.releaseMouse();
+        } else if (!held && cursorReleased && mc.isWindowActive()) {
+            cursorReleased = false;
+            mc.mouseHandler.grabMouse();
+        }
+    }
+
+    private static boolean handControlsBlocked() {
+        return isActive() && (!hotbarVisible || cursorReleased);
+    }
+
+    private static boolean isHandControl(Minecraft mc, KeyMapping key) {
+        return key == mc.options.keyAttack || key == mc.options.keyUse || key == mc.options.keyPickItem
+                || key == mc.options.keyDrop || key == mc.options.keySwapOffhand;
+    }
+
+    private static void clearHandInputs(Minecraft mc) {
+        for (KeyMapping key : mc.options.keyMappings) {
+            if (isHandControl(mc, key)) {
+                key.setDown(false);
+                while (key.consumeClick()) {
+                    // Clear input already queued before the hotbar or cursor changed.
+                }
+            }
+        }
+    }
+
+    private static void installKeyContexts(Minecraft mc) {
+        for (KeyMapping key : mc.options.keyMappings) {
+            if (key == ActionKeys.TOGGLE || key == ActionKeys.CURSOR
+                    || Arrays.stream(ActionKeys.Action.values()).anyMatch(action -> key == action.key)) {
+                continue;
+            }
+            boolean reserved = key == mc.options.keyTogglePerspective
+                    || Arrays.asList(mc.options.keyHotbarSlots).contains(key);
+            key.setKeyConflictContext(new GameplayKeyContext(key, key.getKeyConflictContext(), reserved,
+                    isHandControl(mc, key)));
+        }
+    }
+
+    private static boolean conflictsWithAction(KeyMapping key) {
+        if (ActionKeys.CURSOR.isActiveAndMatches(key.getKey())
+                || ActionKeys.TOGGLE.isActiveAndMatches(key.getKey())) {
+            return true;
+        }
+        for (ActionKeys.Action action : ActionKeys.Action.values()) {
+            if (action.key != null && action.key.isActiveAndMatches(key.getKey())) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private record GameplayKeyContext(KeyMapping mapping, IKeyConflictContext parent, boolean reserved,
+                                      boolean handControl)
+            implements IKeyConflictContext {
+        @Override
+        public boolean isActive() {
+            return parent.isActive() && (!ActionKeys.MODE.isActive()
+                    || !reserved && !(handControl && handControlsBlocked()) && !conflictsWithAction(mapping));
+        }
+
+        @Override
+        public boolean conflicts(IKeyConflictContext other) {
+            if (other == ActionKeys.MODE) {
+                return other.conflicts(parent);
+            }
+            return parent.conflicts(other instanceof GameplayKeyContext wrapped ? wrapped.parent : other);
+        }
+    }
+
+    private static final class EntryScreen extends Screen {
+        private final long startsAt = Util.getMillis();
+
+        EntryScreen() {
+            super(Component.translatable("gui.giaction.entering"));
+        }
+
+        @Override
+        public void tick() {
+            if (minecraft != null && minecraft.player != null && this == transition) {
+                long now = Util.getMillis();
+                if (!isActive() && now - startsAt >= TRANSITION_MS - FADE_MS) {
+                    enter(minecraft, now);
+                }
+                if (now - startsAt >= TRANSITION_MS) {
+                    transition = null;
+                    minecraft.setScreen(null);
+                }
+            }
+        }
+
+        private double opacity(long now) {
+            long elapsed = now - startsAt;
+            if (!isActive() && elapsed >= TRANSITION_MS - FADE_MS) {
+                return 1;
+            }
+            return ease(Math.min(elapsed, TRANSITION_MS - elapsed) / (double) FADE_MS);
+        }
+
+        @Override
+        public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+            int alpha = (int) Math.round(opacity(Util.getMillis()) * 255);
+            graphics.fill(0, 0, width, height, alpha << 24 | 0xFFFFFF);
+        }
+
+        @Override
+        public boolean isPauseScreen() {
+            return false;
+        }
+    }
+}
