@@ -1,0 +1,16 @@
+/.gradle/
+/build/
+/run/
+
+/.idea/
+/.settings/
+/.vscode/
+/.classpath
+/.project
+*.iml
+*.launch
+/bin/
+/out/
+
+# 原始素材保留在工作区，模组资源由 src/main/resources 管理。
+/raw-models/
