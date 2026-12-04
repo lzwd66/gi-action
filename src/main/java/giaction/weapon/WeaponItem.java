@@ -1,5 +1,6 @@
 package giaction.weapon;
 
+import giaction.item.StoryItem;
 import net.minecraft.ChatFormatting;
 import net.minecraft.locale.Language;
 import net.minecraft.nbt.CompoundTag;
@@ -15,7 +16,7 @@ import org.jetbrains.annotations.Nullable;
 
 import java.util.List;
 
-public final class WeaponItem extends Item {
+public final class WeaponItem extends Item implements StoryItem {
     public static final String LEVEL_TAG = "Level";
     public static final String ASCENSION_TAG = "Ascension";
     public static final int MAX_ASCENSION = 6;
@@ -55,21 +56,17 @@ public final class WeaponItem extends Item {
         return null;
     }
 
-    public ChatFormatting nameColor() {
-        return switch (definition.rarity()) {
-            case 5 -> ChatFormatting.GOLD;
-            case 4 -> ChatFormatting.LIGHT_PURPLE;
-            case 3 -> ChatFormatting.BLUE;
-            case 2 -> ChatFormatting.GREEN;
-            default -> ChatFormatting.WHITE;
-        };
+    @Override
+    public ChatFormatting tooltipNameColor(ItemStack stack) {
+        return StoryItem.rarityColor(definition.rarity());
     }
 
     @Override
     public Component getName(ItemStack stack) {
-        return super.getName(stack).copy().withStyle(nameColor());
+        return super.getName(stack).copy().withStyle(tooltipNameColor(stack));
     }
 
+    @Override
     public String story(ItemStack stack) {
         return localizedText(stack, "description");
     }

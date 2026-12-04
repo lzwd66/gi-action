@@ -1,0 +1,14 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "giaction:item/artifacts/tenacity_of_the_millelith_goblet"
+  },
+  "overrides": [
+    {
+      "predicate": {
+        "giaction:locked": 1
+      },
+      "model": "giaction:item/artifacts/tenacity_of_the_millelith_goblet_locked"
+    }
+  ]
+}

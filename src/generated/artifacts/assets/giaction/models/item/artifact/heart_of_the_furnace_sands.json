@@ -1,0 +1,14 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "giaction:item/artifacts/heart_of_the_furnace_sands"
+  },
+  "overrides": [
+    {
+      "predicate": {
+        "giaction:locked": 1
+      },
+      "model": "giaction:item/artifacts/heart_of_the_furnace_sands_locked"
+    }
+  ]
+}

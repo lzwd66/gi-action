@@ -1,0 +1,14 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "giaction:item/artifacts/golden_troupe_circlet"
+  },
+  "overrides": [
+    {
+      "predicate": {
+        "giaction:locked": 1
+      },
+      "model": "giaction:item/artifacts/golden_troupe_circlet_locked"
+    }
+  ]
+}

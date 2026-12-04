@@ -1,0 +1,12 @@
+{
+  "parent": "minecraft:block/cube",
+  "textures": {
+    "north": "giaction:block/returning_table/north",
+    "south": "giaction:block/returning_table/south",
+    "east": "giaction:block/returning_table/east",
+    "west": "giaction:block/returning_table/west",
+    "up": "giaction:block/returning_table/top",
+    "down": "giaction:block/returning_table/bottom",
+    "particle": "giaction:block/returning_table/south"
+  }
+}

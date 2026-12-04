@@ -1,0 +1,14 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "giaction:item/artifacts/nymphs_dream_circlet"
+  },
+  "overrides": [
+    {
+      "predicate": {
+        "giaction:locked": 1
+      },
+      "model": "giaction:item/artifacts/nymphs_dream_circlet_locked"
+    }
+  ]
+}

@@ -1,0 +1,2014 @@
+[
+  {
+    "id": 10001,
+    "name": "resolution_of_sojourner",
+    "minRarity": 3,
+    "maxRarity": 4,
+    "bonuses": [
+      2,
+      4
+    ],
+    "pieces": [
+      {
+        "name": "resolution_of_sojourner_flower",
+        "slot": "flower"
+      },
+      {
+        "name": "resolution_of_sojourner_plume",
+        "slot": "plume"
+      },
+      {
+        "name": "resolution_of_sojourner_sands",
+        "slot": "sands"
+      },
+      {
+        "name": "resolution_of_sojourner_goblet",
+        "slot": "goblet"
+      },
+      {
+        "name": "resolution_of_sojourner_circlet",
+        "slot": "circlet"
+      }
+    ]
+  },
+  {
+    "id": 10002,
+    "name": "brave_heart",
+    "minRarity": 3,
+    "maxRarity": 4,
+    "bonuses": [
+      2,
+      4
+    ],
+    "pieces": [
+      {
+        "name": "brave_heart_flower",
+        "slot": "flower"
+      },
+      {
+        "name": "brave_heart_plume",
+        "slot": "plume"
+      },
+      {
+        "name": "brave_heart_sands",
+        "slot": "sands"
+      },
+      {
+        "name": "brave_heart_goblet",
+        "slot": "goblet"
+      },
+      {
+        "name": "brave_heart_circlet",
+        "slot": "circlet"
+      }
+    ]
+  },
+  {
+    "id": 10003,
+    "name": "defenders_will",
+    "minRarity": 3,
+    "maxRarity": 4,
+    "bonuses": [
+      2,
+      4
+    ],
+    "pieces": [
+      {
+        "name": "defenders_will_flower",
+        "slot": "flower"
+      },
+      {
+        "name": "defenders_will_plume",
+        "slot": "plume"
+      },
+      {
+        "name": "defenders_will_sands",
+        "slot": "sands"
+      },
+      {
+        "name": "defenders_will_goblet",
+        "slot": "goblet"
+      },
+      {
+        "name": "defenders_will_circlet",
+        "slot": "circlet"
+      }
+    ]
+  },
+  {
+    "id": 10004,
+    "name": "tiny_miracle",
+    "minRarity": 3,
+    "maxRarity": 4,
+    "bonuses": [
+      2,
+      4
+    ],
+    "pieces": [
+      {
+        "name": "tiny_miracle_flower",
+        "slot": "flower"
+      },
+      {
+        "name": "tiny_miracle_plume",
+        "slot": "plume"
+      },
+      {
+        "name": "tiny_miracle_sands",
+        "slot": "sands"
+      },
+      {
+        "name": "tiny_miracle_goblet",
+        "slot": "goblet"
+      },
+      {
+        "name": "tiny_miracle_circlet",
+        "slot": "circlet"
+      }
+    ]
+  },
+  {
+    "id": 10005,
+    "name": "berserker",
+    "minRarity": 3,
+    "maxRarity": 4,
+    "bonuses": [
+      2,
+      4
+    ],
+    "pieces": [
+      {
+        "name": "berserker_flower",
+        "slot": "flower"
+      },
+      {
+        "name": "berserker_plume",
+        "slot": "plume"
+      },
+      {
+        "name": "berserker_sands",
+        "slot": "sands"
+      },
+      {
+        "name": "berserker_goblet",
+        "slot": "goblet"
+      },
+      {
+        "name": "berserker_circlet",
+        "slot": "circlet"
+      }
+    ]
+  },
+  {
+    "id": 10006,
+    "name": "martial_artist",
+    "minRarity": 3,
+    "maxRarity": 4,
+    "bonuses": [
+      2,
+      4
+    ],
+    "pieces": [
+      {
+        "name": "martial_artist_flower",
+        "slot": "flower"
+      },
+      {
+        "name": "martial_artist_plume",
+        "slot": "plume"
+      },
+      {
+        "name": "martial_artist_sands",
+        "slot": "sands"
+      },
+      {
+        "name": "martial_artist_goblet",
+        "slot": "goblet"
+      },
+      {
+        "name": "martial_artist_circlet",
+        "slot": "circlet"
+      }
+    ]
+  },
+  {
+    "id": 10007,
+    "name": "instructor",
+    "minRarity": 3,
+    "maxRarity": 4,
+    "bonuses": [
+      2,
+      4
+    ],
+    "pieces": [
+      {
+        "name": "instructor_flower",
+        "slot": "flower"
+      },
+      {
+        "name": "instructor_plume",
+        "slot": "plume"
+      },
+      {
+        "name": "instructor_sands",
+        "slot": "sands"
+      },
+      {
+        "name": "instructor_goblet",
+        "slot": "goblet"
+      },
+      {
+        "name": "instructor_circlet",
+        "slot": "circlet"
+      }
+    ]
+  },
+  {
+    "id": 10008,
+    "name": "gambler",
+    "minRarity": 3,
+    "maxRarity": 4,
+    "bonuses": [
+      2,
+      4
+    ],
+    "pieces": [
+      {
+        "name": "gambler_flower",
+        "slot": "flower"
+      },
+      {
+        "name": "gambler_plume",
+        "slot": "plume"
+      },
+      {
+        "name": "gambler_sands",
+        "slot": "sands"
+      },
+      {
+        "name": "gambler_goblet",
+        "slot": "goblet"
+      },
+      {
+        "name": "gambler_circlet",
+        "slot": "circlet"
+      }
+    ]
+  },
+  {
+    "id": 10009,
+    "name": "the_exile",
+    "minRarity": 3,
+    "maxRarity": 4,
+    "bonuses": [
+      2,
+      4
+    ],
+    "pieces": [
+      {
+        "name": "the_exile_flower",
+        "slot": "flower"
+      },
+      {
+        "name": "the_exile_plume",
+        "slot": "plume"
+      },
+      {
+        "name": "the_exile_sands",
+        "slot": "sands"
+      },
+      {
+        "name": "the_exile_goblet",
+        "slot": "goblet"
+      },
+      {
+        "name": "the_exile_circlet",
+        "slot": "circlet"
+      }
+    ]
+  },
+  {
+    "id": 10010,
+    "name": "adventurer",
+    "minRarity": 1,
+    "maxRarity": 3,
+    "bonuses": [
+      2,
+      4
+    ],
+    "pieces": [
+      {
+        "name": "adventurer_flower",
+        "slot": "flower"
+      },
+      {
+        "name": "adventurer_plume",
+        "slot": "plume"
+      },
+      {
+        "name": "adventurer_sands",
+        "slot": "sands"
+      },
+      {
+        "name": "adventurer_goblet",
+        "slot": "goblet"
+      },
+      {
+        "name": "adventurer_circlet",
+        "slot": "circlet"
+      }
+    ]
+  },
+  {
+    "id": 10011,
+    "name": "lucky_dog",
+    "minRarity": 1,
+    "maxRarity": 3,
+    "bonuses": [
+      2,
+      4
+    ],
+    "pieces": [
+      {
+        "name": "lucky_dog_flower",
+        "slot": "flower"
+      },
+      {
+        "name": "lucky_dog_plume",
+        "slot": "plume"
+      },
+      {
+        "name": "lucky_dog_sands",
+        "slot": "sands"
+      },
+      {
+        "name": "lucky_dog_goblet",
+        "slot": "goblet"
+      },
+      {
+        "name": "lucky_dog_circlet",
+        "slot": "circlet"
+      }
+    ]
+  },
+  {
+    "id": 10012,
+    "name": "scholar",
+    "minRarity": 3,
+    "maxRarity": 4,
+    "bonuses": [
+      2,
+      4
+    ],
+    "pieces": [
+      {
+        "name": "scholar_flower",
+        "slot": "flower"
+      },
+      {
+        "name": "scholar_plume",
+        "slot": "plume"
+      },
+      {
+        "name": "scholar_sands",
+        "slot": "sands"
+      },
+      {
+        "name": "scholar_goblet",
+        "slot": "goblet"
+      },
+      {
+        "name": "scholar_circlet",
+        "slot": "circlet"
+      }
+    ]
+  },
+  {
+    "id": 10013,
+    "name": "traveling_doctor",
+    "minRarity": 1,
+    "maxRarity": 3,
+    "bonuses": [
+      2,
+      4
+    ],
+    "pieces": [
+      {
+        "name": "traveling_doctor_flower",
+        "slot": "flower"
+      },
+      {
+        "name": "traveling_doctor_plume",
+        "slot": "plume"
+      },
+      {
+        "name": "traveling_doctor_sands",
+        "slot": "sands"
+      },
+      {
+        "name": "traveling_doctor_goblet",
+        "slot": "goblet"
+      },
+      {
+        "name": "traveling_doctor_circlet",
+        "slot": "circlet"
+      }
+    ]
+  },
+  {
+    "id": 14001,
+    "name": "blizzard_strayer",
+    "minRarity": 4,
+    "maxRarity": 5,
+    "bonuses": [
+      2,
+      4
+    ],
+    "pieces": [
+      {
+        "name": "blizzard_strayer_flower",
+        "slot": "flower"
+      },
+      {
+        "name": "blizzard_strayer_plume",
+        "slot": "plume"
+      },
+      {
+        "name": "blizzard_strayer_sands",
+        "slot": "sands"
+      },
+      {
+        "name": "blizzard_strayer_goblet",
+        "slot": "goblet"
+      },
+      {
+        "name": "blizzard_strayer_circlet",
+        "slot": "circlet"
+      }
+    ]
+  },
+  {
+    "id": 14002,
+    "name": "thundersoother",
+    "minRarity": 4,
+    "maxRarity": 5,
+    "bonuses": [
+      2,
+      4
+    ],
+    "pieces": [
+      {
+        "name": "thundersoother_flower",
+        "slot": "flower"
+      },
+      {
+        "name": "thundersoother_plume",
+        "slot": "plume"
+      },
+      {
+        "name": "thundersoother_sands",
+        "slot": "sands"
+      },
+      {
+        "name": "thundersoother_goblet",
+        "slot": "goblet"
+      },
+      {
+        "name": "thundersoother_circlet",
+        "slot": "circlet"
+      }
+    ]
+  },
+  {
+    "id": 14003,
+    "name": "lavawalker",
+    "minRarity": 4,
+    "maxRarity": 5,
+    "bonuses": [
+      2,
+      4
+    ],
+    "pieces": [
+      {
+        "name": "lavawalker_flower",
+        "slot": "flower"
+      },
+      {
+        "name": "lavawalker_plume",
+        "slot": "plume"
+      },
+      {
+        "name": "lavawalker_sands",
+        "slot": "sands"
+      },
+      {
+        "name": "lavawalker_goblet",
+        "slot": "goblet"
+      },
+      {
+        "name": "lavawalker_circlet",
+        "slot": "circlet"
+      }
+    ]
+  },
+  {
+    "id": 14004,
+    "name": "maiden_beloved",
+    "minRarity": 4,
+    "maxRarity": 5,
+    "bonuses": [
+      2,
+      4
+    ],
+    "pieces": [
+      {
+        "name": "maiden_beloved_flower",
+        "slot": "flower"
+      },
+      {
+        "name": "maiden_beloved_plume",
+        "slot": "plume"
+      },
+      {
+        "name": "maiden_beloved_sands",
+        "slot": "sands"
+      },
+      {
+        "name": "maiden_beloved_goblet",
+        "slot": "goblet"
+      },
+      {
+        "name": "maiden_beloved_circlet",
+        "slot": "circlet"
+      }
+    ]
+  },
+  {
+    "id": 15001,
+    "name": "gladiators_finale",
+    "minRarity": 4,
+    "maxRarity": 5,
+    "bonuses": [
+      2,
+      4
+    ],
+    "pieces": [
+      {
+        "name": "gladiators_finale_flower",
+        "slot": "flower"
+      },
+      {
+        "name": "gladiators_finale_plume",
+        "slot": "plume"
+      },
+      {
+        "name": "gladiators_finale_sands",
+        "slot": "sands"
+      },
+      {
+        "name": "gladiators_finale_goblet",
+        "slot": "goblet"
+      },
+      {
+        "name": "gladiators_finale_circlet",
+        "slot": "circlet"
+      }
+    ]
+  },
+  {
+    "id": 15002,
+    "name": "viridescent_venerer",
+    "minRarity": 4,
+    "maxRarity": 5,
+    "bonuses": [
+      2,
+      4
+    ],
+    "pieces": [
+      {
+        "name": "viridescent_venerer_flower",
+        "slot": "flower"
+      },
+      {
+        "name": "viridescent_venerer_plume",
+        "slot": "plume"
+      },
+      {
+        "name": "viridescent_venerer_sands",
+        "slot": "sands"
+      },
+      {
+        "name": "viridescent_venerer_goblet",
+        "slot": "goblet"
+      },
+      {
+        "name": "viridescent_venerer_circlet",
+        "slot": "circlet"
+      }
+    ]
+  },
+  {
+    "id": 15003,
+    "name": "wanderers_troupe",
+    "minRarity": 4,
+    "maxRarity": 5,
+    "bonuses": [
+      2,
+      4
+    ],
+    "pieces": [
+      {
+        "name": "wanderers_troupe_flower",
+        "slot": "flower"
+      },
+      {
+        "name": "wanderers_troupe_plume",
+        "slot": "plume"
+      },
+      {
+        "name": "wanderers_troupe_sands",
+        "slot": "sands"
+      },
+      {
+        "name": "wanderers_troupe_goblet",
+        "slot": "goblet"
+      },
+      {
+        "name": "wanderers_troupe_circlet",
+        "slot": "circlet"
+      }
+    ]
+  },
+  {
+    "id": 15005,
+    "name": "thundering_fury",
+    "minRarity": 4,
+    "maxRarity": 5,
+    "bonuses": [
+      2,
+      4
+    ],
+    "pieces": [
+      {
+        "name": "thundering_fury_flower",
+        "slot": "flower"
+      },
+      {
+        "name": "thundering_fury_plume",
+        "slot": "plume"
+      },
+      {
+        "name": "thundering_fury_sands",
+        "slot": "sands"
+      },
+      {
+        "name": "thundering_fury_goblet",
+        "slot": "goblet"
+      },
+      {
+        "name": "thundering_fury_circlet",
+        "slot": "circlet"
+      }
+    ]
+  },
+  {
+    "id": 15006,
+    "name": "crimson_witch_of_flames",
+    "minRarity": 4,
+    "maxRarity": 5,
+    "bonuses": [
+      2,
+      4
+    ],
+    "pieces": [
+      {
+        "name": "crimson_witch_of_flames_flower",
+        "slot": "flower"
+      },
+      {
+        "name": "crimson_witch_of_flames_plume",
+        "slot": "plume"
+      },
+      {
+        "name": "crimson_witch_of_flames_sands",
+        "slot": "sands"
+      },
+      {
+        "name": "crimson_witch_of_flames_goblet",
+        "slot": "goblet"
+      },
+      {
+        "name": "crimson_witch_of_flames_circlet",
+        "slot": "circlet"
+      }
+    ]
+  },
+  {
+    "id": 15007,
+    "name": "noblesse_oblige",
+    "minRarity": 4,
+    "maxRarity": 5,
+    "bonuses": [
+      2,
+      4
+    ],
+    "pieces": [
+      {
+        "name": "noblesse_oblige_flower",
+        "slot": "flower"
+      },
+      {
+        "name": "noblesse_oblige_plume",
+        "slot": "plume"
+      },
+      {
+        "name": "noblesse_oblige_sands",
+        "slot": "sands"
+      },
+      {
+        "name": "noblesse_oblige_goblet",
+        "slot": "goblet"
+      },
+      {
+        "name": "noblesse_oblige_circlet",
+        "slot": "circlet"
+      }
+    ]
+  },
+  {
+    "id": 15008,
+    "name": "bloodstained_chivalry",
+    "minRarity": 4,
+    "maxRarity": 5,
+    "bonuses": [
+      2,
+      4
+    ],
+    "pieces": [
+      {
+        "name": "bloodstained_chivalry_flower",
+        "slot": "flower"
+      },
+      {
+        "name": "bloodstained_chivalry_plume",
+        "slot": "plume"
+      },
+      {
+        "name": "bloodstained_chivalry_sands",
+        "slot": "sands"
+      },
+      {
+        "name": "bloodstained_chivalry_goblet",
+        "slot": "goblet"
+      },
+      {
+        "name": "bloodstained_chivalry_circlet",
+        "slot": "circlet"
+      }
+    ]
+  },
+  {
+    "id": 15009,
+    "name": "prayers_for_illumination",
+    "minRarity": 3,
+    "maxRarity": 4,
+    "bonuses": [
+      1
+    ],
+    "pieces": [
+      {
+        "name": "prayers_for_illumination_circlet",
+        "slot": "circlet"
+      }
+    ]
+  },
+  {
+    "id": 15010,
+    "name": "prayers_for_destiny",
+    "minRarity": 3,
+    "maxRarity": 4,
+    "bonuses": [
+      1
+    ],
+    "pieces": [
+      {
+        "name": "prayers_for_destiny_circlet",
+        "slot": "circlet"
+      }
+    ]
+  },
+  {
+    "id": 15011,
+    "name": "prayers_for_wisdom",
+    "minRarity": 3,
+    "maxRarity": 4,
+    "bonuses": [
+      1
+    ],
+    "pieces": [
+      {
+        "name": "prayers_for_wisdom_circlet",
+        "slot": "circlet"
+      }
+    ]
+  },
+  {
+    "id": 15013,
+    "name": "prayers_to_springtime",
+    "minRarity": 3,
+    "maxRarity": 4,
+    "bonuses": [
+      1
+    ],
+    "pieces": [
+      {
+        "name": "prayers_to_springtime_circlet",
+        "slot": "circlet"
+      }
+    ]
+  },
+  {
+    "id": 15014,
+    "name": "archaic_petra",
+    "minRarity": 4,
+    "maxRarity": 5,
+    "bonuses": [
+      2,
+      4
+    ],
+    "pieces": [
+      {
+        "name": "archaic_petra_flower",
+        "slot": "flower"
+      },
+      {
+        "name": "archaic_petra_plume",
+        "slot": "plume"
+      },
+      {
+        "name": "archaic_petra_sands",
+        "slot": "sands"
+      },
+      {
+        "name": "archaic_petra_goblet",
+        "slot": "goblet"
+      },
+      {
+        "name": "archaic_petra_circlet",
+        "slot": "circlet"
+      }
+    ]
+  },
+  {
+    "id": 15015,
+    "name": "retracing_bolide",
+    "minRarity": 4,
+    "maxRarity": 5,
+    "bonuses": [
+      2,
+      4
+    ],
+    "pieces": [
+      {
+        "name": "retracing_bolide_flower",
+        "slot": "flower"
+      },
+      {
+        "name": "retracing_bolide_plume",
+        "slot": "plume"
+      },
+      {
+        "name": "retracing_bolide_sands",
+        "slot": "sands"
+      },
+      {
+        "name": "retracing_bolide_goblet",
+        "slot": "goblet"
+      },
+      {
+        "name": "retracing_bolide_circlet",
+        "slot": "circlet"
+      }
+    ]
+  },
+  {
+    "id": 15016,
+    "name": "heart_of_depth",
+    "minRarity": 4,
+    "maxRarity": 5,
+    "bonuses": [
+      2,
+      4
+    ],
+    "pieces": [
+      {
+        "name": "heart_of_depth_flower",
+        "slot": "flower"
+      },
+      {
+        "name": "heart_of_depth_plume",
+        "slot": "plume"
+      },
+      {
+        "name": "heart_of_depth_sands",
+        "slot": "sands"
+      },
+      {
+        "name": "heart_of_depth_goblet",
+        "slot": "goblet"
+      },
+      {
+        "name": "heart_of_depth_circlet",
+        "slot": "circlet"
+      }
+    ]
+  },
+  {
+    "id": 15017,
+    "name": "tenacity_of_the_millelith",
+    "minRarity": 4,
+    "maxRarity": 5,
+    "bonuses": [
+      2,
+      4
+    ],
+    "pieces": [
+      {
+        "name": "tenacity_of_the_millelith_flower",
+        "slot": "flower"
+      },
+      {
+        "name": "tenacity_of_the_millelith_plume",
+        "slot": "plume"
+      },
+      {
+        "name": "tenacity_of_the_millelith_sands",
+        "slot": "sands"
+      },
+      {
+        "name": "tenacity_of_the_millelith_goblet",
+        "slot": "goblet"
+      },
+      {
+        "name": "tenacity_of_the_millelith_circlet",
+        "slot": "circlet"
+      }
+    ]
+  },
+  {
+    "id": 15018,
+    "name": "pale_flame",
+    "minRarity": 4,
+    "maxRarity": 5,
+    "bonuses": [
+      2,
+      4
+    ],
+    "pieces": [
+      {
+        "name": "pale_flame_flower",
+        "slot": "flower"
+      },
+      {
+        "name": "pale_flame_plume",
+        "slot": "plume"
+      },
+      {
+        "name": "pale_flame_sands",
+        "slot": "sands"
+      },
+      {
+        "name": "pale_flame_goblet",
+        "slot": "goblet"
+      },
+      {
+        "name": "pale_flame_circlet",
+        "slot": "circlet"
+      }
+    ]
+  },
+  {
+    "id": 15019,
+    "name": "shimenawas_reminiscence",
+    "minRarity": 4,
+    "maxRarity": 5,
+    "bonuses": [
+      2,
+      4
+    ],
+    "pieces": [
+      {
+        "name": "shimenawas_reminiscence_flower",
+        "slot": "flower"
+      },
+      {
+        "name": "shimenawas_reminiscence_plume",
+        "slot": "plume"
+      },
+      {
+        "name": "shimenawas_reminiscence_sands",
+        "slot": "sands"
+      },
+      {
+        "name": "shimenawas_reminiscence_goblet",
+        "slot": "goblet"
+      },
+      {
+        "name": "shimenawas_reminiscence_circlet",
+        "slot": "circlet"
+      }
+    ]
+  },
+  {
+    "id": 15020,
+    "name": "emblem_of_severed_fate",
+    "minRarity": 4,
+    "maxRarity": 5,
+    "bonuses": [
+      2,
+      4
+    ],
+    "pieces": [
+      {
+        "name": "emblem_of_severed_fate_flower",
+        "slot": "flower"
+      },
+      {
+        "name": "emblem_of_severed_fate_plume",
+        "slot": "plume"
+      },
+      {
+        "name": "emblem_of_severed_fate_sands",
+        "slot": "sands"
+      },
+      {
+        "name": "emblem_of_severed_fate_goblet",
+        "slot": "goblet"
+      },
+      {
+        "name": "emblem_of_severed_fate_circlet",
+        "slot": "circlet"
+      }
+    ]
+  },
+  {
+    "id": 15021,
+    "name": "husk_of_opulent_dreams",
+    "minRarity": 4,
+    "maxRarity": 5,
+    "bonuses": [
+      2,
+      4
+    ],
+    "pieces": [
+      {
+        "name": "husk_of_opulent_dreams_flower",
+        "slot": "flower"
+      },
+      {
+        "name": "husk_of_opulent_dreams_plume",
+        "slot": "plume"
+      },
+      {
+        "name": "husk_of_opulent_dreams_sands",
+        "slot": "sands"
+      },
+      {
+        "name": "husk_of_opulent_dreams_goblet",
+        "slot": "goblet"
+      },
+      {
+        "name": "husk_of_opulent_dreams_circlet",
+        "slot": "circlet"
+      }
+    ]
+  },
+  {
+    "id": 15022,
+    "name": "ocean_hued_clam",
+    "minRarity": 4,
+    "maxRarity": 5,
+    "bonuses": [
+      2,
+      4
+    ],
+    "pieces": [
+      {
+        "name": "ocean_hued_clam_flower",
+        "slot": "flower"
+      },
+      {
+        "name": "ocean_hued_clam_plume",
+        "slot": "plume"
+      },
+      {
+        "name": "ocean_hued_clam_sands",
+        "slot": "sands"
+      },
+      {
+        "name": "ocean_hued_clam_goblet",
+        "slot": "goblet"
+      },
+      {
+        "name": "ocean_hued_clam_circlet",
+        "slot": "circlet"
+      }
+    ]
+  },
+  {
+    "id": 15023,
+    "name": "vermillion_hereafter",
+    "minRarity": 4,
+    "maxRarity": 5,
+    "bonuses": [
+      2,
+      4
+    ],
+    "pieces": [
+      {
+        "name": "vermillion_hereafter_flower",
+        "slot": "flower"
+      },
+      {
+        "name": "vermillion_hereafter_plume",
+        "slot": "plume"
+      },
+      {
+        "name": "vermillion_hereafter_sands",
+        "slot": "sands"
+      },
+      {
+        "name": "vermillion_hereafter_goblet",
+        "slot": "goblet"
+      },
+      {
+        "name": "vermillion_hereafter_circlet",
+        "slot": "circlet"
+      }
+    ]
+  },
+  {
+    "id": 15024,
+    "name": "echoes_of_an_offering",
+    "minRarity": 4,
+    "maxRarity": 5,
+    "bonuses": [
+      2,
+      4
+    ],
+    "pieces": [
+      {
+        "name": "echoes_of_an_offering_flower",
+        "slot": "flower"
+      },
+      {
+        "name": "echoes_of_an_offering_plume",
+        "slot": "plume"
+      },
+      {
+        "name": "echoes_of_an_offering_sands",
+        "slot": "sands"
+      },
+      {
+        "name": "echoes_of_an_offering_goblet",
+        "slot": "goblet"
+      },
+      {
+        "name": "echoes_of_an_offering_circlet",
+        "slot": "circlet"
+      }
+    ]
+  },
+  {
+    "id": 15025,
+    "name": "deepwood_memories",
+    "minRarity": 4,
+    "maxRarity": 5,
+    "bonuses": [
+      2,
+      4
+    ],
+    "pieces": [
+      {
+        "name": "deepwood_memories_flower",
+        "slot": "flower"
+      },
+      {
+        "name": "deepwood_memories_plume",
+        "slot": "plume"
+      },
+      {
+        "name": "deepwood_memories_sands",
+        "slot": "sands"
+      },
+      {
+        "name": "deepwood_memories_goblet",
+        "slot": "goblet"
+      },
+      {
+        "name": "deepwood_memories_circlet",
+        "slot": "circlet"
+      }
+    ]
+  },
+  {
+    "id": 15026,
+    "name": "gilded_dreams",
+    "minRarity": 4,
+    "maxRarity": 5,
+    "bonuses": [
+      2,
+      4
+    ],
+    "pieces": [
+      {
+        "name": "gilded_dreams_flower",
+        "slot": "flower"
+      },
+      {
+        "name": "gilded_dreams_plume",
+        "slot": "plume"
+      },
+      {
+        "name": "gilded_dreams_sands",
+        "slot": "sands"
+      },
+      {
+        "name": "gilded_dreams_goblet",
+        "slot": "goblet"
+      },
+      {
+        "name": "gilded_dreams_circlet",
+        "slot": "circlet"
+      }
+    ]
+  },
+  {
+    "id": 15027,
+    "name": "desert_pavilion_chronicle",
+    "minRarity": 4,
+    "maxRarity": 5,
+    "bonuses": [
+      2,
+      4
+    ],
+    "pieces": [
+      {
+        "name": "desert_pavilion_chronicle_flower",
+        "slot": "flower"
+      },
+      {
+        "name": "desert_pavilion_chronicle_plume",
+        "slot": "plume"
+      },
+      {
+        "name": "desert_pavilion_chronicle_sands",
+        "slot": "sands"
+      },
+      {
+        "name": "desert_pavilion_chronicle_goblet",
+        "slot": "goblet"
+      },
+      {
+        "name": "desert_pavilion_chronicle_circlet",
+        "slot": "circlet"
+      }
+    ]
+  },
+  {
+    "id": 15028,
+    "name": "flower_of_paradise_lost",
+    "minRarity": 4,
+    "maxRarity": 5,
+    "bonuses": [
+      2,
+      4
+    ],
+    "pieces": [
+      {
+        "name": "flower_of_paradise_lost_flower",
+        "slot": "flower"
+      },
+      {
+        "name": "flower_of_paradise_lost_plume",
+        "slot": "plume"
+      },
+      {
+        "name": "flower_of_paradise_lost_sands",
+        "slot": "sands"
+      },
+      {
+        "name": "flower_of_paradise_lost_goblet",
+        "slot": "goblet"
+      },
+      {
+        "name": "flower_of_paradise_lost_circlet",
+        "slot": "circlet"
+      }
+    ]
+  },
+  {
+    "id": 15029,
+    "name": "nymphs_dream",
+    "minRarity": 4,
+    "maxRarity": 5,
+    "bonuses": [
+      2,
+      4
+    ],
+    "pieces": [
+      {
+        "name": "nymphs_dream_flower",
+        "slot": "flower"
+      },
+      {
+        "name": "nymphs_dream_plume",
+        "slot": "plume"
+      },
+      {
+        "name": "nymphs_dream_sands",
+        "slot": "sands"
+      },
+      {
+        "name": "nymphs_dream_goblet",
+        "slot": "goblet"
+      },
+      {
+        "name": "nymphs_dream_circlet",
+        "slot": "circlet"
+      }
+    ]
+  },
+  {
+    "id": 15030,
+    "name": "vourukashas_glow",
+    "minRarity": 4,
+    "maxRarity": 5,
+    "bonuses": [
+      2,
+      4
+    ],
+    "pieces": [
+      {
+        "name": "vourukashas_glow_flower",
+        "slot": "flower"
+      },
+      {
+        "name": "vourukashas_glow_plume",
+        "slot": "plume"
+      },
+      {
+        "name": "vourukashas_glow_sands",
+        "slot": "sands"
+      },
+      {
+        "name": "vourukashas_glow_goblet",
+        "slot": "goblet"
+      },
+      {
+        "name": "vourukashas_glow_circlet",
+        "slot": "circlet"
+      }
+    ]
+  },
+  {
+    "id": 15031,
+    "name": "marechaussee_hunter",
+    "minRarity": 4,
+    "maxRarity": 5,
+    "bonuses": [
+      2,
+      4
+    ],
+    "pieces": [
+      {
+        "name": "marechaussee_hunter_flower",
+        "slot": "flower"
+      },
+      {
+        "name": "marechaussee_hunter_plume",
+        "slot": "plume"
+      },
+      {
+        "name": "marechaussee_hunter_sands",
+        "slot": "sands"
+      },
+      {
+        "name": "marechaussee_hunter_goblet",
+        "slot": "goblet"
+      },
+      {
+        "name": "marechaussee_hunter_circlet",
+        "slot": "circlet"
+      }
+    ]
+  },
+  {
+    "id": 15032,
+    "name": "golden_troupe",
+    "minRarity": 4,
+    "maxRarity": 5,
+    "bonuses": [
+      2,
+      4
+    ],
+    "pieces": [
+      {
+        "name": "golden_troupe_flower",
+        "slot": "flower"
+      },
+      {
+        "name": "golden_troupe_plume",
+        "slot": "plume"
+      },
+      {
+        "name": "golden_troupe_sands",
+        "slot": "sands"
+      },
+      {
+        "name": "golden_troupe_goblet",
+        "slot": "goblet"
+      },
+      {
+        "name": "golden_troupe_circlet",
+        "slot": "circlet"
+      }
+    ]
+  },
+  {
+    "id": 15033,
+    "name": "song_of_days_past",
+    "minRarity": 4,
+    "maxRarity": 5,
+    "bonuses": [
+      2,
+      4
+    ],
+    "pieces": [
+      {
+        "name": "song_of_days_past_flower",
+        "slot": "flower"
+      },
+      {
+        "name": "song_of_days_past_plume",
+        "slot": "plume"
+      },
+      {
+        "name": "song_of_days_past_sands",
+        "slot": "sands"
+      },
+      {
+        "name": "song_of_days_past_goblet",
+        "slot": "goblet"
+      },
+      {
+        "name": "song_of_days_past_circlet",
+        "slot": "circlet"
+      }
+    ]
+  },
+  {
+    "id": 15034,
+    "name": "nighttime_whispers_in_the_echoing_woods",
+    "minRarity": 4,
+    "maxRarity": 5,
+    "bonuses": [
+      2,
+      4
+    ],
+    "pieces": [
+      {
+        "name": "nighttime_whispers_in_the_echoing_woods_flower",
+        "slot": "flower"
+      },
+      {
+        "name": "nighttime_whispers_in_the_echoing_woods_plume",
+        "slot": "plume"
+      },
+      {
+        "name": "nighttime_whispers_in_the_echoing_woods_sands",
+        "slot": "sands"
+      },
+      {
+        "name": "nighttime_whispers_in_the_echoing_woods_goblet",
+        "slot": "goblet"
+      },
+      {
+        "name": "nighttime_whispers_in_the_echoing_woods_circlet",
+        "slot": "circlet"
+      }
+    ]
+  },
+  {
+    "id": 15035,
+    "name": "fragment_of_harmonic_whimsy",
+    "minRarity": 4,
+    "maxRarity": 5,
+    "bonuses": [
+      2,
+      4
+    ],
+    "pieces": [
+      {
+        "name": "fragment_of_harmonic_whimsy_flower",
+        "slot": "flower"
+      },
+      {
+        "name": "fragment_of_harmonic_whimsy_plume",
+        "slot": "plume"
+      },
+      {
+        "name": "fragment_of_harmonic_whimsy_sands",
+        "slot": "sands"
+      },
+      {
+        "name": "fragment_of_harmonic_whimsy_goblet",
+        "slot": "goblet"
+      },
+      {
+        "name": "fragment_of_harmonic_whimsy_circlet",
+        "slot": "circlet"
+      }
+    ]
+  },
+  {
+    "id": 15036,
+    "name": "unfinished_reverie",
+    "minRarity": 4,
+    "maxRarity": 5,
+    "bonuses": [
+      2,
+      4
+    ],
+    "pieces": [
+      {
+        "name": "unfinished_reverie_flower",
+        "slot": "flower"
+      },
+      {
+        "name": "unfinished_reverie_plume",
+        "slot": "plume"
+      },
+      {
+        "name": "unfinished_reverie_sands",
+        "slot": "sands"
+      },
+      {
+        "name": "unfinished_reverie_goblet",
+        "slot": "goblet"
+      },
+      {
+        "name": "unfinished_reverie_circlet",
+        "slot": "circlet"
+      }
+    ]
+  },
+  {
+    "id": 15037,
+    "name": "scroll_of_the_hero_of_cinder_city",
+    "minRarity": 4,
+    "maxRarity": 5,
+    "bonuses": [
+      2,
+      4
+    ],
+    "pieces": [
+      {
+        "name": "scroll_of_the_hero_of_cinder_city_flower",
+        "slot": "flower"
+      },
+      {
+        "name": "scroll_of_the_hero_of_cinder_city_plume",
+        "slot": "plume"
+      },
+      {
+        "name": "scroll_of_the_hero_of_cinder_city_sands",
+        "slot": "sands"
+      },
+      {
+        "name": "scroll_of_the_hero_of_cinder_city_goblet",
+        "slot": "goblet"
+      },
+      {
+        "name": "scroll_of_the_hero_of_cinder_city_circlet",
+        "slot": "circlet"
+      }
+    ]
+  },
+  {
+    "id": 15038,
+    "name": "obsidian_codex",
+    "minRarity": 4,
+    "maxRarity": 5,
+    "bonuses": [
+      2,
+      4
+    ],
+    "pieces": [
+      {
+        "name": "obsidian_codex_flower",
+        "slot": "flower"
+      },
+      {
+        "name": "obsidian_codex_plume",
+        "slot": "plume"
+      },
+      {
+        "name": "obsidian_codex_sands",
+        "slot": "sands"
+      },
+      {
+        "name": "obsidian_codex_goblet",
+        "slot": "goblet"
+      },
+      {
+        "name": "obsidian_codex_circlet",
+        "slot": "circlet"
+      }
+    ]
+  },
+  {
+    "id": 15039,
+    "name": "long_nights_oath",
+    "minRarity": 4,
+    "maxRarity": 5,
+    "bonuses": [
+      2,
+      4
+    ],
+    "pieces": [
+      {
+        "name": "long_nights_oath_flower",
+        "slot": "flower"
+      },
+      {
+        "name": "long_nights_oath_plume",
+        "slot": "plume"
+      },
+      {
+        "name": "long_nights_oath_sands",
+        "slot": "sands"
+      },
+      {
+        "name": "long_nights_oath_goblet",
+        "slot": "goblet"
+      },
+      {
+        "name": "long_nights_oath_circlet",
+        "slot": "circlet"
+      }
+    ]
+  },
+  {
+    "id": 15040,
+    "name": "finale_of_the_deep_galleries",
+    "minRarity": 4,
+    "maxRarity": 5,
+    "bonuses": [
+      2,
+      4
+    ],
+    "pieces": [
+      {
+        "name": "finale_of_the_deep_galleries_flower",
+        "slot": "flower"
+      },
+      {
+        "name": "finale_of_the_deep_galleries_plume",
+        "slot": "plume"
+      },
+      {
+        "name": "finale_of_the_deep_galleries_sands",
+        "slot": "sands"
+      },
+      {
+        "name": "finale_of_the_deep_galleries_goblet",
+        "slot": "goblet"
+      },
+      {
+        "name": "finale_of_the_deep_galleries_circlet",
+        "slot": "circlet"
+      }
+    ]
+  },
+  {
+    "id": 15041,
+    "name": "night_of_the_skys_unveiling",
+    "minRarity": 4,
+    "maxRarity": 5,
+    "bonuses": [
+      2,
+      4
+    ],
+    "pieces": [
+      {
+        "name": "night_of_the_skys_unveiling_flower",
+        "slot": "flower"
+      },
+      {
+        "name": "night_of_the_skys_unveiling_plume",
+        "slot": "plume"
+      },
+      {
+        "name": "night_of_the_skys_unveiling_sands",
+        "slot": "sands"
+      },
+      {
+        "name": "night_of_the_skys_unveiling_goblet",
+        "slot": "goblet"
+      },
+      {
+        "name": "night_of_the_skys_unveiling_circlet",
+        "slot": "circlet"
+      }
+    ]
+  },
+  {
+    "id": 15042,
+    "name": "silken_moons_serenade",
+    "minRarity": 4,
+    "maxRarity": 5,
+    "bonuses": [
+      2,
+      4
+    ],
+    "pieces": [
+      {
+        "name": "silken_moons_serenade_flower",
+        "slot": "flower"
+      },
+      {
+        "name": "silken_moons_serenade_plume",
+        "slot": "plume"
+      },
+      {
+        "name": "silken_moons_serenade_sands",
+        "slot": "sands"
+      },
+      {
+        "name": "silken_moons_serenade_goblet",
+        "slot": "goblet"
+      },
+      {
+        "name": "silken_moons_serenade_circlet",
+        "slot": "circlet"
+      }
+    ]
+  },
+  {
+    "id": 15043,
+    "name": "aubade_of_morningstar_and_moon",
+    "minRarity": 4,
+    "maxRarity": 5,
+    "bonuses": [
+      2,
+      4
+    ],
+    "pieces": [
+      {
+        "name": "aubade_of_morningstar_and_moon_flower",
+        "slot": "flower"
+      },
+      {
+        "name": "aubade_of_morningstar_and_moon_plume",
+        "slot": "plume"
+      },
+      {
+        "name": "aubade_of_morningstar_and_moon_sands",
+        "slot": "sands"
+      },
+      {
+        "name": "aubade_of_morningstar_and_moon_goblet",
+        "slot": "goblet"
+      },
+      {
+        "name": "aubade_of_morningstar_and_moon_circlet",
+        "slot": "circlet"
+      }
+    ]
+  },
+  {
+    "id": 15044,
+    "name": "aday_carved_from_rising_winds",
+    "minRarity": 4,
+    "maxRarity": 5,
+    "bonuses": [
+      2,
+      4
+    ],
+    "pieces": [
+      {
+        "name": "aday_carved_from_rising_winds_flower",
+        "slot": "flower"
+      },
+      {
+        "name": "aday_carved_from_rising_winds_plume",
+        "slot": "plume"
+      },
+      {
+        "name": "aday_carved_from_rising_winds_sands",
+        "slot": "sands"
+      },
+      {
+        "name": "aday_carved_from_rising_winds_goblet",
+        "slot": "goblet"
+      },
+      {
+        "name": "aday_carved_from_rising_winds_circlet",
+        "slot": "circlet"
+      }
+    ]
+  },
+  {
+    "id": 15045,
+    "name": "celestial_gift",
+    "minRarity": 4,
+    "maxRarity": 5,
+    "bonuses": [
+      2,
+      4
+    ],
+    "pieces": [
+      {
+        "name": "celestial_gift_flower",
+        "slot": "flower"
+      },
+      {
+        "name": "celestial_gift_plume",
+        "slot": "plume"
+      },
+      {
+        "name": "celestial_gift_sands",
+        "slot": "sands"
+      },
+      {
+        "name": "celestial_gift_goblet",
+        "slot": "goblet"
+      },
+      {
+        "name": "celestial_gift_circlet",
+        "slot": "circlet"
+      }
+    ]
+  },
+  {
+    "id": 15046,
+    "name": "disenchantment_in_deep_shadow",
+    "minRarity": 4,
+    "maxRarity": 5,
+    "bonuses": [
+      2,
+      4
+    ],
+    "pieces": [
+      {
+        "name": "disenchantment_in_deep_shadow_flower",
+        "slot": "flower"
+      },
+      {
+        "name": "disenchantment_in_deep_shadow_plume",
+        "slot": "plume"
+      },
+      {
+        "name": "disenchantment_in_deep_shadow_sands",
+        "slot": "sands"
+      },
+      {
+        "name": "disenchantment_in_deep_shadow_goblet",
+        "slot": "goblet"
+      },
+      {
+        "name": "disenchantment_in_deep_shadow_circlet",
+        "slot": "circlet"
+      }
+    ]
+  },
+  {
+    "id": 15047,
+    "name": "scarlet_proof",
+    "minRarity": 4,
+    "maxRarity": 5,
+    "bonuses": [
+      2,
+      4
+    ],
+    "pieces": [
+      {
+        "name": "scarlet_proof_flower",
+        "slot": "flower"
+      },
+      {
+        "name": "scarlet_proof_plume",
+        "slot": "plume"
+      },
+      {
+        "name": "scarlet_proof_sands",
+        "slot": "sands"
+      },
+      {
+        "name": "scarlet_proof_goblet",
+        "slot": "goblet"
+      },
+      {
+        "name": "scarlet_proof_circlet",
+        "slot": "circlet"
+      }
+    ]
+  },
+  {
+    "id": 15048,
+    "name": "heart_of_the_furnace",
+    "minRarity": 4,
+    "maxRarity": 5,
+    "bonuses": [
+      2,
+      4
+    ],
+    "pieces": [
+      {
+        "name": "heart_of_the_furnace_flower",
+        "slot": "flower"
+      },
+      {
+        "name": "heart_of_the_furnace_plume",
+        "slot": "plume"
+      },
+      {
+        "name": "heart_of_the_furnace_sands",
+        "slot": "sands"
+      },
+      {
+        "name": "heart_of_the_furnace_goblet",
+        "slot": "goblet"
+      },
+      {
+        "name": "heart_of_the_furnace_circlet",
+        "slot": "circlet"
+      }
+    ]
+  },
+  {
+    "id": 15049,
+    "name": "epochal_advent",
+    "minRarity": 4,
+    "maxRarity": 5,
+    "bonuses": [
+      2,
+      4
+    ],
+    "pieces": [
+      {
+        "name": "epochal_advent_flower",
+        "slot": "flower"
+      },
+      {
+        "name": "epochal_advent_plume",
+        "slot": "plume"
+      },
+      {
+        "name": "epochal_advent_sands",
+        "slot": "sands"
+      },
+      {
+        "name": "epochal_advent_goblet",
+        "slot": "goblet"
+      },
+      {
+        "name": "epochal_advent_circlet",
+        "slot": "circlet"
+      }
+    ]
+  },
+  {
+    "id": 15050,
+    "name": "empyrean_sojourn",
+    "minRarity": 4,
+    "maxRarity": 5,
+    "bonuses": [
+      2,
+      4
+    ],
+    "pieces": [
+      {
+        "name": "empyrean_sojourn_flower",
+        "slot": "flower"
+      },
+      {
+        "name": "empyrean_sojourn_plume",
+        "slot": "plume"
+      },
+      {
+        "name": "empyrean_sojourn_sands",
+        "slot": "sands"
+      },
+      {
+        "name": "empyrean_sojourn_goblet",
+        "slot": "goblet"
+      },
+      {
+        "name": "empyrean_sojourn_circlet",
+        "slot": "circlet"
+      }
+    ]
+  }
+]

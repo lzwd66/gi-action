@@ -41,6 +41,7 @@ dependencies {
 }
 
 sourceSets.main.resources.srcDir('src/generated/weapons')
+sourceSets.main.resources.srcDir('src/generated/artifacts')
 
 tasks.named('processResources', ProcessResources).configure {
     def metadata = [

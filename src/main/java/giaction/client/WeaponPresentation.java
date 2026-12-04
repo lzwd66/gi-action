@@ -2,6 +2,7 @@ package giaction.client;
 
 import com.mojang.datafixers.util.Either;
 import giaction.GIAction;
+import giaction.item.StoryItem;
 import giaction.weapon.WeaponItem;
 import giaction.weapon.Weapons;
 import net.minecraft.ChatFormatting;
@@ -64,7 +65,7 @@ public final class WeaponPresentation {
     @SubscribeEvent
     public static void gatherTooltip(RenderTooltipEvent.GatherComponents event) {
         ItemStack stack = event.getItemStack();
-        if (!(stack.getItem() instanceof WeaponItem weapon)) {
+        if (!(stack.getItem() instanceof StoryItem storyItem)) {
             return;
         }
 
@@ -72,14 +73,14 @@ public final class WeaponPresentation {
         Font font = mc.font;
         int width = Math.max(1, Math.min(MAX_WIDTH, event.getScreenWidth() - SCREEN_MARGIN));
         int height = Math.max(font.lineHeight, event.getScreenHeight() - SCREEN_MARGIN);
-        Component name = stack.getHoverName().copy().withStyle(weapon.nameColor());
+        Component name = stack.getHoverName().copy().withStyle(storyItem.tooltipNameColor(stack));
         List<FormattedCharSequence> lines;
         if (Screen.hasShiftDown()) {
-            lines = storyLines(mc.screen, stack, font, width, height, name, weapon.story(stack));
+            lines = storyLines(mc.screen, stack, font, width, height, name, storyItem.story(stack));
         } else {
             List<Component> details = new ArrayList<>();
             details.add(name);
-            weapon.appendHoverText(stack, mc.level, details, TooltipFlag.NORMAL);
+            stack.getItem().appendHoverText(stack, mc.level, details, TooltipFlag.NORMAL);
             lines = details.stream().flatMap(line -> wrap(font, line, width).stream()).toList();
         }
 

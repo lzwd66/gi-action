@@ -1,0 +1,14 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "giaction:item/artifacts/echoes_of_an_offering_plume"
+  },
+  "overrides": [
+    {
+      "predicate": {
+        "giaction:locked": 1
+      },
+      "model": "giaction:item/artifacts/echoes_of_an_offering_plume_locked"
+    }
+  ]
+}

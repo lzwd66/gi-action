@@ -19,3 +19,13 @@ GI Action 是一个面向 Minecraft Java 版 1.20.1 的 Forge 模组。当前版
 使用 Python 3.9 或更高版本和 Pillow。在仓库目录运行 `python tools/import_weapons.py`，从同级的 `materials/weapons/` 生成武器表、中英文文本和物品模型。素材位于其他位置时可传入 `--source <目录>`。用 `--check` 验证生成资源是否与源文件一致。
 
 武器物品的 NBT 使用整型 `Level` 和 `Ascension`，默认值分别为 1 和 0。可用 `/give @s giaction:alley-hunter{Level:50,Ascension:3}` 查看完成 50 级突破后的数值。按住 `Shift` 查看故事，故事超出一页时按 `Z` 循环翻页。
+
+## 圣遗物和还圣台
+
+运行 `python tools/import_artifacts.py` 可从同级的 `materials/artifacts/sets/` 重新导入圣遗物。可用 `--source <目录>` 指定套装目录，用 `--check` 检查生成资源。还圣台的 SVG 和预览位于 `art/returning_table/`，用 `python tools/export_returning_table.py` 和 ImageMagick 导出贴图。
+
+用上排两个金块、下方两排各两个木板合成还圣台。把圣遗物放入左侧强化槽，把金制材料或分解用圣遗物放入经验槽，把绿宝石材料放入资金槽。经验和资金按玩家保存在世界中，所有还圣台共用个人余额。普通材料放入即兑换，锁定或强化过的圣遗物需要确认分解。
+
+在还圣台中按住 `Shift`，从金或绿宝石材料所在的物品栏槽位开始按住左键扫过其他材料，即可批量注入。圣遗物分解需单独放入经验槽。
+
+在背包中对圣遗物按 `Ctrl + 左键` 可切换锁定。锁定的圣遗物仍可以丢弃。查看故事时按住 `Shift`，用 `Z` 循环翻页。

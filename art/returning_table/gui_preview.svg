@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink"
+     width="248" height="246" viewBox="0 0 248 246">
+  <title>Returning Table interface review</title>
+  <image xlink:href="gui.svg" width="256" height="256"/>
+  <g shape-rendering="crispEdges">
+    <!-- Original pixel icons for the review mockup -->
+    <g transform="translate(11 36)">
+      <path fill="#864422" d="M6 1h4v3h3v2h2v4h-2v2h-3v3H6v-3H3v-2H1V6h2V4h3z"/>
+      <path fill="#e7a744" d="M6 2h4v3h3v2h1v2h-1v2h-3v3H6v-3H3V9H2V7h1V5h3z"/>
+      <path fill="#ffe593" d="M6 3h3v1H6z M3 6h2v1H3z M4 9h2v1H4z M6 11h1v2H6z"/>
+      <path fill="#346e67" d="M7 5h3v2h1v3H9v2H6v-2H5V7h2z"/>
+      <path fill="#7ac1a5" d="M7 6h2v1h1v2H8v1H6V7h1z"/>
+    </g>
+    <g transform="translate(83 36)">
+      <path fill="#825326" d="M5 4h8v1h1v3h-1v1h-1v2H2v-1H1V8h1V6h2V5h1z"/>
+      <path fill="#e1a332" d="M5 5h8v3h-1v2H2V8h1V7h2z"/>
+      <path fill="#ffdb6a" d="M5 5h8v1H5z M3 7h8v1H3z"/>
+      <path fill="#ffc04c" d="M2 8h9v1H2z"/>
+    </g>
+    <g transform="translate(167 36)">
+      <path fill="#1a5331" d="M6 1h5v2h2v3h1v6h-2v2H9v1H5v-2H3v-3H2V5h2V3h2z"/>
+      <path fill="#42a857" d="M6 2h4v2h2v3h1v5h-2v1H9v1H6v-2H4V9H3V6h2V4h1z"/>
+      <path fill="#98df80" d="M6 3h4v1H6z M5 5h3v1H5z M4 6h2v3H4z"/>
+      <path fill="#318047" d="M10 7h2v5h-2v1H7v-2h3z"/>
+    </g>
+    <path fill="#7f5b28" d="M17 76h2v2h2v2h-2v2h-2v-2h-2v-2h2z"/>
+    <path fill="#bcbcbc" d="M104 140h2v2h-2z M106 141h2v2h-2z M107 139h2v2h-2z M109 137h2v2h-2z M111 135h2v2h-2z"/>
+  </g>
+  <g font-family="Microsoft YaHei, Noto Sans CJK SC, sans-serif" font-size="8" fill="#383838">
+    <text x="9" y="15" font-size="10" font-weight="bold">还圣台</text>
+    <text x="10" y="31">强化目标</text>
+    <text x="82" y="31">经验材料</text>
+    <text x="166" y="31">资金材料</text>
+    <text x="34" y="47" font-family="Consolas, monospace" font-size="7">+0 → +4</text>
+    <text x="147" y="47" text-anchor="end" font-family="Consolas, monospace" fill="#6d4a23">26,100</text>
+    <text x="232" y="47" text-anchor="end" font-family="Consolas, monospace" fill="#2e6541">24,300</text>
+    <text x="14" y="70">次数</text>
+    <text x="39" y="70">词条</text>
+    <text x="179" y="70" text-anchor="end">当前</text>
+    <text x="233" y="70" text-anchor="end">强化后</text>
+    <text x="39" y="82" font-weight="bold">攻击力</text>
+    <text x="39" y="92">暴击率</text>
+    <text x="39" y="102">攻击力</text>
+    <text x="39" y="112">暴击伤害</text>
+    <text x="39" y="122" fill="#626262">生命值</text>
+    <g font-family="Consolas, monospace">
+      <g text-anchor="middle">
+        <text x="22" y="92">0</text><text x="22" y="102">0</text>
+        <text x="22" y="112">0</text><text x="22" y="122" fill="#626262">0</text>
+      </g>
+      <g text-anchor="end">
+        <text x="179" y="82">47</text>
+        <text x="179" y="92">3.5%</text>
+        <text x="179" y="102">4.7%</text>
+        <text x="179" y="112">5.4%</text>
+        <text x="179" y="122" fill="#626262">299</text>
+        <text x="233" y="82" fill="#2d6c3f">100</text>
+        <g fill="#6c6c6c">
+          <text x="233" y="92">—</text><text x="233" y="102">—</text>
+          <text x="233" y="112">—</text>
+        </g>
+      </g>
+    </g>
+    <text x="233" y="122" text-anchor="end" fill="#2d6c3f">激活</text>
+    <text x="9" y="140">各需 4,096</text>
+    <text x="119" y="141">提升至下一阶段</text>
+    <text x="216" y="141" fill="#fff" text-anchor="middle">强化</text>
+    <text x="43" y="157">物品栏</text>
+  </g>
+</svg>

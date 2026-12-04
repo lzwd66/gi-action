@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "giaction:item/artifacts/heart_of_depth_flower",
+    "layer1": "giaction:item/artifact_lock"
+  }
+}

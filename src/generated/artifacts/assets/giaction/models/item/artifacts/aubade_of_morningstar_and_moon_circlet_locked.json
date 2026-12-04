@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "giaction:item/artifacts/aubade_of_morningstar_and_moon_circlet",
+    "layer1": "giaction:item/artifact_lock"
+  }
+}

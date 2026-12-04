@@ -1,0 +1,75 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink"
+     width="256" height="256" viewBox="0 0 256 256" shape-rendering="crispEdges">
+  <title>Returning Table container texture</title>
+  <desc>The container occupies the upper-left 248 by 246 pixels. The rest of the atlas is transparent.</desc>
+  <defs>
+    <g id="inventory-row">
+      <path fill="#373737" d="M0 0h162v1H1v17H0z"/>
+      <path fill="#fff" d="M1 17h161v1H1z"/>
+      <path fill="#8b8b8b" d="M1 1h160v16H1z"/>
+      <path fill="#fff" d="M17 1h1v16h-1z M35 1h1v16h-1z M53 1h1v16h-1z M71 1h1v16h-1z M89 1h1v16h-1z M107 1h1v16h-1z M125 1h1v16h-1z M143 1h1v16h-1z M161 1h1v16h-1z"/>
+      <path fill="#373737" d="M18 1h1v16h-1z M36 1h1v16h-1z M54 1h1v16h-1z M72 1h1v16h-1z M90 1h1v16h-1z M108 1h1v16h-1z M126 1h1v16h-1z M144 1h1v16h-1z"/>
+    </g>
+    <g id="source-slot">
+      <path fill="#494949" d="M0 0h18v17H1v1H0z"/>
+      <path fill="#ececec" d="M17 1h1v17H1v-1h16z"/>
+      <rect x="1" y="1" width="16" height="16" fill="#898989"/>
+    </g>
+    <g id="button">
+      <rect width="47" height="17" fill="#262626"/>
+      <path fill="#e4e4e4" d="M1 1h45v1H2v13H1z"/>
+      <rect x="2" y="2" width="43" height="13" fill="#777"/>
+      <path fill="#494949" d="M45 2h1v14H2v-1h43z"/>
+    </g>
+  </defs>
+
+  <!-- Container frame -->
+  <path fill="#151515" d="M3 0h242v1h2v2h1v240h-1v2h-2v1H3v-1H1v-2H0V3h1V1h2z"/>
+  <path fill="#555" d="M3 1h242v2h2v239h-2v3H3v-2H1V3h2z"/>
+  <path fill="#fff" d="M3 1h242v2H4v1H3v239H1V3h2z"/>
+  <path fill="#e9e9e9" d="M4 3h241v1H5v238H3V4h1z"/>
+  <rect x="5" y="4" width="240" height="238" fill="#c6c6c6"/>
+  <path fill="#939393" d="M244 4h1v239H4v-1h240z"/>
+  <path fill="#6c6c6c" d="M245 4h2v238h-2z M3 243h242v2H3z"/>
+  <path fill="#e6e6e6" d="M8 20h232v1H8z M8 149h232v1H8z"/>
+  <path fill="#969696" d="M8 19h232v1H8z M8 148h232v1H8z"/>
+
+  <!-- Target, experience and currency. Text and values are drawn by the screen. -->
+  <path fill="#e5e5e5" d="M74 25h1v31h-1z M158 25h1v31h-1z"/>
+  <path fill="#a1a1a1" d="M73 25h1v31h-1z M157 25h1v31h-1z"/>
+  <use xlink:href="#source-slot" x="10" y="35"/>
+  <use xlink:href="#source-slot" x="82" y="35"/>
+  <use xlink:href="#source-slot" x="166" y="35"/>
+  <rect x="32" y="35" width="35" height="18" fill="#b6b6b6"/>
+  <path fill="#8e8e8e" d="M32 35h35v1H33v17h-1z"/>
+  <path fill="#e2e2e2" d="M66 36h1v17H33v-1h33z"/>
+  <rect x="105" y="35" width="46" height="18" fill="#b6b6b6"/>
+  <path fill="#8e8e8e" d="M105 35h46v1h-45v17h-1z"/>
+  <path fill="#e2e2e2" d="M150 36h1v17h-45v-1h44z"/>
+  <rect x="189" y="35" width="47" height="18" fill="#b6b6b6"/>
+  <path fill="#8e8e8e" d="M189 35h47v1h-46v17h-1z"/>
+  <path fill="#e2e2e2" d="M235 36h1v17h-46v-1h45z"/>
+
+  <!-- Stat table -->
+  <rect x="8" y="60" width="232" height="66" fill="#b7b7b7"/>
+  <path fill="#878787" d="M8 60h232v1H9v65H8z"/>
+  <path fill="#f0f0f0" d="M239 61h1v65H9v-1h230z"/>
+  <rect x="9" y="61" width="230" height="12" fill="#a7a7a7"/>
+  <rect x="9" y="74" width="230" height="10" fill="#cecece"/>
+  <rect x="9" y="94" width="230" height="10" fill="#c0c0c0"/>
+  <rect x="9" y="114" width="230" height="10" fill="#c0c0c0"/>
+  <path fill="#929292" d="M9 73h230v1H9z"/>
+  <path fill="#a6a6a6" d="M134 74h1v50h-1z M187 74h1v50h-1z"/>
+
+  <!-- Action widgets -->
+  <rect x="103" y="133" width="12" height="12" fill="#343434"/>
+  <path fill="#fff" d="M104 134h10v10h-1v-9h-9z"/>
+  <rect x="104" y="135" width="9" height="9" fill="#8b8b8b"/>
+  <use xlink:href="#button" x="193" y="130"/>
+
+  <!-- 3×9 backpack and hotbar -->
+  <use xlink:href="#inventory-row" x="43" y="162"/>
+  <use xlink:href="#inventory-row" x="43" y="180"/>
+  <use xlink:href="#inventory-row" x="43" y="198"/>
+  <use xlink:href="#inventory-row" x="43" y="220"/>
+</svg>

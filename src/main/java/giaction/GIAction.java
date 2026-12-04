@@ -1,5 +1,7 @@
 package giaction;
 
+import giaction.artifact.Artifacts;
+import giaction.artifact.table.ReturningTable;
 import giaction.weapon.Weapons;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
@@ -10,5 +12,7 @@ public final class GIAction {
 
     public GIAction(FMLJavaModLoadingContext context) {
         Weapons.register(context.getModEventBus());
+        Artifacts.register(context.getModEventBus());
+        ReturningTable.register(context.getModEventBus());
     }
 }
