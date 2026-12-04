@@ -6,9 +6,29 @@
   "overrides": [
     {
       "predicate": {
+        "giaction:artifact_rarity": 4
+      },
+      "model": "giaction:item/artifacts/desert_pavilion_chronicle_circlet_4"
+    },
+    {
+      "predicate": {
+        "giaction:artifact_rarity": 4,
         "giaction:locked": 1
       },
-      "model": "giaction:item/artifacts/desert_pavilion_chronicle_circlet_locked"
+      "model": "giaction:item/artifacts/desert_pavilion_chronicle_circlet_4_locked"
+    },
+    {
+      "predicate": {
+        "giaction:artifact_rarity": 5
+      },
+      "model": "giaction:item/artifacts/desert_pavilion_chronicle_circlet_5"
+    },
+    {
+      "predicate": {
+        "giaction:artifact_rarity": 5,
+        "giaction:locked": 1
+      },
+      "model": "giaction:item/artifacts/desert_pavilion_chronicle_circlet_5_locked"
     }
   ]
 }

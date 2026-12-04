@@ -1,7 +1,0 @@
-{
-  "parent": "minecraft:item/generated",
-  "textures": {
-    "layer0": "giaction:item/artifacts/berserker_goblet",
-    "layer1": "giaction:item/artifact_lock"
-  }
-}

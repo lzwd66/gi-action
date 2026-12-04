@@ -1,7 +1,0 @@
-{
-  "parent": "minecraft:item/generated",
-  "textures": {
-    "layer0": "giaction:item/artifacts/golden_troupe_flower",
-    "layer1": "giaction:item/artifact_lock"
-  }
-}

@@ -1,0 +1,8 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "giaction:item/artifacts/heart_of_depth_sands",
+    "layer1": "giaction:item/artifact_frames/5",
+    "layer2": "giaction:item/artifact_lock"
+  }
+}

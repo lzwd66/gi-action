@@ -30,8 +30,12 @@ public final class ArtifactClient {
             event.enqueueWork(() -> {
                 MenuScreens.register(ReturningTable.MENU.get(), ReturningTableScreen::new);
                 ResourceLocation locked = ResourceLocation.fromNamespaceAndPath(GIAction.MOD_ID, "locked");
-                Artifacts.registered().forEach(reference -> ItemProperties.register(reference.get(), locked,
-                        (stack, level, entity, seed) -> ArtifactItem.locked(stack) ? 1 : 0));
+                ResourceLocation rarity = ResourceLocation.fromNamespaceAndPath(GIAction.MOD_ID, "artifact_rarity");
+                Artifacts.registered().forEach(reference -> {
+                    ArtifactItem item = reference.get();
+                    ItemProperties.register(item, locked, (stack, level, entity, seed) -> ArtifactItem.locked(stack) ? 1 : 0);
+                    ItemProperties.register(item, rarity, (stack, level, entity, seed) -> item.rarity(stack));
+                });
             });
         }
     }

@@ -6,9 +6,29 @@
   "overrides": [
     {
       "predicate": {
+        "giaction:artifact_rarity": 4
+      },
+      "model": "giaction:item/artifacts/celestial_gift_plume_4"
+    },
+    {
+      "predicate": {
+        "giaction:artifact_rarity": 4,
         "giaction:locked": 1
       },
-      "model": "giaction:item/artifacts/celestial_gift_plume_locked"
+      "model": "giaction:item/artifacts/celestial_gift_plume_4_locked"
+    },
+    {
+      "predicate": {
+        "giaction:artifact_rarity": 5
+      },
+      "model": "giaction:item/artifacts/celestial_gift_plume_5"
+    },
+    {
+      "predicate": {
+        "giaction:artifact_rarity": 5,
+        "giaction:locked": 1
+      },
+      "model": "giaction:item/artifacts/celestial_gift_plume_5_locked"
     }
   ]
 }

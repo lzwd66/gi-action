@@ -1,7 +1,0 @@
-{
-  "parent": "minecraft:item/generated",
-  "textures": {
-    "layer0": "giaction:item/artifacts/aday_carved_from_rising_winds_sands",
-    "layer1": "giaction:item/artifact_lock"
-  }
-}

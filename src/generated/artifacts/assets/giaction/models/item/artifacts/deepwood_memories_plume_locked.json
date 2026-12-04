@@ -1,7 +1,0 @@
-{
-  "parent": "minecraft:item/generated",
-  "textures": {
-    "layer0": "giaction:item/artifacts/deepwood_memories_plume",
-    "layer1": "giaction:item/artifact_lock"
-  }
-}

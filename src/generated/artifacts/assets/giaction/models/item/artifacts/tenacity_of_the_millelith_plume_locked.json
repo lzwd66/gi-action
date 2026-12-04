@@ -1,7 +1,0 @@
-{
-  "parent": "minecraft:item/generated",
-  "textures": {
-    "layer0": "giaction:item/artifacts/tenacity_of_the_millelith_plume",
-    "layer1": "giaction:item/artifact_lock"
-  }
-}

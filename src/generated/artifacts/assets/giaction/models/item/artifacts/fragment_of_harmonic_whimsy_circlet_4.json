@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "giaction:item/artifacts/fragment_of_harmonic_whimsy_circlet",
+    "layer1": "giaction:item/artifact_frames/4"
+  }
+}

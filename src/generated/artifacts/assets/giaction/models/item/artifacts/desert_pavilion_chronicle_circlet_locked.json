@@ -1,7 +1,0 @@
-{
-  "parent": "minecraft:item/generated",
-  "textures": {
-    "layer0": "giaction:item/artifacts/desert_pavilion_chronicle_circlet",
-    "layer1": "giaction:item/artifact_lock"
-  }
-}

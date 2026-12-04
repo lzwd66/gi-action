@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "giaction:item/artifacts/the_exile_plume",
+    "layer1": "giaction:item/artifact_frames/3"
+  }
+}

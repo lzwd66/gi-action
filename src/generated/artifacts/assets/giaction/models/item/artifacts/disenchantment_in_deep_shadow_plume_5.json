@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "giaction:item/artifacts/disenchantment_in_deep_shadow_plume",
+    "layer1": "giaction:item/artifact_frames/5"
+  }
+}

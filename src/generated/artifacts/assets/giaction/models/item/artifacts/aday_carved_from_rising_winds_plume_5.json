@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "giaction:item/artifacts/aday_carved_from_rising_winds_plume",
+    "layer1": "giaction:item/artifact_frames/5"
+  }
+}

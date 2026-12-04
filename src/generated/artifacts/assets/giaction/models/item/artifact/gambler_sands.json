@@ -6,9 +6,29 @@
   "overrides": [
     {
       "predicate": {
+        "giaction:artifact_rarity": 3
+      },
+      "model": "giaction:item/artifacts/gambler_sands_3"
+    },
+    {
+      "predicate": {
+        "giaction:artifact_rarity": 3,
         "giaction:locked": 1
       },
-      "model": "giaction:item/artifacts/gambler_sands_locked"
+      "model": "giaction:item/artifacts/gambler_sands_3_locked"
+    },
+    {
+      "predicate": {
+        "giaction:artifact_rarity": 4
+      },
+      "model": "giaction:item/artifacts/gambler_sands_4"
+    },
+    {
+      "predicate": {
+        "giaction:artifact_rarity": 4,
+        "giaction:locked": 1
+      },
+      "model": "giaction:item/artifacts/gambler_sands_4_locked"
     }
   ]
 }

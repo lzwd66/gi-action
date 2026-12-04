@@ -133,12 +133,21 @@ public final class ReturningTableMenu extends AbstractContainerMenu {
     private void deposit(int slot, int experience, int funds) {
         ArtifactBalance balance = ArtifactBalance.forPlayer(server);
         ArtifactBalance.Amount current = balance.get(server);
-        if (experience > Integer.MAX_VALUE - current.experience() || funds > Integer.MAX_VALUE - current.funds()) {
+        if (experience > ArtifactBalance.MAX_BALANCE - current.experience()
+                || funds > ArtifactBalance.MAX_BALANCE - current.funds()) {
             return;
         }
         balance.set(server, new ArtifactBalance.Amount(current.experience() + experience, current.funds() + funds));
         inputs.setItem(slot, ItemStack.EMPTY);
         updateBalance();
+    }
+
+    @Override
+    public void broadcastChanges() {
+        if (server != null) {
+            updateBalance();
+        }
+        super.broadcastChanges();
     }
 
     private void updateBalance() {

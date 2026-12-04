@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "giaction:item/artifacts/echoes_of_an_offering_flower",
+    "layer1": "giaction:item/artifact_frames/5"
+  }
+}

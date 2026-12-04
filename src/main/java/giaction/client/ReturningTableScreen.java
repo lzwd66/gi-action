@@ -74,8 +74,8 @@ public final class ReturningTableScreen extends AbstractContainerScreen<Returnin
         label(graphics, "target", 10, 24);
         label(graphics, "experience", 82, 24);
         label(graphics, "funds", 166, 24);
-        right(graphics, Integer.toString(menu.experience()), 147, 40, 0xFF6D4A23);
-        right(graphics, Integer.toString(menu.funds()), 232, 40, POSITIVE);
+        drawBalance(graphics, menu.experience(), 147, 0xFF6D4A23);
+        drawBalance(graphics, menu.funds(), 232, POSITIVE);
         label(graphics, "rolls", 12, 63);
         label(graphics, "stat", 46, 63);
         right(graphics, Component.translatable(KEY + "current").getString(), 179, 63, INK);
@@ -300,5 +300,15 @@ public final class ReturningTableScreen extends AbstractContainerScreen<Returnin
 
     private void right(GuiGraphics graphics, String text, int x, int y, int color) {
         graphics.drawString(font, text, x - font.width(text), y, color, false);
+    }
+
+    private void drawBalance(GuiGraphics graphics, int balance, int right, int color) {
+        String text = Integer.toString(balance);
+        float scale = Math.min(1, 40F / font.width(text));
+        graphics.pose().pushPose();
+        graphics.pose().translate(right, 44 - font.lineHeight * scale / 2, 0);
+        graphics.pose().scale(scale, scale, 1);
+        right(graphics, text, 0, 0, color);
+        graphics.pose().popPose();
     }
 }

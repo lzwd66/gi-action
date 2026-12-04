@@ -1,8 +1,11 @@
 """Generate artifact item assets and metadata from materials/artifacts/sets."""
 
 import argparse
+from io import BytesIO
 from pathlib import Path
 import re
+
+from PIL import Image, ImageDraw
 
 from import_weapons import PROJECT, json_bytes, import_icon, require
 
@@ -13,12 +16,51 @@ ASSETS = Path("assets/giaction")
 LANGUAGE = Path("assets/giaction_artifacts/lang")
 SLOTS = ("flower", "plume", "sands", "goblet", "circlet")
 CJK = re.compile(r"[\u3400-\u9fff]")
+FRAME_COLORS = {2: "#55ff55", 3: "#5555ff", 4: "#ff55ff", 5: "#ffaa00"}
 
 
 def names(line):
     result = tuple(part.strip() for part in line.split("|"))
     require(len(result) == 2 and all(result), f"Expected a bilingual title: {line}")
     return result
+
+
+def frame_texture(color):
+    image = Image.new("RGBA", (32, 32))
+    ImageDraw.Draw(image).rectangle((0, 0, 31, 31), outline=color, width=2)
+    buffer = BytesIO()
+    image.save(buffer, format="PNG")
+    return buffer.getvalue()
+
+
+def item_model(layers):
+    return {"parent": "minecraft:item/generated",
+            "textures": {f"layer{index}": texture for index, texture in enumerate(layers)}}
+
+
+def write_models(output, item, minimum, maximum):
+    icon = f"giaction:item/artifacts/{item}"
+    base = item_model([icon])
+    overrides = []
+    # Minecraft picks the last matching override. Each rarity's lock variant follows its plain variant.
+    for rarity in range(minimum, maximum + 1):
+        layers = [icon]
+        if rarity > 1:
+            layers.append(f"giaction:item/artifact_frames/{rarity}")
+        for locked in (False, True):
+            if rarity == 1 and not locked:
+                continue
+            variant = f"artifacts/{item}_{rarity}{'_locked' if locked else ''}"
+            predicate = {"giaction:artifact_rarity": rarity}
+            extra = []
+            if locked:
+                predicate["giaction:locked"] = 1
+                extra.append("giaction:item/artifact_lock")
+            overrides.append({"predicate": predicate, "model": f"giaction:item/{variant}"})
+            output[ASSETS / f"models/item/{variant}.json"] = json_bytes(item_model(layers + extra))
+    if overrides:
+        base["overrides"] = overrides
+    output[ASSETS / f"models/item/artifact/{item}.json"] = json_bytes(base)
 
 
 def parse_set(path, output, locales):
@@ -68,15 +110,8 @@ def parse_set(path, output, locales):
         for code, title, body in (("zh_cn", zh, story[:split]), ("en_us", en, story[split:])):
             locales[code][name_key] = title
             locales[code][name_key + ".description"] = "\n".join(body).strip()
-        icon = f"giaction:item/artifacts/{item}"
         output[ASSETS / f"textures/item/artifacts/{item}.png"] = import_icon(path.with_name(f"{index}.webp"))
-        model = {"parent": "minecraft:item/generated", "textures": {"layer0": icon}}
-        locked_model = {"parent": "minecraft:item/generated", "textures": {"layer0": icon,
-            "layer1": "giaction:item/artifact_lock"
-        }}
-        model["overrides"] = [{"predicate": {"giaction:locked": 1}, "model": f"giaction:item/artifacts/{item}_locked"}]
-        output[ASSETS / f"models/item/artifact/{item}.json"] = json_bytes(model)
-        output[ASSETS / f"models/item/artifacts/{item}_locked.json"] = json_bytes(locked_model)
+        write_models(output, item, minimum, maximum)
         items.append({"name": item, "slot": slot})
     return {"id": source_id, "name": set_id, "minRarity": minimum, "maxRarity": maximum,
             "bonuses": bonuses, "pieces": items}
@@ -88,6 +123,8 @@ def main():
     parser.add_argument("--check", action="store_true")
     args = parser.parse_args()
     output = {}
+    for rarity, color in FRAME_COLORS.items():
+        output[ASSETS / f"textures/item/artifact_frames/{rarity}.png"] = frame_texture(color)
     locales = {"zh_cn": {}, "en_us": {}}
     sets = []
     try:

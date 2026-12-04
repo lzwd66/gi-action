@@ -6,9 +6,36 @@
   "overrides": [
     {
       "predicate": {
+        "giaction:artifact_rarity": 1,
         "giaction:locked": 1
       },
-      "model": "giaction:item/artifacts/adventurer_plume_locked"
+      "model": "giaction:item/artifacts/adventurer_plume_1_locked"
+    },
+    {
+      "predicate": {
+        "giaction:artifact_rarity": 2
+      },
+      "model": "giaction:item/artifacts/adventurer_plume_2"
+    },
+    {
+      "predicate": {
+        "giaction:artifact_rarity": 2,
+        "giaction:locked": 1
+      },
+      "model": "giaction:item/artifacts/adventurer_plume_2_locked"
+    },
+    {
+      "predicate": {
+        "giaction:artifact_rarity": 3
+      },
+      "model": "giaction:item/artifacts/adventurer_plume_3"
+    },
+    {
+      "predicate": {
+        "giaction:artifact_rarity": 3,
+        "giaction:locked": 1
+      },
+      "model": "giaction:item/artifacts/adventurer_plume_3_locked"
     }
   ]
 }

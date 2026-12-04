@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "giaction:item/artifacts/nighttime_whispers_in_the_echoing_woods_sands",
+    "layer1": "giaction:item/artifact_frames/4"
+  }
+}

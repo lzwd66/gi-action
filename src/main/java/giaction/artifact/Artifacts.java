@@ -38,13 +38,17 @@ public final class Artifacts {
                 .icon(() -> PIECES.get(0).get().getDefaultInstance())
                 .displayItems((parameters, output) -> {
                     for (int round = 0; round < 5; round++) {
-                        int index = 0;
-                        for (SetDefinition set : SETS) {
+                        int firstPiece = PIECES.size();
+                        var sets = SETS.listIterator(SETS.size());
+                        while (sets.hasPrevious()) {
+                            SetDefinition set = sets.previous();
+                            firstPiece -= set.pieces.size();
                             int rarity = set.maxRarity - round;
-                            for (int piece = 0; piece < set.pieces.size(); piece++, index++) {
-                                if (rarity >= set.minRarity) {
-                                    output.accept(PIECES.get(index).get().template(rarity));
-                                }
+                            if (rarity < set.minRarity) {
+                                continue;
+                            }
+                            for (int piece = 0; piece < set.pieces.size(); piece++) {
+                                output.accept(PIECES.get(firstPiece + piece).get().template(rarity));
                             }
                         }
                     }

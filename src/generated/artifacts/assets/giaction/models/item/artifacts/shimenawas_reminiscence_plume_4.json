@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "giaction:item/artifacts/shimenawas_reminiscence_plume",
+    "layer1": "giaction:item/artifact_frames/4"
+  }
+}

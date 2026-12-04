@@ -1,6 +1,10 @@
 {
   "itemGroup.giaction.artifacts": "GI Action Artifacts",
   "block.giaction.returning_table": "Returning Table",
+  "commands.giaction.artifacts.exp": "Artifact EXP",
+  "commands.giaction.artifacts.fund": "Artifact funds",
+  "commands.giaction.artifacts.balance": "%s — %s: %s",
+  "commands.giaction.artifacts.limit": "Artifact balance cannot exceed %s",
   "tooltip.giaction.artifact.max": "(MAX)",
   "tooltip.giaction.artifact.unrolled": "Stats roll when acquired",
   "tooltip.giaction.artifact.stat": "%s  %s",

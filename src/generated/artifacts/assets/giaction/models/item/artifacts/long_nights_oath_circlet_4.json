@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "giaction:item/artifacts/long_nights_oath_circlet",
+    "layer1": "giaction:item/artifact_frames/4"
+  }
+}

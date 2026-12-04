@@ -1,6 +1,10 @@
 {
   "itemGroup.giaction.artifacts": "GI Action 圣遗物",
   "block.giaction.returning_table": "还圣台",
+  "commands.giaction.artifacts.exp": "圣遗物经验",
+  "commands.giaction.artifacts.fund": "圣遗物资金",
+  "commands.giaction.artifacts.balance": "%s · %s：%s",
+  "commands.giaction.artifacts.limit": "圣遗物余额不能超过 %s",
   "tooltip.giaction.artifact.max": "(MAX)",
   "tooltip.giaction.artifact.unrolled": "领取时生成词条",
   "tooltip.giaction.artifact.stat": "%s  %s",

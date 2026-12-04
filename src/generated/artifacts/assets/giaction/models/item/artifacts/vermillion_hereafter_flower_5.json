@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": {
+    "layer0": "giaction:item/artifacts/vermillion_hereafter_flower",
+    "layer1": "giaction:item/artifact_frames/5"
+  }
+}
