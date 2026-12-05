@@ -5,10 +5,17 @@
   "compatibilityLevel": "JAVA_17",
   "refmap": "giaction.refmap.json",
   "client": [
-    "client.PartySkinMixin"
+    "client.PartySkinMixin",
+    "client.ActionTravelMixin",
+    "client.ActionPlayerModelMixin",
+    "client.ActionPlayerRendererMixin",
+    "client.DashFovMixin"
   ],
   "mixins": [
-    "LivingMobStatsMixin"
+    "InteractionHandMixin",
+    "InteractionInventoryMixin",
+    "LivingMobStatsMixin",
+    "PlayerMotionMixin"
   ],
   "injectors": {
     "defaultRequire": 1

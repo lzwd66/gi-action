@@ -4,15 +4,19 @@ import giaction.GIAction;
 import giaction.world.WorldLevel;
 import giaction.world.WorldLevelNetwork;
 import net.minecraft.client.Minecraft;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.ClientPlayerNetworkEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 
+import java.util.List;
+
 @Mod.EventBusSubscriber(modid = GIAction.MOD_ID, value = Dist.CLIENT)
 public final class ClientWorldLevel {
     private static int value;
     private static int revision;
+    private static List<ResourceLocation> unclimbable = WorldLevel.DEFAULT_UNCLIMBABLE;
     private static boolean awaitingUpdate;
 
     private ClientWorldLevel() {}
@@ -45,9 +49,21 @@ public final class ClientWorldLevel {
         }
     }
 
-    public static void receive(int level) {
+    static List<ResourceLocation> unclimbable() {
+        return unclimbable;
+    }
+
+    static void requestBlocks(Minecraft minecraft, List<ResourceLocation> ids) {
+        if (canEdit(minecraft)) {
+            awaitingUpdate = true;
+            WorldLevelNetwork.requestBlocks(ids);
+        }
+    }
+
+    public static void receive(int level, List<ResourceLocation> ids) {
         if (level >= WorldLevel.MIN && level <= WorldLevel.MAX) {
             value = level;
+            unclimbable = List.copyOf(ids);
             revision++;
             awaitingUpdate = false;
         }
@@ -56,6 +72,7 @@ public final class ClientWorldLevel {
     @SubscribeEvent
     public static void onLogout(ClientPlayerNetworkEvent.LoggingOut event) {
         value = 0;
+        unclimbable = WorldLevel.DEFAULT_UNCLIMBABLE;
         revision++;
         awaitingUpdate = false;
     }

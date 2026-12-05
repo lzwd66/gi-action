@@ -5,7 +5,6 @@ import net.minecraft.world.entity.Entity;
 import net.minecraftforge.common.ForgeConfigSpec;
 import net.minecraftforge.registries.ForgeRegistries;
 
-import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
 
@@ -46,13 +45,8 @@ final class HealthBarSettings {
         return key != null && EXCLUDED.get().contains(key.toString());
     }
 
-    static String exclusions() {
-        return String.join(", ", EXCLUDED.get());
-    }
-
-    static List<String> parseExclusions(String text) {
-        return Arrays.stream(text.split(",")).map(String::trim).filter(id -> !id.isEmpty())
-                .map(ResourceLocation::tryParse).map(id -> id == null ? "" : id.toString()).distinct().toList();
+    static List<String> exclusions() {
+        return List.copyOf(EXCLUDED.get());
     }
 
     static void exclusions(List<String> ids) {

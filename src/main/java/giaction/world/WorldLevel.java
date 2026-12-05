@@ -1,8 +1,17 @@
 package giaction.world;
 
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.ListTag;
+import net.minecraft.nbt.StringTag;
+import net.minecraft.nbt.Tag;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.util.Mth;
+
+import java.util.Collection;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Set;
 import net.minecraft.world.level.saveddata.SavedData;
 
 public final class WorldLevel extends SavedData {
@@ -10,8 +19,12 @@ public final class WorldLevel extends SavedData {
     public static final int MAX = 9;
     private static final String DATA_NAME = "giaction_world_level";
     private static final String LEVEL_TAG = "Level";
+    private static final String UNCLIMBABLE_TAG = "Unclimbable";
+    public static final List<ResourceLocation> DEFAULT_UNCLIMBABLE = List.of(
+            ResourceLocation.withDefaultNamespace("packed_ice"), ResourceLocation.withDefaultNamespace("blue_ice"));
 
     private int value = MIN;
+    private final Set<ResourceLocation> unclimbable = new LinkedHashSet<>(DEFAULT_UNCLIMBABLE);
 
     public static WorldLevel get(MinecraftServer server) {
         return server.overworld().getDataStorage().computeIfAbsent(WorldLevel::load, WorldLevel::new, DATA_NAME);
@@ -19,6 +32,25 @@ public final class WorldLevel extends SavedData {
 
     public int value() {
         return value;
+    }
+
+    public boolean isUnclimbable(ResourceLocation block) {
+        return unclimbable.contains(block);
+    }
+
+    List<ResourceLocation> unclimbable() {
+        return List.copyOf(unclimbable);
+    }
+
+    boolean setUnclimbable(Collection<ResourceLocation> blocks) {
+        var updated = new LinkedHashSet<>(blocks);
+        if (List.copyOf(unclimbable).equals(List.copyOf(updated))) {
+            return false;
+        }
+        unclimbable.clear();
+        unclimbable.addAll(updated);
+        setDirty();
+        return true;
     }
 
     boolean set(int level) {
@@ -33,12 +65,25 @@ public final class WorldLevel extends SavedData {
     private static WorldLevel load(CompoundTag tag) {
         WorldLevel data = new WorldLevel();
         data.value = Mth.clamp(tag.getInt(LEVEL_TAG), MIN, MAX);
+        if (tag.contains(UNCLIMBABLE_TAG, Tag.TAG_LIST)) {
+            data.unclimbable.clear();
+            ListTag entries = tag.getList(UNCLIMBABLE_TAG, Tag.TAG_STRING);
+            for (int i = 0; i < entries.size(); i++) {
+                ResourceLocation id = ResourceLocation.tryParse(entries.getString(i));
+                if (id != null) {
+                    data.unclimbable.add(id);
+                }
+            }
+        }
         return data;
     }
 
     @Override
     public CompoundTag save(CompoundTag tag) {
         tag.putInt(LEVEL_TAG, value);
+        ListTag entries = new ListTag();
+        unclimbable.forEach(id -> entries.add(StringTag.valueOf(id.toString())));
+        tag.put(UNCLIMBABLE_TAG, entries);
         return tag;
     }
 }

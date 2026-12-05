@@ -2,6 +2,7 @@ package giaction.client;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import giaction.GIAction;
+import giaction.interaction.InteractionNetwork;
 import giaction.party.PartyConfiguration;
 import giaction.party.PartyNetwork;
 import net.minecraft.Util;
@@ -14,6 +15,8 @@ import net.minecraft.client.gui.screens.ChatScreen;
 import net.minecraft.client.gui.screens.PauseScreen;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.network.chat.Component;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
@@ -60,11 +63,32 @@ public final class ActionMode {
     private static long zoomStarted;
     private static long partyHoldStarted = -1;
     private static boolean partyHoldTriggered;
+    private static final ActionInteractionList INTERACTIONS = new ActionInteractionList();
+    private static LocalPlayer interactionPlayer;
+    private static ClientLevel interactionLevel;
+    private static int nextInteractionScan;
 
     private ActionMode() {}
 
     static boolean isActive() {
         return party != null;
+    }
+
+    static boolean canDash() {
+        return isActive() && !hotbarVisible && !cursorReleased;
+    }
+
+    static boolean hasHiddenHotbar() {
+        return isActive() && !hotbarVisible;
+    }
+
+    static boolean showsInteractions(Minecraft mc) {
+        return hasHiddenHotbar() && mc.player != null && mc.player.isAlive() && !mc.player.isSpectator()
+                && !mc.player.isSleeping() && mc.screen == null && mc.getOverlay() == null;
+    }
+
+    static ActionInteractionList interactions() {
+        return INTERACTIONS;
     }
 
     static void updateParty(PartyConfiguration configuration) {
@@ -89,6 +113,9 @@ public final class ActionMode {
                         Minecraft mc = Minecraft.getInstance();
                         if (isActive() && mc.player != null && !mc.options.hideGui) {
                             hud.render(mc, graphics, party, hotbarVisible, cursorReleased, width, height);
+                            if (showsInteractions(mc)) {
+                                ActionInteractionHud.render(graphics, mc, INTERACTIONS, width, height);
+                            }
                             if (mc.screen == null && partyHoldStarted >= 0) {
                                 float progress = Mth.clamp((Util.getMillis() - partyHoldStarted)
                                         / (float) PARTY_HOLD_MS, 0, 1);
@@ -155,6 +182,7 @@ public final class ActionMode {
                 }
             }
         }
+        updateInteractions(mc);
         if (handControlsBlocked()) {
             clearHandInputs(mc);
         }
@@ -228,12 +256,21 @@ public final class ActionMode {
                     activate(mc, action);
                 }
             }
+        } else if (canDash() && event.getButton() == GLFW.GLFW_MOUSE_BUTTON_RIGHT
+                && event.getAction() == GLFW.GLFW_PRESS
+                && !ActionKeys.INTERACT.isActiveAndMatches(InputConstants.Type.MOUSE.getOrCreate(event.getButton()))) {
+            ClientActionMotion.requestDash(mc);
+            event.setCanceled(true);
         }
     }
 
     @SubscribeEvent
     public static void onScroll(InputEvent.MouseScrollingEvent event) {
         if (isActive() && !hotbarVisible) {
+            if (showsInteractions(Minecraft.getInstance()) && INTERACTIONS.scroll(event.getScrollDelta())) {
+                event.setCanceled(true);
+                return;
+            }
             double nextTarget = Mth.clamp(zoomTarget - event.getScrollDelta() * 0.5, MIN_DISTANCE, MAX_DISTANCE);
             if (nextTarget != zoomTarget) {
                 long now = Util.getMillis();
@@ -301,7 +338,12 @@ public final class ActionMode {
                 cursorReleased = false;
                 mc.setScreen(new ChatScreen(""));
             }
-            case HOTBAR -> hotbarVisible = !hotbarVisible;
+            case HOTBAR -> {
+                hotbarVisible = !hotbarVisible;
+                InteractionNetwork.hotbar(hotbarVisible);
+                INTERACTIONS.clear();
+                nextInteractionScan = 0;
+            }
             case SKILL -> party.useSkill(now);
             case BURST -> party.useBurst(now);
             case CHARACTER -> {
@@ -341,6 +383,10 @@ public final class ActionMode {
     }
 
     private static void stop(Minecraft mc) {
+        ClientActionMotion.reset();
+        INTERACTIONS.clear();
+        interactionPlayer = null;
+        interactionLevel = null;
         transition = null;
         if (previousCamera != null) {
             setCamera(mc, previousCamera);
@@ -354,6 +400,30 @@ public final class ActionMode {
             mc.mouseHandler.grabMouse();
         }
         cursorReleased = false;
+    }
+
+    private static void updateInteractions(Minecraft mc) {
+        if (interactionPlayer != mc.player || interactionLevel != mc.level) {
+            interactionPlayer = mc.player;
+            interactionLevel = mc.level;
+            INTERACTIONS.clear();
+            nextInteractionScan = 0;
+            InteractionNetwork.hotbar(hotbarVisible);
+        }
+        boolean pressed = ActionKeys.INTERACT.consumeClick();
+        while (ActionKeys.INTERACT.consumeClick()) {
+            pressed = true;
+        }
+        if (!showsInteractions(mc)) {
+            return;
+        }
+        if (pressed || mc.player.tickCount >= nextInteractionScan) {
+            INTERACTIONS.scan(mc.player);
+            nextInteractionScan = mc.player.tickCount + 3;
+        }
+        if (pressed) {
+            INTERACTIONS.use();
+        }
     }
 
     private static void setCamera(Minecraft mc, CameraType camera) {
@@ -450,6 +520,7 @@ public final class ActionMode {
         }
         for (KeyMapping key : mc.options.keyMappings) {
             if (key == ActionKeys.TOGGLE || key == ActionKeys.CURSOR || key == ActionKeys.PARTY_SETUP
+                    || key == ActionKeys.INTERACT
                     || Arrays.stream(ActionKeys.Action.values()).anyMatch(action -> key == action.key)) {
                 continue;
             }
@@ -463,7 +534,8 @@ public final class ActionMode {
     private static boolean conflictsWithAction(KeyMapping key) {
         if (ActionKeys.CURSOR.isActiveAndMatches(key.getKey())
                 || ActionKeys.TOGGLE.isActiveAndMatches(key.getKey())
-                || ActionKeys.PARTY_SETUP.isActiveAndMatches(key.getKey())) {
+                || ActionKeys.PARTY_SETUP.isActiveAndMatches(key.getKey())
+                || ActionKeys.INTERACT.isActiveAndMatches(key.getKey())) {
             return true;
         }
         for (ActionKeys.Action action : ActionKeys.Action.values()) {

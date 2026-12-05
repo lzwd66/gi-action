@@ -1,6 +1,8 @@
 package giaction.party;
 
 import giaction.GIAction;
+import giaction.interaction.InteractionNetwork;
+import giaction.movement.ServerActionMotion;
 import net.minecraft.Util;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
@@ -31,6 +33,10 @@ public final class ServerParty {
     static void setMode(ServerPlayer player, boolean active) {
         if (player == null) {
             return;
+        }
+        ServerActionMotion.setActive(player, active);
+        if (!active) {
+            InteractionNetwork.clear(player);
         }
         if (active) {
             Session session = SESSIONS.computeIfAbsent(player.getUUID(), ignored -> new Session(load(player)));

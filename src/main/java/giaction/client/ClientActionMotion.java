@@ -1,0 +1,204 @@
+package giaction.client;
+
+import giaction.GIAction;
+import giaction.movement.ActionMotion;
+import giaction.movement.ClimbWall;
+import giaction.movement.MotionNetwork;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.player.LocalPlayer;
+import net.minecraft.core.Direction;
+import net.minecraft.world.entity.MoverType;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.client.event.MovementInputUpdateEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+
+@Mod.EventBusSubscriber(modid = GIAction.MOD_ID, value = Dist.CLIENT)
+public final class ClientActionMotion {
+    private static final double CLIMB_SPEED = 0.12;
+    static final int CLIMB_JUMP_TICKS = 10;
+    private static final int CLIMB_JUMP_RISE_TICKS = 7;
+    private static final double CLIMB_JUMP_HEIGHT = CLIMB_SPEED * CLIMB_JUMP_TICKS * 2;
+
+    private static LocalPlayer player;
+    private static int strafe;
+    private static int forward;
+    private static boolean lastJump;
+    private static int jumpTicks;
+    private static ActionMotion.Mantle mantle;
+    private static int mantleTick;
+    private static float facing;
+    private static int sentAt;
+    private static int sentStrafe;
+    private static int sentForward;
+    private static float sentYaw;
+    private static boolean sentHidden;
+
+    private ClientActionMotion() {}
+
+    @SubscribeEvent
+    public static void onInput(MovementInputUpdateEvent event) {
+        var minecraft = Minecraft.getInstance();
+        if (!ActionMode.isActive() || !(event.getEntity() instanceof LocalPlayer local) || local != minecraft.player) {
+            return;
+        }
+        ensurePlayer(local);
+        var input = event.getInput();
+        boolean gameplay = minecraft.screen == null && minecraft.getOverlay() == null;
+        strafe = gameplay ? Integer.signum((input.left ? 1 : 0) - (input.right ? 1 : 0)) : 0;
+        forward = gameplay ? Integer.signum((input.up ? 1 : 0) - (input.down ? 1 : 0)) : 0;
+        var motion = ActionMotion.of(local);
+        if (motion.giaction$wall() != null) {
+            facing = motion.giaction$facing();
+            if (gameplay && !motion.giaction$mantling() && input.jumping && !lastJump && jumpTicks == 0) {
+                jumpTicks = CLIMB_JUMP_TICKS;
+            }
+        } else {
+            jumpTicks = 0;
+            if (!motion.giaction$dashing() && (strafe != 0 || forward != 0)) {
+                facing = ActionMotion.facing(ActionMotion.worldDirection(strafe, forward, local.getYRot()));
+            }
+        }
+        lastJump = input.jumping;
+        if (motion.giaction$wall() != null) {
+            input.jumping = false;
+            input.shiftKeyDown = false;
+            input.leftImpulse = 0;
+            input.forwardImpulse = 0;
+        } else if (motion.giaction$dashing() && local.isSwimming()) {
+            // Keep vanilla's swim sprint active while travel applies the locked direction.
+            input.forwardImpulse = 1;
+        }
+        float yaw = local.getYRot();
+        boolean hidden = ActionMode.canDash();
+        boolean directionChanged = (strafe != 0 || forward != 0) && Math.abs(yaw - sentYaw) >= 0.25F;
+        if (local.tickCount - sentAt >= 5 || strafe != sentStrafe || forward != sentForward
+                || hidden != sentHidden || directionChanged) {
+            MotionNetwork.send(strafe, forward, yaw, hidden, false);
+            sentAt = local.tickCount;
+            sentStrafe = strafe;
+            sentForward = forward;
+            sentYaw = yaw;
+            sentHidden = hidden;
+        }
+    }
+
+    static void requestDash(Minecraft minecraft) {
+        LocalPlayer local = minecraft.player;
+        if (local == null || !ActionMode.canDash()) {
+            return;
+        }
+        ensurePlayer(local);
+        var options = minecraft.options;
+        int currentStrafe = (options.keyLeft.isDown() ? 1 : 0) - (options.keyRight.isDown() ? 1 : 0);
+        int currentForward = (options.keyUp.isDown() ? 1 : 0) - (options.keyDown.isDown() ? 1 : 0);
+        MotionNetwork.send(currentStrafe, currentForward, local.getYRot(), true, true);
+    }
+
+    public static boolean climb(Player entity) {
+        if (entity != player || !ActionMode.isActive()) {
+            return false;
+        }
+        var motion = ActionMotion.of(entity);
+        Direction wall = motion.giaction$wall();
+        if (motion.giaction$mantling()) {
+            if (mantle == null) {
+                mantle = motion.giaction$mantle();
+                mantleTick = 0;
+            }
+            jumpTicks = 0;
+            mantleTick = Math.min(mantleTick + 1, ActionMotion.Mantle.TICKS);
+            moveClimbing(entity, mantle.positionAt(mantleTick).subtract(entity.position()));
+            return true;
+        }
+        mantle = null;
+        if (wall == null) {
+            return false;
+        }
+        double vertical = forward * CLIMB_SPEED;
+        if (jumpTicks > 0) {
+            vertical = climbJumpStep(CLIMB_JUMP_TICKS - jumpTicks);
+            jumpTicks--;
+        }
+        Direction left = wall.getCounterClockWise();
+        double lateral = strafe * CLIMB_SPEED;
+        if (strafe != 0 && vertical != 0) {
+            lateral *= 0.7071;
+        }
+        Vec3 step = new Vec3(left.getStepX() * lateral + wall.getStepX() * 0.04, vertical,
+                left.getStepZ() * lateral + wall.getStepZ() * 0.04);
+        if (ClimbWall.holdForCorner(entity, wall, strafe, step, ClientWorldLevel.unclimbable()::contains)) {
+            step = Vec3.ZERO;
+        }
+        moveClimbing(entity, step);
+        return true;
+    }
+
+    private static void moveClimbing(Player entity, Vec3 step) {
+        entity.move(MoverType.SELF, step);
+        entity.setDeltaMovement(Vec3.ZERO);
+        entity.resetFallDistance();
+        entity.calculateEntityAnimation(false);
+    }
+
+    static double climbJumpStep(int tick) {
+        double before = 1 - Math.min(1, tick / (double) CLIMB_JUMP_RISE_TICKS);
+        double after = 1 - Math.min(1, (tick + 1) / (double) CLIMB_JUMP_RISE_TICKS);
+        return CLIMB_JUMP_HEIGHT * (before * before - after * after);
+    }
+
+    public static Vec3 dashInput(Player entity, Vec3 input) {
+        if (entity != player || !ActionMode.isActive() || !ActionMotion.of(entity).giaction$dashing()) {
+            return input;
+        }
+        float yaw = ActionMotion.of(entity).giaction$facing();
+        Vec3 direction = ActionMotion.forward(yaw);
+        Vec3 velocity = entity.getDeltaMovement();
+        double along = Math.max(0, velocity.dot(direction));
+        if (entity.isInWater()) {
+            // Vanilla water travel uses its own acceleration. Give it forward momentum before the usual drag.
+            along = Math.max(0.18, along);
+        }
+        entity.setDeltaMovement(direction.x * along, velocity.y, direction.z * along);
+        return ActionMotion.forward(yaw - entity.getYRot()).add(0, input.y, 0);
+    }
+
+    public static boolean animates(Player entity) {
+        var minecraft = Minecraft.getInstance();
+        if (!entity.isAlive() || entity.isSpectator() || entity.isPassenger() || entity.isSleeping()
+                || entity.isFallFlying() || entity.getAbilities().flying) {
+            return false;
+        }
+        if (entity == minecraft.player) {
+            return ActionMode.isActive() && !minecraft.options.getCameraType().isFirstPerson();
+        }
+        return minecraft.level != null && minecraft.level.getEntity(entity.getId()) == entity
+                && ActionMotion.of(entity).giaction$active();
+    }
+
+    public static float facing(Player entity) {
+        var motion = ActionMotion.of(entity);
+        if (entity == player && motion.giaction$wall() == null && !motion.giaction$dashing()) {
+            return facing;
+        }
+        return motion.giaction$facing();
+    }
+
+    static void reset() {
+        player = null;
+        mantle = null;
+    }
+
+    private static void ensurePlayer(LocalPlayer local) {
+        if (player != local) {
+            player = local;
+            facing = local.getYRot();
+            lastJump = false;
+            jumpTicks = 0;
+            mantle = null;
+            sentAt = local.tickCount - 5;
+        }
+    }
+}

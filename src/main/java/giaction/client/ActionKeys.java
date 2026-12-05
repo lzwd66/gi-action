@@ -28,6 +28,17 @@ final class ActionKeys {
     static final KeyMapping TOGGLE = key("toggle", KeyConflictContext.IN_GAME, GLFW.GLFW_KEY_G);
     static final KeyMapping CURSOR = key("cursor", MODE, GLFW.GLFW_KEY_UNKNOWN);
     static final KeyMapping PARTY_SETUP = key("party_setup", MODE, GLFW.GLFW_KEY_L);
+    static final KeyMapping INTERACT = key("interact", new IKeyConflictContext() {
+        @Override
+        public boolean isActive() {
+            return MODE.isActive() && ActionMode.hasHiddenHotbar();
+        }
+
+        @Override
+        public boolean conflicts(IKeyConflictContext other) {
+            return other == this || other == MODE || MODE.conflicts(other);
+        }
+    }, GLFW.GLFW_KEY_F);
 
     enum Action {
         MENU("menu"),
@@ -78,6 +89,7 @@ final class ActionKeys {
         List<KeyMapping> keys = new ArrayList<>();
         keys.add(CURSOR);
         keys.add(PARTY_SETUP);
+        keys.add(INTERACT);
         for (Action action : Action.values()) {
             if (action.key != null) {
                 keys.add(action.key);

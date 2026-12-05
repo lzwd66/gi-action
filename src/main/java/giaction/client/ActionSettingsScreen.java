@@ -8,12 +8,12 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.ContainerObjectSelectionList;
 import net.minecraft.client.gui.components.CycleButton;
-import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.client.gui.narration.NarratableEntry;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.locale.Language;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
 import net.minecraftforge.client.settings.KeyConflictContext;
@@ -28,7 +28,7 @@ final class ActionSettingsScreen extends ActionFullScreen {
     private static final int TEXT = 0xFFF0F0F0;
     private static final int MUTED = 0xFFB0B7BD;
 
-    private enum Tab { KEYS, WORLD, HEALTH_BARS }
+    private enum Tab { KEYS, WORLD, CLIENT }
 
     private Tab tab = Tab.KEYS;
     private int panelWidth;
@@ -42,8 +42,7 @@ final class ActionSettingsScreen extends ActionFullScreen {
     private Button increase;
     private Button resetLevel;
     private Button applyLevel;
-    private EditBox excludedMobs;
-    private Button applyExclusions;
+    private Button unclimbable;
 
     ActionSettingsScreen(Screen parent) {
         super(text("title"), parent);
@@ -56,14 +55,14 @@ final class ActionSettingsScreen extends ActionFullScreen {
         int tabWidth = Math.min((panelWidth - 8) / 3, 104);
         addTab(Tab.KEYS, "keys", panelLeft, tabWidth);
         addTab(Tab.WORLD, "world", panelLeft + tabWidth + 4, tabWidth);
-        addTab(Tab.HEALTH_BARS, "bars", panelLeft + 2 * (tabWidth + 4), tabWidth);
+        addTab(Tab.CLIENT, "client", panelLeft + 2 * (tabWidth + 4), tabWidth);
         addRenderableWidget(Button.builder(CommonComponents.GUI_DONE, button -> onClose())
                 .bounds(width / 2 - 70, height - 27, 140, 20).build());
 
         if (tab == Tab.KEYS) {
             addRenderableWidget(new KeyList());
         } else if (tab == Tab.WORLD) {
-            int y = PANEL_TOP + 28;
+            int y = PANEL_TOP + 22;
             int center = width / 2;
             decrease = worldButton(Component.literal("−"), center - 59, y, 22, () -> adjustLevel(-1));
             increase = worldButton(Component.literal("+"), center + 37, y, 22, () -> adjustLevel(1));
@@ -73,11 +72,14 @@ final class ActionSettingsScreen extends ActionFullScreen {
                 draftLevel = WorldLevel.MIN;
                 updateWorldWidgets();
             });
-            applyLevel = worldButton(text("apply"), center - 50, y + 31, 100,
+            applyLevel = worldButton(text("apply"), center - 50, y + 23, 100,
                     () -> ClientWorldLevel.requestChange(minecraft, draftLevel));
+            int controlWidth = Math.min(270, panelWidth - 20);
+            unclimbable = worldButton(text("world.unclimbable"), center - controlWidth / 2, y + 61,
+                    controlWidth, this::openUnclimbable);
             updateWorldWidgets();
         } else {
-            initHealthBars();
+            initClient();
         }
     }
 
@@ -86,30 +88,26 @@ final class ActionSettingsScreen extends ActionFullScreen {
                 .bounds(x, 32, w, 20).build()).active = tab != target;
     }
 
-    private void initHealthBars() {
+    private void initClient() {
         int controlWidth = Math.min(300, panelWidth - 20);
         int x = (width - controlWidth) / 2;
         addRenderableWidget(CycleButton.<HealthBarSettings.Visibility>builder(value -> text("bars." + value.id()))
                 .withValues(HealthBarSettings.Visibility.values()).withInitialValue(HealthBarSettings.visibility())
                 .create(x, PANEL_TOP + 12, controlWidth, 20, text("bars.visibility"),
                         (button, value) -> HealthBarSettings.visibility(value)));
-        excludedMobs = new EditBox(font, x, PANEL_TOP + 55, controlWidth, 20, text("bars.exclude"));
-        excludedMobs.setMaxLength(4096);
-        excludedMobs.setValue(HealthBarSettings.exclusions());
-        addRenderableWidget(excludedMobs);
-        applyExclusions = worldButton(text("apply"), width / 2 - 83, PANEL_TOP + 81, 80, () -> {
-            HealthBarSettings.exclusions(HealthBarSettings.parseExclusions(excludedMobs.getValue()));
-            excludedMobs.setValue(HealthBarSettings.exclusions());
-        });
-        worldButton(text("reset"), width / 2 + 3, PANEL_TOP + 81, 80,
-                () -> excludedMobs.setValue(HealthBarSettings.DEFAULT_EXCLUDED));
-        excludedMobs.setResponder(value -> updateExclusionButton());
-        updateExclusionButton();
+        worldButton(text("bars.exclude"), x, PANEL_TOP + 40, controlWidth, () ->
+                ActionFullScreen.open(minecraft, new ResourceListScreen(this, text("bars.exclude"),
+                        HealthBarSettings.exclusions(), List.of(HealthBarSettings.DEFAULT_EXCLUDED),
+                        BuiltInRegistries.ENTITY_TYPE::containsKey, () -> true,
+                        ids -> HealthBarSettings.exclusions(ids.stream().map(Object::toString).toList()))));
     }
 
-    private void updateExclusionButton() {
-        List<String> ids = HealthBarSettings.parseExclusions(excludedMobs.getValue());
-        applyExclusions.active = !ids.contains("") && !String.join(", ", ids).equals(HealthBarSettings.exclusions());
+    private void openUnclimbable() {
+        ActionFullScreen.open(minecraft, new ResourceListScreen(this, text("world.unclimbable"),
+                ClientWorldLevel.unclimbable().stream().map(Object::toString).toList(),
+                WorldLevel.DEFAULT_UNCLIMBABLE.stream().map(Object::toString).toList(),
+                BuiltInRegistries.BLOCK::containsKey, () -> ClientWorldLevel.canEdit(minecraft),
+                ids -> ClientWorldLevel.requestBlocks(minecraft, ids)));
     }
 
     private Button worldButton(Component label, int x, int y, int w, Runnable action) {
@@ -149,6 +147,7 @@ final class ActionSettingsScreen extends ActionFullScreen {
         increase.active = editable && draftLevel < WorldLevel.MAX;
         resetLevel.active = editable && draftLevel != WorldLevel.MIN;
         applyLevel.active = editable && draftLevel != ClientWorldLevel.value();
+        unclimbable.active = ClientWorldLevel.value() != 0 && !ClientWorldLevel.awaitingUpdate();
     }
 
     @Override
@@ -159,12 +158,7 @@ final class ActionSettingsScreen extends ActionFullScreen {
         graphics.drawCenteredString(font, title, width / 2, 13, TEXT);
         if (tab == Tab.WORLD) {
             renderWorld(graphics);
-        } else if (tab == Tab.HEALTH_BARS) {
-            graphics.drawString(font, text("bars.exclude"), excludedMobs.getX(), PANEL_TOP + 43, TEXT);
-            if (HealthBarSettings.parseExclusions(excludedMobs.getValue()).contains("")) {
-                graphics.drawCenteredString(font, text("bars.invalid"), width / 2, PANEL_TOP + 108, 0xFFFF7676);
-            }
-        } else if (editing != null || keySaveFailed) {
+        } else if (tab == Tab.KEYS && (editing != null || keySaveFailed)) {
             Component status = text(keySaveFailed ? "keys.save_failed" : "keys.capture_help");
             graphics.drawCenteredString(font, status, width / 2, height - 37, keySaveFailed ? 0xFFFF7676 : MUTED);
         }
@@ -173,10 +167,10 @@ final class ActionSettingsScreen extends ActionFullScreen {
 
     private void renderWorld(GuiGraphics graphics) {
         int center = width / 2;
-        graphics.drawCenteredString(font, text("world.level"), center, PANEL_TOP + 13, TEXT);
-        graphics.fill(center - 33, PANEL_TOP + 28, center + 33, PANEL_TOP + 48, 0xFF0B0D0E);
+        graphics.drawCenteredString(font, text("world.level"), center, PANEL_TOP + 8, TEXT);
+        graphics.fill(center - 33, PANEL_TOP + 22, center + 33, PANEL_TOP + 42, 0xFF0B0D0E);
         graphics.drawCenteredString(font, draftLevel == 0 ? "–" : Integer.toString(draftLevel),
-                center, PANEL_TOP + 34, TEXT);
+                center, PANEL_TOP + 28, TEXT);
         Component hint;
         if (ClientWorldLevel.awaitingUpdate()) {
             hint = text("world.waiting");
@@ -187,7 +181,7 @@ final class ActionSettingsScreen extends ActionFullScreen {
         } else {
             hint = text("world.range", WorldLevel.MIN, WorldLevel.MAX);
         }
-        graphics.drawCenteredString(font, hint, center, PANEL_TOP + 89, MUTED);
+        graphics.drawCenteredString(font, hint, center, PANEL_TOP + 69, MUTED);
     }
 
     @Override

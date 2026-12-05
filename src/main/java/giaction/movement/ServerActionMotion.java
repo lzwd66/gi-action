@@ -1,0 +1,267 @@
+package giaction.movement;
+
+import giaction.GIAction;
+import giaction.world.WorldLevel;
+import net.minecraft.core.Direction;
+import net.minecraft.core.particles.DustParticleOptions;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.util.Mth;
+import net.minecraft.world.effect.MobEffectInstance;
+import net.minecraft.world.effect.MobEffects;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.event.entity.player.PlayerEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+import org.joml.Vector3f;
+
+import java.util.ArrayDeque;
+import java.util.Deque;
+import java.util.Map;
+import java.util.WeakHashMap;
+
+@Mod.EventBusSubscriber(modid = GIAction.MOD_ID)
+public final class ServerActionMotion {
+    private static final int CLIMB_HOLD_TICKS = 12;
+    private static final int DASH_TICKS = 8;
+    private static final int DASH_COOLDOWN_TICKS = 12;
+    private static final int DASH_WINDOW_TICKS = 40;
+    private static final DustParticleOptions DASH_DUST =
+            new DustParticleOptions(new Vector3f(0.78F, 0.89F, 1), 0.45F);
+    private static final int INPUT_TIMEOUT_TICKS = 10;
+    private static final Map<ServerPlayer, Session> SESSIONS = new WeakHashMap<>();
+
+    private ServerActionMotion() {}
+
+    public static void setActive(ServerPlayer player, boolean active) {
+        var motion = ActionMotion.of(player);
+        if (motion.giaction$active() == active) {
+            return;
+        }
+        motion.giaction$setActive(active);
+        if (active) {
+            motion.giaction$setFacing(player.getYRot());
+        } else {
+            motion.giaction$setWall(null);
+            motion.giaction$setMantle(null);
+            motion.giaction$setDashing(false);
+            Session session = SESSIONS.get(player);
+            if (session != null) {
+                session.input = null;
+                session.dashRequest = null;
+                session.mantle = null;
+                session.resetHold();
+            }
+        }
+    }
+
+    static void receive(ServerPlayer player, MotionNetwork.Input input) {
+        if (player == null || !input.valid() || !ActionMotion.of(player).giaction$active()) {
+            return;
+        }
+        var session = SESSIONS.computeIfAbsent(player, ignored -> new Session());
+        session.input = input;
+        session.lastInputTick = player.server.getTickCount();
+        if (input.dash()) {
+            session.dashRequest = input;
+        }
+    }
+
+    @SubscribeEvent
+    public static void onTick(TickEvent.PlayerTickEvent event) {
+        if (event.phase != TickEvent.Phase.END || !(event.player instanceof ServerPlayer player)) {
+            return;
+        }
+        var motion = ActionMotion.of(player);
+        if (!motion.giaction$active()) {
+            return;
+        }
+        var session = SESSIONS.computeIfAbsent(player, ignored -> new Session());
+        int now = player.server.getTickCount();
+        if (!player.isAlive() || player.isSpectator() || player.isPassenger() || player.getAbilities().flying
+                || player.isFallFlying() || player.isSleeping()) {
+            stopClimb(motion, session);
+            motion.giaction$setDashing(false);
+            session.dashRequest = null;
+            return;
+        }
+
+        if (motion.giaction$dashing() && now >= session.dashUntil) {
+            motion.giaction$setDashing(false);
+        }
+        MotionNetwork.Input input = now - session.lastInputTick <= INPUT_TIMEOUT_TICKS ? session.input : null;
+        Vec3 movement = input == null ? Vec3.ZERO
+                : ActionMotion.worldDirection(input.strafe(), input.forward(), Mth.wrapDegrees(input.yaw()));
+        if (motion.giaction$wall() == null && !motion.giaction$dashing() && movement.lengthSqr() > 1.0e-6) {
+            motion.giaction$setFacing(ActionMotion.facing(movement));
+        }
+        if (session.dashRequest != null) {
+            MotionNetwork.Input request = session.dashRequest;
+            session.dashRequest = null;
+            if (input != null && input.hotbarHidden() && request.hotbarHidden() && motion.giaction$wall() == null
+                    && (player.onGround() || player.isInWater())) {
+                tryDash(player, motion, session, request, now);
+            }
+        }
+        if (motion.giaction$dashing() || player.isInWater() || player.isInLava()) {
+            if (motion.giaction$dashing() && (session.dashUntil - now) % 2 == 0) {
+                dashTrail(player, motion.giaction$facing());
+            }
+            stopClimb(motion, session);
+            return;
+        }
+        updateClimb(player, motion, session, movement, input, now);
+    }
+
+    private static void tryDash(ServerPlayer player, ActionMotion motion, Session session,
+                                MotionNetwork.Input request, int now) {
+        while (!session.dashStarts.isEmpty() && now - session.dashStarts.getFirst() >= DASH_WINDOW_TICKS) {
+            session.dashStarts.removeFirst();
+        }
+        if (session.dashStarts.size() >= 2 || now < session.nextDash) {
+            return;
+        }
+        session.dashStarts.addLast(now);
+        session.nextDash = now + DASH_COOLDOWN_TICKS;
+        session.dashUntil = now + DASH_TICKS;
+        Vec3 direction = ActionMotion.worldDirection(request.strafe(), request.forward(), Mth.wrapDegrees(request.yaw()));
+        if (direction.lengthSqr() > 1.0e-6) {
+            motion.giaction$setFacing(ActionMotion.facing(direction));
+        }
+        motion.giaction$setDashing(true);
+        session.resetHold();
+        player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, DASH_TICKS, 2, false, false, true));
+    }
+
+    private static void updateClimb(ServerPlayer player, ActionMotion motion, Session session, Vec3 movement,
+                                    MotionNetwork.Input input, int now) {
+        if (session.mantle != null) {
+            player.resetFallDistance();
+            int elapsed = now - session.mantleStarted;
+            boolean landed = elapsed >= ActionMotion.Mantle.TICKS
+                    && player.position().distanceToSqr(session.mantle.landing()) < 0.08 * 0.08;
+            if (landed || elapsed >= ActionMotion.Mantle.TICKS + INPUT_TIMEOUT_TICKS) {
+                stopClimb(motion, session);
+            }
+            return;
+        }
+        WorldLevel settings = WorldLevel.get(player.server);
+        Direction wall = motion.giaction$wall();
+        if (wall != null) {
+            if (input != null && input.forward() < 0 && player.onGround()) {
+                stopClimb(motion, session);
+                return;
+            }
+            player.resetFallDistance();
+            var corner = input == null ? null : ClimbWall.corner(player, wall, input.strafe(), settings::isUnclimbable);
+            if (corner != null) {
+                if (corner.position() != null) {
+                    Vec3 p = corner.position();
+                    player.connection.teleport(p.x, p.y, p.z, player.getYRot(), player.getXRot());
+                }
+                motion.giaction$setWall(corner.face());
+                motion.giaction$setFacing(corner.face().toYRot());
+                motion.giaction$syncClimb();
+                return;
+            }
+            var contact = ClimbWall.contact(player, wall, settings::isUnclimbable);
+            if (!tryMantle(player, motion, session, wall, contact, settings, now) && contact == null) {
+                stopClimb(motion, session);
+            }
+            return;
+        }
+        Direction candidate = ClimbWall.entry(player, movement, settings::isUnclimbable);
+        if (candidate != session.candidate || candidate == null) {
+            session.candidate = candidate;
+            session.holdStarted = now;
+            return;
+        }
+        if (now - session.holdStarted >= CLIMB_HOLD_TICKS) {
+            motion.giaction$setWall(candidate);
+            motion.giaction$setFacing(candidate.toYRot());
+            player.resetFallDistance();
+            session.resetHold();
+            var contact = ClimbWall.contact(player, candidate, settings::isUnclimbable);
+            if (!tryMantle(player, motion, session, candidate, contact, settings, now)) {
+                motion.giaction$syncClimb();
+            }
+        }
+    }
+
+    private static boolean tryMantle(ServerPlayer player, ActionMotion motion, Session session,
+                                     Direction wall, BlockHitResult contact,
+                                     WorldLevel settings, int now) {
+        var mantle = ClimbWall.mantle(player, wall, contact, settings::isUnclimbable);
+        if (mantle == null) {
+            return false;
+        }
+        session.mantle = mantle;
+        session.mantleStarted = now;
+        motion.giaction$setMantle(mantle);
+        motion.giaction$syncClimb();
+        return true;
+    }
+
+    private static void stopClimb(ActionMotion motion, Session session) {
+        session.resetHold();
+        if (motion.giaction$wall() != null || session.mantle != null) {
+            session.mantle = null;
+            motion.giaction$setWall(null);
+            motion.giaction$setMantle(null);
+            motion.giaction$syncClimb();
+        }
+    }
+
+    private static void dashTrail(ServerPlayer player, float yaw) {
+        Vec3 direction = ActionMotion.forward(yaw);
+        Vec3 right = new Vec3(direction.z, 0, -direction.x);
+        Vec3 center = player.position().add(0, player.getBbHeight() * 0.55, 0);
+        for (int side = -1; side <= 1; side += 2) {
+            Vec3 start = center.add(right.scale(0.33 * side)).add(0, side * 0.12, 0);
+            for (int point = 0; point < 3; point++) {
+                Vec3 p = start.subtract(direction.scale(0.42 + point * 0.14));
+                player.serverLevel().sendParticles(DASH_DUST, p.x, p.y, p.z, 1, 0, 0, 0, 0);
+            }
+        }
+    }
+
+    @SubscribeEvent
+    public static void onClone(PlayerEvent.Clone event) {
+        if (event.getOriginal() instanceof ServerPlayer old && event.getEntity() instanceof ServerPlayer player) {
+            setActive(player, ActionMotion.of(old).giaction$active());
+            Session session = SESSIONS.remove(old);
+            if (session != null) {
+                session.input = null;
+                session.dashRequest = null;
+                session.mantle = null;
+                session.resetHold();
+                SESSIONS.put(player, session);
+            }
+        }
+    }
+
+    @SubscribeEvent
+    public static void onLogout(PlayerEvent.PlayerLoggedOutEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player) {
+            SESSIONS.remove(player);
+        }
+    }
+
+    private static final class Session {
+        private final Deque<Integer> dashStarts = new ArrayDeque<>(2);
+        private MotionNetwork.Input input;
+        private MotionNetwork.Input dashRequest;
+        private int lastInputTick;
+        private int nextDash;
+        private int dashUntil;
+        private int holdStarted;
+        private Direction candidate;
+        private ActionMotion.Mantle mantle;
+        private int mantleStarted;
+
+        private void resetHold() {
+            candidate = null;
+        }
+    }
+}
