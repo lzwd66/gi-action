@@ -1,4 +1,4 @@
-package giaction.client.mixin;
+package giaction.mixin.client;
 
 import giaction.client.ClientPartyState;
 import net.minecraft.client.player.AbstractClientPlayer;

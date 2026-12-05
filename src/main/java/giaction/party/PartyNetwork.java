@@ -15,7 +15,7 @@ import net.minecraftforge.network.simple.SimpleChannel;
 import java.util.UUID;
 
 public final class PartyNetwork {
-    private static final String VERSION = "1";
+    private static final String VERSION = "2";
     private static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             ResourceLocation.fromNamespaceAndPath(GIAction.MOD_ID, "party"), () -> VERSION,
             VERSION::equals, VERSION::equals);
@@ -47,10 +47,12 @@ public final class PartyNetwork {
         CHANNEL.messageBuilder(PartyConfiguration.class, 3, NetworkDirection.PLAY_TO_CLIENT)
                 .encoder((message, buffer) -> {
                     buffer.writeCollection(message.members(), FriendlyByteBuf::writeEnum);
-                    buffer.writeEnum(message.selected());
+                    buffer.writeNullable(message.selected(), FriendlyByteBuf::writeEnum);
+                    buffer.writeNbt(message.levels().save());
                 })
                 .decoder(buffer -> new PartyConfiguration(buffer.readList(bytes -> bytes.readEnum(PartyCharacter.class)),
-                        buffer.readEnum(PartyCharacter.class)))
+                        buffer.readNullable(bytes -> bytes.readEnum(PartyCharacter.class)),
+                        CharacterLevels.load(java.util.Objects.requireNonNull(buffer.readNbt()))))
                 .consumerMainThread((message, context) -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT,
                         () -> () -> ClientPartyState.receive(message)))
                 .add();

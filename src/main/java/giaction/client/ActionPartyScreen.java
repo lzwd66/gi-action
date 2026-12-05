@@ -148,10 +148,14 @@ final class ActionPartyScreen extends ActionFullScreen {
             left = (width - panelWidth) / 2;
             top = (height - PANEL_HEIGHT) / 2;
             int buttonWidth = (panelWidth - 16 - BUTTON_GAP) / 2;
+            int index = 0;
             for (PartyCharacter choice : PartyCharacter.values()) {
-                int index = choice.ordinal();
+                if (!shownParty.levels().owns(choice)) {
+                    continue;
+                }
                 int x = left + 8 + index % 2 * (buttonWidth + BUTTON_GAP);
                 int y = top + 21 + index / 2 * 21;
+                index++;
                 Button button = addRenderableWidget(new ChoiceButton(choice, x, y, buttonWidth));
                 int currentSlot = shownParty.members().indexOf(choice);
                 if (currentSlot == slot) {

@@ -7,6 +7,8 @@ import net.minecraft.client.KeyMapping;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.ContainerObjectSelectionList;
+import net.minecraft.client.gui.components.CycleButton;
+import net.minecraft.client.gui.components.EditBox;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.components.events.GuiEventListener;
 import net.minecraft.client.gui.narration.NarratableEntry;
@@ -26,7 +28,9 @@ final class ActionSettingsScreen extends ActionFullScreen {
     private static final int TEXT = 0xFFF0F0F0;
     private static final int MUTED = 0xFFB0B7BD;
 
-    private boolean showingKeys = true;
+    private enum Tab { KEYS, WORLD, HEALTH_BARS }
+
+    private Tab tab = Tab.KEYS;
     private int panelWidth;
     private int panelLeft;
     private KeyMapping editing;
@@ -38,6 +42,8 @@ final class ActionSettingsScreen extends ActionFullScreen {
     private Button increase;
     private Button resetLevel;
     private Button applyLevel;
+    private EditBox excludedMobs;
+    private Button applyExclusions;
 
     ActionSettingsScreen(Screen parent) {
         super(text("title"), parent);
@@ -47,17 +53,16 @@ final class ActionSettingsScreen extends ActionFullScreen {
     protected void init() {
         panelWidth = Math.min(width - 20, 440);
         panelLeft = (width - panelWidth) / 2;
-        int tabWidth = Math.min(panelWidth / 2 - 3, 104);
-        addRenderableWidget(Button.builder(text("keys"), button -> switchTab(true))
-                .bounds(panelLeft, 32, tabWidth, 20).build()).active = !showingKeys;
-        addRenderableWidget(Button.builder(text("world"), button -> switchTab(false))
-                .bounds(panelLeft + tabWidth + 4, 32, tabWidth, 20).build()).active = showingKeys;
+        int tabWidth = Math.min((panelWidth - 8) / 3, 104);
+        addTab(Tab.KEYS, "keys", panelLeft, tabWidth);
+        addTab(Tab.WORLD, "world", panelLeft + tabWidth + 4, tabWidth);
+        addTab(Tab.HEALTH_BARS, "bars", panelLeft + 2 * (tabWidth + 4), tabWidth);
         addRenderableWidget(Button.builder(CommonComponents.GUI_DONE, button -> onClose())
                 .bounds(width / 2 - 70, height - 27, 140, 20).build());
 
-        if (showingKeys) {
+        if (tab == Tab.KEYS) {
             addRenderableWidget(new KeyList());
-        } else {
+        } else if (tab == Tab.WORLD) {
             int y = PANEL_TOP + 28;
             int center = width / 2;
             decrease = worldButton(Component.literal("−"), center - 59, y, 22, () -> adjustLevel(-1));
@@ -71,15 +76,48 @@ final class ActionSettingsScreen extends ActionFullScreen {
             applyLevel = worldButton(text("apply"), center - 50, y + 31, 100,
                     () -> ClientWorldLevel.requestChange(minecraft, draftLevel));
             updateWorldWidgets();
+        } else {
+            initHealthBars();
         }
+    }
+
+    private void addTab(Tab target, String label, int x, int w) {
+        addRenderableWidget(Button.builder(text(label), button -> switchTab(target))
+                .bounds(x, 32, w, 20).build()).active = tab != target;
+    }
+
+    private void initHealthBars() {
+        int controlWidth = Math.min(300, panelWidth - 20);
+        int x = (width - controlWidth) / 2;
+        addRenderableWidget(CycleButton.<HealthBarSettings.Visibility>builder(value -> text("bars." + value.id()))
+                .withValues(HealthBarSettings.Visibility.values()).withInitialValue(HealthBarSettings.visibility())
+                .create(x, PANEL_TOP + 12, controlWidth, 20, text("bars.visibility"),
+                        (button, value) -> HealthBarSettings.visibility(value)));
+        excludedMobs = new EditBox(font, x, PANEL_TOP + 55, controlWidth, 20, text("bars.exclude"));
+        excludedMobs.setMaxLength(4096);
+        excludedMobs.setValue(HealthBarSettings.exclusions());
+        addRenderableWidget(excludedMobs);
+        applyExclusions = worldButton(text("apply"), width / 2 - 83, PANEL_TOP + 81, 80, () -> {
+            HealthBarSettings.exclusions(HealthBarSettings.parseExclusions(excludedMobs.getValue()));
+            excludedMobs.setValue(HealthBarSettings.exclusions());
+        });
+        worldButton(text("reset"), width / 2 + 3, PANEL_TOP + 81, 80,
+                () -> excludedMobs.setValue(HealthBarSettings.DEFAULT_EXCLUDED));
+        excludedMobs.setResponder(value -> updateExclusionButton());
+        updateExclusionButton();
+    }
+
+    private void updateExclusionButton() {
+        List<String> ids = HealthBarSettings.parseExclusions(excludedMobs.getValue());
+        applyExclusions.active = !ids.contains("") && !String.join(", ", ids).equals(HealthBarSettings.exclusions());
     }
 
     private Button worldButton(Component label, int x, int y, int w, Runnable action) {
         return addRenderableWidget(Button.builder(label, button -> action.run()).bounds(x, y, w, 20).build());
     }
 
-    private void switchTab(boolean keys) {
-        showingKeys = keys;
+    private void switchTab(Tab tab) {
+        this.tab = tab;
         editing = null;
         pendingModifier = null;
         rebuildWidgets();
@@ -88,7 +126,7 @@ final class ActionSettingsScreen extends ActionFullScreen {
     @Override
     public void tick() {
         super.tick();
-        if (!showingKeys) {
+        if (tab == Tab.WORLD) {
             updateWorldWidgets();
         }
     }
@@ -119,8 +157,13 @@ final class ActionSettingsScreen extends ActionFullScreen {
         graphics.fill(panelLeft, PANEL_TOP, panelLeft + panelWidth, height - 39, 0xE2181B1E);
         graphics.renderOutline(panelLeft, PANEL_TOP, panelWidth, height - 39 - PANEL_TOP, 0xFF4B5359);
         graphics.drawCenteredString(font, title, width / 2, 13, TEXT);
-        if (!showingKeys) {
+        if (tab == Tab.WORLD) {
             renderWorld(graphics);
+        } else if (tab == Tab.HEALTH_BARS) {
+            graphics.drawString(font, text("bars.exclude"), excludedMobs.getX(), PANEL_TOP + 43, TEXT);
+            if (HealthBarSettings.parseExclusions(excludedMobs.getValue()).contains("")) {
+                graphics.drawCenteredString(font, text("bars.invalid"), width / 2, PANEL_TOP + 108, 0xFFFF7676);
+            }
         } else if (editing != null || keySaveFailed) {
             Component status = text(keySaveFailed ? "keys.save_failed" : "keys.capture_help");
             graphics.drawCenteredString(font, status, width / 2, height - 37, keySaveFailed ? 0xFFFF7676 : MUTED);

@@ -69,6 +69,21 @@ public final class ServerParty {
         return player == null ? null : SESSIONS.get(player.getUUID());
     }
 
+    public static int currentCharacterLevel(ServerPlayer player) {
+        Session session = session(player);
+        if (session != null) {
+            PartyCharacter selected = session.party.selected();
+            return selected == null ? 0 : session.party.levels().level(selected);
+        }
+        CompoundTag data = storedParty(player);
+        CharacterLevels levels = CharacterLevels.load(data.getCompound("CharacterLevels"));
+        PartyCharacter selected = PartyCharacter.fromId(data.getString("Selected"));
+        if (selected == null || !levels.owns(selected)) {
+            selected = levels.firstOwned();
+        }
+        return selected == null ? 0 : levels.level(selected);
+    }
+
     private static boolean update(ServerPlayer player, Session session, PartyConfiguration next) {
         PartyConfiguration before = session.party;
         if (before == next) {
@@ -99,20 +114,27 @@ public final class ServerParty {
     }
 
     private static PartyConfiguration load(ServerPlayer player) {
-        CompoundTag data = player.getPersistentData().getCompound(Player.PERSISTED_NBT_TAG).getCompound(DATA_KEY);
+        CompoundTag data = storedParty(player);
+        CharacterLevels levels = CharacterLevels.load(data.getCompound("CharacterLevels"));
         List<PartyCharacter> members = new ArrayList<>(PartyConfiguration.CAPACITY);
         ListTag stored = data.getList("Members", Tag.TAG_STRING);
         for (int i = 0; i < stored.size() && members.size() < PartyConfiguration.CAPACITY; i++) {
             PartyCharacter character = PartyCharacter.fromId(stored.getString(i));
-            if (character != null && !members.contains(character)) {
+            if (character != null && levels.owns(character) && !members.contains(character)) {
                 members.add(character);
             }
         }
         if (members.isEmpty()) {
-            return PartyConfiguration.DEFAULT;
+            PartyCharacter first = levels.firstOwned();
+            return first == null ? new PartyConfiguration(List.of(), null, levels)
+                    : new PartyConfiguration(List.of(first), first, levels);
         }
         PartyCharacter selected = PartyCharacter.fromId(data.getString("Selected"));
-        return new PartyConfiguration(members, members.contains(selected) ? selected : members.get(0));
+        return new PartyConfiguration(members, members.contains(selected) ? selected : members.get(0), levels);
+    }
+
+    private static CompoundTag storedParty(ServerPlayer player) {
+        return player.getPersistentData().getCompound(Player.PERSISTED_NBT_TAG).getCompound(DATA_KEY);
     }
 
     private static void save(ServerPlayer player, PartyConfiguration party) {
@@ -124,7 +146,10 @@ public final class ServerParty {
             members.add(StringTag.valueOf(character.id()));
         }
         data.put("Members", members);
-        data.putString("Selected", party.selected().id());
+        if (party.selected() != null) {
+            data.putString("Selected", party.selected().id());
+        }
+        data.put("CharacterLevels", party.levels().save());
         persisted.put(DATA_KEY, data);
         forgeData.put(Player.PERSISTED_NBT_TAG, persisted);
     }

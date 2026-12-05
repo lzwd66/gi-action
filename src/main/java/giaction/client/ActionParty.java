@@ -63,7 +63,7 @@ final class ActionParty {
     }
 
     int selectedIndex() {
-        return configuration.members().indexOf(configuration.selected());
+        return configuration.selected() == null ? -1 : configuration.members().indexOf(configuration.selected());
     }
 
     void select(int index, long now) {
@@ -95,7 +95,7 @@ final class ActionParty {
 
     void useSkill(long now) {
         Member member = selected();
-        if (!member.skillCooldown(now).isRunning()) {
+        if (member != null && !member.skillCooldown(now).isRunning()) {
             member.skillEnds = now + SKILL_COOLDOWN;
             member.charge = Math.min(1, member.charge + SKILL_CHARGE);
         }
@@ -103,7 +103,7 @@ final class ActionParty {
 
     void useBurst(long now) {
         Member member = selected();
-        if (member.burstReady(now)) {
+        if (member != null && member.burstReady(now)) {
             member.burstEnds = now + BURST_COOLDOWN;
             member.charge = 0;
             member.burstWasReady = false;

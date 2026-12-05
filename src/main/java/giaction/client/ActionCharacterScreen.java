@@ -26,10 +26,12 @@ final class ActionCharacterScreen extends ActionFullScreen {
         int left = width / 2 - 95;
         int top = height / 2 - 56;
         graphics.fill(left, top, left + 190, top + 71, 0xED172029);
-        int accent = member.character.color();
+        int accent = member == null ? 0xFFF1D39A : member.character.color();
         graphics.fill(left, top, left + 190, top + 2, accent);
         graphics.drawCenteredString(font, title, width / 2, top + 12, 0xFFF0E8D8);
-        graphics.drawCenteredString(font, member.character.displayName(), width / 2, top + 34, accent);
+        if (member != null) {
+            graphics.drawCenteredString(font, member.character.displayName(), width / 2, top + 34, accent);
+        }
         super.renderContents(graphics, mouseX, mouseY, partialTick);
     }
 }

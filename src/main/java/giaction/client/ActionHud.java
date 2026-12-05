@@ -2,6 +2,7 @@ package giaction.client;
 
 import com.mojang.blaze3d.platform.Window;
 import giaction.GIAction;
+import giaction.world.MobStats;
 import net.minecraft.Util;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
@@ -28,11 +29,6 @@ final class ActionHud {
     private static final int MUTED = 0xFFAFBFC5;
     private static final int HIGHLIGHT = 0xFFB5E2D6;
     private static final int HEALTHY_FILL = 0xFF96D722;
-    private static final int LOW_HEALTH_FILL = 0xFFFF675F;
-    private static final int LOW_HEALTH_TRACK = 0xFF743838;
-    private static final int DAMAGE_FILL = 0xFFFFB06C;
-    private static final long DAMAGE_HOLD_MS = 180;
-    private static final long DAMAGE_SLIDE_MS = 520;
     private static final int TILE = 32;
     private static final int ATLAS_WIDTH = TILE * 2;
     private static final int ATLAS_HEIGHT = TILE * 4;
@@ -49,28 +45,15 @@ final class ActionHud {
     private static final List<Action> SKILL_BAR = List.of(Action.BURST, Action.SKILL);
 
     private LocalPlayer healthPlayer;
-    private float lastMaxHealth;
-    private float healthRatio;
-    private float trailFrom;
-    private long damageAt;
+    private HealthBar playerBar = new HealthBar();
 
     void updateHealth(LocalPlayer player, long now) {
         float maxHealth = player.getMaxHealth();
-        float ratio = maxHealth > 0 ? Mth.clamp(player.getHealth() / maxHealth, 0, 1) : 0;
-        if (healthPlayer != player || lastMaxHealth != maxHealth || !player.isAlive() || ratio > healthRatio) {
-            trailFrom = ratio;
-        } else if (ratio < healthRatio) {
-            trailFrom = damageTrail(now);
-            damageAt = now;
+        if (healthPlayer != player) {
+            playerBar = new HealthBar();
+            healthPlayer = player;
         }
-        healthPlayer = player;
-        lastMaxHealth = maxHealth;
-        healthRatio = ratio;
-    }
-
-    private float damageTrail(long now) {
-        float progress = Mth.clamp((now - damageAt - DAMAGE_HOLD_MS) / (float) DAMAGE_SLIDE_MS, 0, 1);
-        return Mth.lerp(progress, Math.max(healthRatio, trailFrom), healthRatio);
+        playerBar.update(player.isAlive() && maxHealth > 0 ? player.getHealth() / maxHealth : 0, maxHealth, now);
     }
 
     void render(Minecraft mc, GuiGraphics graphics, ActionParty party, boolean hotbar, boolean cursor,
@@ -90,7 +73,7 @@ final class ActionHud {
             }
         }
 
-        drawVitals(mc, graphics, width, height, hotbar, now);
+        drawVitals(mc, graphics, party, width, height, hotbar, now);
         if (hovered != null) {
             graphics.renderTooltip(mc.font, tooltip(mc, hovered), mouse.x, mouse.y);
         }
@@ -203,6 +186,9 @@ final class ActionHud {
     private static void drawSkill(GuiGraphics graphics, Font font, Target target, ActionParty party,
                                   long now, boolean hover) {
         ActionParty.Member member = party.selected();
+        if (member == null) {
+            return;
+        }
         int index = party.selectedIndex();
         boolean burst = target.action == Action.BURST;
         ActionParty.Cooldown cooldown = burst ? member.burstCooldown(now) : member.skillCooldown(now);
@@ -268,25 +254,21 @@ final class ActionHud {
         }
     }
 
-    private void drawVitals(Minecraft mc, GuiGraphics graphics, int width, int height, boolean hotbar, long now) {
+    private void drawVitals(Minecraft mc, GuiGraphics graphics, ActionParty party, int width, int height,
+                            boolean hotbar, long now) {
         int barWidth = Mth.clamp(width / 3, 100, 200);
         int center = width / 2;
         int y = height - (hotbar ? 44 : 16);
         int x = center - barWidth / 2;
-        float health = mc.player.getHealth();
-        float maxHealth = mc.player.getMaxHealth();
-        boolean low = healthRatio < 0.20F;
-        int fillEnd = x + Math.round(barWidth * healthRatio);
-        int trailEnd = x + Math.round(barWidth * damageTrail(now));
-
-        graphics.fill(x - 1, y - 1, x + barWidth + 1, y + 7, PANEL);
-        graphics.fill(x, y, x + barWidth, y + 6, low ? LOW_HEALTH_TRACK : 0xFF4C6167);
-        if (trailEnd > fillEnd && mc.player.isAlive()) {
-            graphics.fill(fillEnd, y, trailEnd, y + 6, DAMAGE_FILL);
-        }
-        graphics.fill(x, y, fillEnd, y + 6, low ? LOW_HEALTH_FILL : HEALTHY_FILL);
-        graphics.drawCenteredString(mc.font, Component.translatable("gui.giaction.vitals", mc.player.experienceLevel,
-                healthText(health), healthText(maxHealth)), center, y - 11, TEXT);
+        double health = (double) mc.player.getHealth() * MobStats.PLAYER_HEALTH_UNIT;
+        double maxHealth = (double) mc.player.getMaxHealth() * MobStats.PLAYER_HEALTH_UNIT;
+        boolean low = playerBar.ratio() < 0.20F;
+        playerBar.draw(graphics::fill, x, y, barWidth, 6, low ? HealthBar.DARK_RED : 0xFF4C6167,
+                low ? HealthBar.RED : HEALTHY_FILL, now);
+        var configuration = party.configuration();
+        int level = configuration.selected() == null ? 0 : configuration.levels().level(configuration.selected());
+        graphics.drawCenteredString(mc.font, Component.translatable("gui.giaction.vitals", level,
+                Math.round(health), Math.round(maxHealth)), center, y - 11, TEXT);
         drawEffects(mc, graphics, center, y - 30);
     }
 
@@ -343,10 +325,6 @@ final class ActionHud {
 
     private static String seconds(ActionParty.Cooldown cooldown) {
         return String.format(Locale.ROOT, "%.1f", Math.ceil(cooldown.remaining() / 100.0) / 10.0);
-    }
-
-    private static String healthText(float health) {
-        return health == (int) health ? Integer.toString((int) health) : String.format(Locale.ROOT, "%.1f", health);
     }
 
     private record Point(int x, int y) {}
