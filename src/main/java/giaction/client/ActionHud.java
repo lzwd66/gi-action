@@ -75,7 +75,7 @@ final class ActionHud {
         for (Target target : layout(width, height, party.members().size())) {
             boolean highlighted = target.contains(mouse);
             switch (target.action) {
-                case PARTY_1, PARTY_2, PARTY_3, PARTY_4 -> drawMember(graphics, mc.font, target, party, now, highlighted);
+                case PARTY_1, PARTY_2, PARTY_3, PARTY_4 -> drawMember(graphics, mc, target, party, now, highlighted);
                 case SKILL, BURST -> drawSkill(graphics, mc.font, target, party, now, highlighted);
                 default -> drawButton(graphics, mc, target, highlighted, hotbar);
             }
@@ -88,6 +88,17 @@ final class ActionHud {
         if (hovered != null) {
             graphics.renderTooltip(mc.font, tooltip(mc, hovered), mouse.x, mouse.y);
         }
+    }
+
+    static void drawPartyHold(Minecraft mc, GuiGraphics graphics, int width, float progress) {
+        int barWidth = Math.min(160, width - 16);
+        int x = (width - barWidth) / 2;
+        int top = 35;
+        Component hint = Component.translatable("gui.giaction.party.hold", keyLabel(ActionKeys.PARTY_SETUP));
+        graphics.drawCenteredString(mc.font, hint, width / 2, top, TEXT);
+        graphics.fill(x - 1, top + 11, x + barWidth + 1, top + 17, PANEL);
+        graphics.fill(x, top + 12, x + barWidth, top + 16, BORDER);
+        graphics.fill(x, top + 12, x + Math.round(barWidth * progress), top + 16, HIGHLIGHT);
     }
 
     static Action actionAtCursor(Minecraft mc, ActionParty party) {
@@ -156,16 +167,17 @@ final class ActionHud {
         }
     }
 
-    private static void drawMember(GuiGraphics graphics, Font font, Target target, ActionParty party,
+    private static void drawMember(GuiGraphics graphics, Minecraft mc, Target target, ActionParty party,
                                    long now, boolean hover) {
+        Font font = mc.font;
         int index = target.action.ordinal() - Action.PARTY_1.ordinal();
         ActionParty.Member member = party.members().get(index);
         boolean selected = party.selectedIndex() == index;
-        plate(graphics, target, selected || hover ? member.accent : BORDER);
+        int accent = member.character.color();
+        plate(graphics, target, selected || hover ? accent : BORDER);
         int portraitX = target.x + (selected ? 3 : 7);
-        graphics.fill(portraitX, target.y + 4, portraitX + 12, target.y + 15, member.accent);
-        graphics.fill(portraitX + 3, target.y + 7, portraitX + 9, target.y + 12, PANEL);
-        graphics.drawString(font, memberName(member), target.x + 24, target.y + 6, selected ? member.accent : TEXT);
+        PartyPortrait.draw(graphics, mc, member.character, portraitX, target.y + 3, 12);
+        graphics.drawString(font, member.character.displayName(), target.x + 24, target.y + 6, selected ? accent : TEXT);
         graphics.drawCenteredString(font, keyLabel(target.action.key), target.right() - 10, target.y + 6,
                 selected ? 0xFF778991 : TEXT);
 
@@ -299,10 +311,6 @@ final class ActionHud {
             label.append(" · " + keyLabel(target.action.key));
         }
         return label;
-    }
-
-    static Component memberName(ActionParty.Member member) {
-        return Component.translatable("gui.giaction.member." + member.id);
     }
 
     private static String keyLabel(KeyMapping key) {

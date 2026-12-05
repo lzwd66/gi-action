@@ -2,6 +2,8 @@ package giaction.client;
 
 import com.mojang.blaze3d.platform.InputConstants;
 import giaction.GIAction;
+import giaction.party.PartyConfiguration;
+import giaction.party.PartyNetwork;
 import net.minecraft.Util;
 import net.minecraft.client.Camera;
 import net.minecraft.client.CameraType;
@@ -39,6 +41,7 @@ public final class ActionMode {
     private static final long ZOOM_MS = 220;
     private static final long TRANSITION_MS = 3000;
     private static final long FADE_MS = 300;
+    private static final long PARTY_HOLD_MS = 1500;
 
     private static CameraType previousCamera;
     private static EntryScreen transition;
@@ -51,11 +54,19 @@ public final class ActionMode {
     private static double zoomFrom = DEFAULT_DISTANCE;
     private static double zoomTarget = DEFAULT_DISTANCE;
     private static long zoomStarted;
+    private static long partyHoldStarted = -1;
+    private static boolean partyHoldTriggered;
 
     private ActionMode() {}
 
     static boolean isActive() {
         return party != null;
+    }
+
+    static void updateParty(PartyConfiguration configuration) {
+        if (party != null) {
+            party.update(configuration, Util.getMillis());
+        }
     }
 
     @Mod.EventBusSubscriber(modid = GIAction.MOD_ID, value = Dist.CLIENT, bus = Mod.EventBusSubscriber.Bus.MOD)
@@ -74,6 +85,11 @@ public final class ActionMode {
                         Minecraft mc = Minecraft.getInstance();
                         if (isActive() && mc.player != null && !mc.options.hideGui) {
                             hud.render(mc, graphics, party, hotbarVisible, cursorReleased, width, height);
+                            if (mc.screen == null && partyHoldStarted >= 0) {
+                                float progress = Mth.clamp((Util.getMillis() - partyHoldStarted)
+                                        / (float) PARTY_HOLD_MS, 0, 1);
+                                ActionHud.drawPartyHold(mc, graphics, width, progress);
+                            }
                         }
                     });
         }
@@ -101,10 +117,12 @@ public final class ActionMode {
         }
         if (mc.screen != null || mc.getOverlay() != null) {
             cursorReleased = false;
+            cancelPartyHold(mc);
             return;
         }
         if (ActionKeys.TOGGLE.consumeClick()) {
             if (isActive()) {
+                PartyNetwork.setMode(false);
                 stop(mc);
             } else {
                 transition = new EntryScreen();
@@ -117,6 +135,9 @@ public final class ActionMode {
         }
         setCamera(mc, CameraType.THIRD_PERSON_BACK);
         updateCursor(mc);
+        if (updatePartyHold(mc)) {
+            return;
+        }
         for (ActionKeys.Action action : ActionKeys.Action.values()) {
             if (action.key != null && action.key.consumeClick()) {
                 activate(mc, action);
@@ -133,6 +154,7 @@ public final class ActionMode {
     @SubscribeEvent
     public static void onLogout(ClientPlayerNetworkEvent.LoggingOut event) {
         stop(Minecraft.getInstance());
+        ClientPartyState.clear();
     }
 
     @SubscribeEvent
@@ -154,6 +176,10 @@ public final class ActionMode {
         Minecraft mc = Minecraft.getInstance();
         if (isActive() && mc.screen == null && mc.getOverlay() == null) {
             updateCursor(mc);
+            if (!keyHeld(mc, ActionKeys.PARTY_SETUP)) {
+                partyHoldStarted = -1;
+                partyHoldTriggered = false;
+            }
         }
     }
 
@@ -253,7 +279,7 @@ public final class ActionMode {
             case BURST -> party.useBurst(now);
             case CHARACTER -> {
                 cursorReleased = false;
-                mc.setScreen(new ActionCharacterScreen(party));
+                ActionFullScreen.open(mc, new ActionCharacterScreen(party));
             }
             case INVENTORY -> {
                 if (mc.gameMode == null) {
@@ -284,6 +310,7 @@ public final class ActionMode {
         zoomFrom = DEFAULT_DISTANCE;
         zoomTarget = DEFAULT_DISTANCE;
         setCamera(mc, CameraType.THIRD_PERSON_BACK);
+        PartyNetwork.setMode(true);
     }
 
     private static void stop(Minecraft mc) {
@@ -294,6 +321,8 @@ public final class ActionMode {
         }
         party = null;
         hud = null;
+        partyHoldStarted = -1;
+        partyHoldTriggered = false;
         if (cursorReleased && mc.screen == null && mc.player != null) {
             mc.mouseHandler.grabMouse();
         }
@@ -313,16 +342,7 @@ public final class ActionMode {
     }
 
     private static void updateCursor(Minecraft mc) {
-        KeyMapping key = ActionKeys.CURSOR;
-        InputConstants.Key input = key.getKey();
-        long window = mc.getWindow().getWindow();
-        boolean held = !key.isUnbound() && mc.isWindowActive()
-                && key.getKeyModifier().isActive(key.getKeyConflictContext())
-                && switch (input.getType()) {
-                    case KEYSYM -> InputConstants.isKeyDown(window, input.getValue());
-                    case MOUSE -> GLFW.glfwGetMouseButton(window, input.getValue()) == GLFW.GLFW_PRESS;
-                    case SCANCODE -> key.isDown();
-                };
+        boolean held = keyHeld(mc, ActionKeys.CURSOR);
         if (held && !cursorReleased && mc.mouseHandler.isMouseGrabbed()) {
             clearHandInputs(mc);
             cursorReleased = true;
@@ -331,6 +351,45 @@ public final class ActionMode {
             cursorReleased = false;
             mc.mouseHandler.grabMouse();
         }
+    }
+
+    private static boolean updatePartyHold(Minecraft mc) {
+        if (!keyHeld(mc, ActionKeys.PARTY_SETUP)) {
+            partyHoldStarted = -1;
+            partyHoldTriggered = false;
+            return false;
+        }
+        if (partyHoldTriggered || !mc.player.isAlive()) {
+            return false;
+        }
+        long now = Util.getMillis();
+        if (partyHoldStarted < 0) {
+            partyHoldStarted = now;
+        }
+        if (now - partyHoldStarted < PARTY_HOLD_MS) {
+            return false;
+        }
+        partyHoldTriggered = true;
+        partyHoldStarted = -1;
+        cursorReleased = false;
+        ActionFullScreen.open(mc, new ActionPartyScreen(party));
+        return true;
+    }
+
+    private static void cancelPartyHold(Minecraft mc) {
+        partyHoldStarted = -1;
+        partyHoldTriggered = keyHeld(mc, ActionKeys.PARTY_SETUP);
+    }
+
+    private static boolean keyHeld(Minecraft mc, KeyMapping key) {
+        InputConstants.Key input = key.getKey();
+        long window = mc.getWindow().getWindow();
+        return !key.isUnbound() && mc.isWindowActive() && key.getKeyModifier().isActive(key.getKeyConflictContext())
+                && switch (input.getType()) {
+                    case KEYSYM -> InputConstants.isKeyDown(window, input.getValue());
+                    case MOUSE -> GLFW.glfwGetMouseButton(window, input.getValue()) == GLFW.GLFW_PRESS;
+                    case SCANCODE -> key.isDown();
+                };
     }
 
     private static boolean handControlsBlocked() {
@@ -354,8 +413,16 @@ public final class ActionMode {
     }
 
     private static void installKeyContexts(Minecraft mc) {
+        KeyMapping advancements = mc.options.keyAdvancements;
+        boolean hasDefaultAdvancementsKey = advancements.isDefault();
+        advancements.defaultKey = InputConstants.UNKNOWN;
+        if (hasDefaultAdvancementsKey) {
+            advancements.setKey(InputConstants.UNKNOWN);
+            KeyMapping.resetMapping();
+            mc.options.save();
+        }
         for (KeyMapping key : mc.options.keyMappings) {
-            if (key == ActionKeys.TOGGLE || key == ActionKeys.CURSOR
+            if (key == ActionKeys.TOGGLE || key == ActionKeys.CURSOR || key == ActionKeys.PARTY_SETUP
                     || Arrays.stream(ActionKeys.Action.values()).anyMatch(action -> key == action.key)) {
                 continue;
             }
@@ -368,7 +435,8 @@ public final class ActionMode {
 
     private static boolean conflictsWithAction(KeyMapping key) {
         if (ActionKeys.CURSOR.isActiveAndMatches(key.getKey())
-                || ActionKeys.TOGGLE.isActiveAndMatches(key.getKey())) {
+                || ActionKeys.TOGGLE.isActiveAndMatches(key.getKey())
+                || ActionKeys.PARTY_SETUP.isActiveAndMatches(key.getKey())) {
             return true;
         }
         for (ActionKeys.Action action : ActionKeys.Action.values()) {
@@ -399,6 +467,8 @@ public final class ActionMode {
 
     private static final class EntryScreen extends Screen {
         private final long startsAt = Util.getMillis();
+        private long closingAt = -1;
+        private double closingOpacity;
 
         EntryScreen() {
             super(Component.translatable("gui.giaction.entering"));
@@ -408,17 +478,29 @@ public final class ActionMode {
         public void tick() {
             if (minecraft != null && minecraft.player != null && this == transition) {
                 long now = Util.getMillis();
-                if (!isActive() && now - startsAt >= TRANSITION_MS - FADE_MS) {
+                if (closingAt < 0 && !isActive() && now - startsAt >= TRANSITION_MS - FADE_MS) {
                     enter(minecraft, now);
                 }
-                if (now - startsAt >= TRANSITION_MS) {
+                if (closingAt >= 0 ? now - closingAt >= FADE_MS : now - startsAt >= TRANSITION_MS) {
                     transition = null;
                     minecraft.setScreen(null);
                 }
             }
         }
 
+        @Override
+        public void onClose() {
+            if (closingAt < 0) {
+                long now = Util.getMillis();
+                closingOpacity = opacity(now);
+                closingAt = now;
+            }
+        }
+
         private double opacity(long now) {
+            if (closingAt >= 0) {
+                return closingOpacity * (1 - ease((now - closingAt) / (double) FADE_MS));
+            }
             long elapsed = now - startsAt;
             if (!isActive() && elapsed >= TRANSITION_MS - FADE_MS) {
                 return 1;

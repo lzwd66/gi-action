@@ -1,46 +1,78 @@
 package giaction.client;
 
+import giaction.party.PartyCharacter;
+import giaction.party.PartyConfiguration;
+import giaction.party.PartyNetwork;
 import net.minecraft.util.Mth;
 
+import java.util.EnumMap;
 import java.util.List;
+import java.util.Map;
 
-/** Client-only presentation data until the character system supplies a real party. */
 final class ActionParty {
-    private static final long SWITCH_COOLDOWN = 1000;
     private static final long SKILL_COOLDOWN = 3000;
     private static final long BURST_COOLDOWN = 8000;
     private static final float SKILL_CHARGE = 0.5F;
 
-    private final List<Member> members = List.of(
-            new Member("ash", 0xFFF1A36B, 1),
-            new Member("reed", 0xFF8FD6AA, 1),
-            new Member("flint", 0xFFD7BE83, 0.35F),
-            new Member("mist", 0xFFA8C7F3, 0.65F)
-    );
-    private int selected;
+    private final Map<PartyCharacter, Member> roster = new EnumMap<>(PartyCharacter.class);
+    private PartyConfiguration configuration = PartyConfiguration.DEFAULT;
+    private List<Member> members;
     private long switchEnds;
+    private boolean ready;
+    private boolean editPending;
+
+    ActionParty() {
+        for (PartyCharacter character : PartyCharacter.values()) {
+            roster.put(character, new Member(character));
+        }
+        members = List.of(roster.get(PartyCharacter.TRAVELER));
+    }
+
+    void update(PartyConfiguration updated, long now) {
+        if (configuration.members().equals(updated.members()) && configuration.selected() != updated.selected()) {
+            switchEnds = now + PartyConfiguration.SWITCH_COOLDOWN_MS;
+        }
+        configuration = updated;
+        members = updated.members().stream().map(roster::get).toList();
+        ready = true;
+        editPending = false;
+    }
+
+    PartyConfiguration configuration() {
+        return configuration;
+    }
+
+    boolean canEdit() {
+        return ready && !editPending;
+    }
+
+    void edit(int slot, PartyCharacter choice) {
+        if (canEdit()) {
+            editPending = true;
+            PartyNetwork.edit(slot, choice);
+        }
+    }
 
     List<Member> members() {
         return members;
     }
 
     Member selected() {
-        return members.get(selected);
+        return roster.get(configuration.selected());
     }
 
     int selectedIndex() {
-        return selected;
+        return configuration.members().indexOf(configuration.selected());
     }
 
     void select(int index, long now) {
-        if (index >= 0 && index < members.size() && index != selected && now >= switchEnds) {
-            selected = index;
-            switchEnds = now + SWITCH_COOLDOWN;
+        if (canEdit() && index >= 0 && index < members.size() && index != selectedIndex() && now >= switchEnds) {
+            PartyNetwork.select(index);
         }
     }
 
     Cooldown switchCooldown(long now) {
-        return new Cooldown(Math.max(0, switchEnds - now), SWITCH_COOLDOWN);
+        return new Cooldown(Math.max(0, switchEnds - now), PartyConfiguration.SWITCH_COOLDOWN_MS);
     }
 
     void useSkill(long now) {
@@ -60,16 +92,13 @@ final class ActionParty {
     }
 
     static final class Member {
-        final String id;
-        final int accent;
-        private float charge;
+        final PartyCharacter character;
+        private float charge = 1;
         private long skillEnds;
         private long burstEnds;
 
-        private Member(String id, int accent, float charge) {
-            this.id = id;
-            this.accent = accent;
-            this.charge = charge;
+        private Member(PartyCharacter character) {
+            this.character = character;
         }
 
         float charge() {

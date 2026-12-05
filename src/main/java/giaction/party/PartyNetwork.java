@@ -1,0 +1,98 @@
+package giaction.party;
+
+import giaction.GIAction;
+import giaction.client.ClientPartyState;
+import net.minecraft.network.FriendlyByteBuf;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.fml.DistExecutor;
+import net.minecraftforge.network.NetworkDirection;
+import net.minecraftforge.network.NetworkRegistry;
+import net.minecraftforge.network.PacketDistributor;
+import net.minecraftforge.network.simple.SimpleChannel;
+
+import java.util.UUID;
+
+public final class PartyNetwork {
+    private static final String VERSION = "1";
+    private static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
+            ResourceLocation.fromNamespaceAndPath(GIAction.MOD_ID, "party"), () -> VERSION,
+            VERSION::equals, VERSION::equals);
+
+    private PartyNetwork() {}
+
+    public static void register() {
+        CHANNEL.messageBuilder(Mode.class, 0, NetworkDirection.PLAY_TO_SERVER)
+                .encoder((message, buffer) -> buffer.writeBoolean(message.active))
+                .decoder(buffer -> new Mode(buffer.readBoolean()))
+                .consumerMainThread((message, context) ->
+                        ServerParty.setMode(context.get().getSender(), message.active))
+                .add();
+        CHANNEL.messageBuilder(Select.class, 1, NetworkDirection.PLAY_TO_SERVER)
+                .encoder((message, buffer) -> buffer.writeByte(message.slot))
+                .decoder(buffer -> new Select(buffer.readUnsignedByte()))
+                .consumerMainThread((message, context) ->
+                        ServerParty.select(context.get().getSender(), message.slot))
+                .add();
+        CHANNEL.messageBuilder(Edit.class, 2, NetworkDirection.PLAY_TO_SERVER)
+                .encoder((message, buffer) -> {
+                    buffer.writeByte(message.slot);
+                    buffer.writeEnum(message.choice);
+                })
+                .decoder(buffer -> new Edit(buffer.readUnsignedByte(), buffer.readEnum(PartyCharacter.class)))
+                .consumerMainThread((message, context) ->
+                        ServerParty.edit(context.get().getSender(), message.slot, message.choice))
+                .add();
+        CHANNEL.messageBuilder(PartyConfiguration.class, 3, NetworkDirection.PLAY_TO_CLIENT)
+                .encoder((message, buffer) -> {
+                    buffer.writeCollection(message.members(), FriendlyByteBuf::writeEnum);
+                    buffer.writeEnum(message.selected());
+                })
+                .decoder(buffer -> new PartyConfiguration(buffer.readList(bytes -> bytes.readEnum(PartyCharacter.class)),
+                        buffer.readEnum(PartyCharacter.class)))
+                .consumerMainThread((message, context) -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT,
+                        () -> () -> ClientPartyState.receive(message)))
+                .add();
+        CHANNEL.messageBuilder(Appearance.class, 4, NetworkDirection.PLAY_TO_CLIENT)
+                .encoder((message, buffer) -> {
+                    buffer.writeUUID(message.player);
+                    buffer.writeNullable(message.character, FriendlyByteBuf::writeEnum);
+                })
+                .decoder(buffer -> new Appearance(buffer.readUUID(),
+                        buffer.readNullable(bytes -> bytes.readEnum(PartyCharacter.class))))
+                .consumerMainThread((message, context) -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT,
+                        () -> () -> ClientPartyState.receiveAppearance(message.player, message.character)))
+                .add();
+    }
+
+    public static void setMode(boolean active) {
+        CHANNEL.sendToServer(new Mode(active));
+    }
+
+    public static void select(int slot) {
+        CHANNEL.sendToServer(new Select(slot));
+    }
+
+    public static void edit(int slot, PartyCharacter choice) {
+        CHANNEL.sendToServer(new Edit(slot, choice));
+    }
+
+    static void sendParty(ServerPlayer player, PartyConfiguration party) {
+        CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), party);
+    }
+
+    static void broadcastAppearance(ServerPlayer player, PartyCharacter character) {
+        CHANNEL.send(PacketDistributor.TRACKING_ENTITY_AND_SELF.with(() -> player),
+                new Appearance(player.getUUID(), character));
+    }
+
+    static void sendAppearance(ServerPlayer observer, ServerPlayer player, PartyCharacter character) {
+        CHANNEL.send(PacketDistributor.PLAYER.with(() -> observer), new Appearance(player.getUUID(), character));
+    }
+
+    private record Mode(boolean active) {}
+    private record Select(int slot) {}
+    private record Edit(int slot, PartyCharacter choice) {}
+    private record Appearance(UUID player, PartyCharacter character) {}
+}

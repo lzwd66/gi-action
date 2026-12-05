@@ -24,6 +24,7 @@ final class ActionKeys {
 
     static final KeyMapping TOGGLE = key("toggle", KeyConflictContext.IN_GAME, GLFW.GLFW_KEY_G);
     static final KeyMapping CURSOR = key("cursor", MODE, GLFW.GLFW_KEY_UNKNOWN);
+    static final KeyMapping PARTY_SETUP = key("party_setup", MODE, GLFW.GLFW_KEY_L);
 
     enum Action {
         MENU("menu"),
@@ -62,6 +63,7 @@ final class ActionKeys {
     static void register(RegisterKeyMappingsEvent event) {
         event.register(TOGGLE);
         event.register(CURSOR);
+        event.register(PARTY_SETUP);
         for (Action action : Action.values()) {
             if (action.key != null) {
                 event.register(action.key);
