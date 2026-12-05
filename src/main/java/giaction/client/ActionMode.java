@@ -11,6 +11,7 @@ import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.ChatScreen;
+import net.minecraft.client.gui.screens.PauseScreen;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.network.chat.Component;
@@ -23,10 +24,12 @@ import net.minecraftforge.client.event.InputEvent;
 import net.minecraftforge.client.event.RegisterGuiOverlaysEvent;
 import net.minecraftforge.client.event.RegisterKeyMappingsEvent;
 import net.minecraftforge.client.event.RenderGuiOverlayEvent;
+import net.minecraftforge.client.event.ScreenEvent;
 import net.minecraftforge.client.event.ViewportEvent;
 import net.minecraftforge.client.gui.overlay.VanillaGuiOverlay;
 import net.minecraftforge.client.settings.IKeyConflictContext;
 import net.minecraftforge.event.TickEvent;
+import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import org.lwjgl.glfw.GLFW;
@@ -42,6 +45,7 @@ public final class ActionMode {
     private static final long TRANSITION_MS = 3000;
     private static final long FADE_MS = 300;
     private static final long PARTY_HOLD_MS = 1500;
+    private static final Component PAUSE_MENU_TITLE = Component.translatable("menu.game");
 
     private static CameraType previousCamera;
     private static EntryScreen transition;
@@ -100,7 +104,9 @@ public final class ActionMode {
         Minecraft mc = Minecraft.getInstance();
         if (event.phase != TickEvent.Phase.START) {
             if (hud != null && mc.player != null) {
-                hud.updateHealth(mc.player, Util.getMillis());
+                long now = Util.getMillis();
+                hud.updateHealth(mc.player, now);
+                party.updateBurstAvailability(now);
             }
             return;
         }
@@ -127,6 +133,9 @@ public final class ActionMode {
             } else {
                 transition = new EntryScreen();
                 mc.setScreen(transition);
+                if (mc.screen == transition) {
+                    ActionSounds.TELEPORT.play();
+                }
             }
             return;
         }
@@ -149,6 +158,24 @@ public final class ActionMode {
         if (handControlsBlocked()) {
             clearHandInputs(mc);
         }
+    }
+
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    public static void onScreenOpening(ScreenEvent.Opening event) {
+        if (isActive() && event.getNewScreen() != event.getCurrentScreen() && isPauseMenu(event.getNewScreen())) {
+            ActionSounds.ESC_MENU_OPEN.play();
+        }
+    }
+
+    @SubscribeEvent
+    public static void onScreenClosing(ScreenEvent.Closing event) {
+        if (isActive() && isPauseMenu(event.getScreen())) {
+            ActionSounds.ESC_MENU_CLOSE.play();
+        }
+    }
+
+    private static boolean isPauseMenu(Screen screen) {
+        return screen instanceof PauseScreen && PAUSE_MENU_TITLE.equals(screen.getTitle());
     }
 
     @SubscribeEvent

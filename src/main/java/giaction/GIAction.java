@@ -2,8 +2,12 @@ package giaction;
 
 import giaction.artifact.Artifacts;
 import giaction.artifact.table.ReturningTable;
+import giaction.client.ClientSettings;
 import giaction.party.PartyNetwork;
 import giaction.weapon.Weapons;
+import giaction.world.WorldLevelNetwork;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.fml.DistExecutor;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
 
@@ -16,5 +20,7 @@ public final class GIAction {
         Artifacts.register(context.getModEventBus());
         ReturningTable.register(context.getModEventBus());
         PartyNetwork.register();
+        WorldLevelNetwork.register();
+        DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> ClientSettings.register(context));
     }
 }

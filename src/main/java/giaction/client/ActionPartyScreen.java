@@ -26,10 +26,25 @@ final class ActionPartyScreen extends ActionFullScreen {
     private final ActionParty party;
     private final ResourceLocation background = BACKGROUNDS.get(RandomSource.create().nextInt(BACKGROUNDS.size()));
     private final Map<PartyCharacter, RemotePlayer> previews = new EnumMap<>(PartyCharacter.class);
+    private boolean hasOpened;
 
     ActionPartyScreen(ActionParty party) {
         super(Component.translatable("gui.giaction.party.title"));
         this.party = party;
+    }
+
+    @Override
+    public void added() {
+        super.added();
+        if (!hasOpened) {
+            hasOpened = true;
+            ActionSounds.PARTY_SETUP_OPEN.play();
+        }
+    }
+
+    @Override
+    void onFadeOut() {
+        ActionSounds.PARTY_SETUP_CLOSE.play();
     }
 
     @Override

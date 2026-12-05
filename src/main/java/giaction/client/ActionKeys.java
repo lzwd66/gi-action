@@ -7,6 +7,9 @@ import net.minecraftforge.client.settings.IKeyConflictContext;
 import net.minecraftforge.client.settings.KeyConflictContext;
 import org.lwjgl.glfw.GLFW;
 
+import java.util.ArrayList;
+import java.util.List;
+
 final class ActionKeys {
     private static final String CATEGORY = "key.categories.giaction";
 
@@ -60,15 +63,27 @@ final class ActionKeys {
 
     static final Action[] PARTY = {Action.PARTY_1, Action.PARTY_2, Action.PARTY_3, Action.PARTY_4};
 
+    private static final List<KeyMapping> CONFIGURABLE = configurableKeys();
+
+    static List<KeyMapping> configurable() {
+        return CONFIGURABLE;
+    }
+
     static void register(RegisterKeyMappingsEvent event) {
         event.register(TOGGLE);
-        event.register(CURSOR);
-        event.register(PARTY_SETUP);
+        ActionKeySettings.load();
+    }
+
+    private static List<KeyMapping> configurableKeys() {
+        List<KeyMapping> keys = new ArrayList<>();
+        keys.add(CURSOR);
+        keys.add(PARTY_SETUP);
         for (Action action : Action.values()) {
             if (action.key != null) {
-                event.register(action.key);
+                keys.add(action.key);
             }
         }
+        return List.copyOf(keys);
     }
 
     private static KeyMapping key(String id, IKeyConflictContext context, int button) {

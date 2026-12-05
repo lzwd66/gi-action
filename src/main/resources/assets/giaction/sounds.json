@@ -1,0 +1,11 @@
+{
+  "character_already_foreground": { "sounds": ["giaction:character_already_foreground"] },
+  "character_switch": { "sounds": ["giaction:character_switch"] },
+  "duang": { "sounds": ["giaction:duang"] },
+  "elemental_burst_now_available": { "sounds": ["giaction:elemental_burst_now_available"] },
+  "esc_menu_close": { "sounds": ["giaction:esc_menu_close"] },
+  "esc_menu_open": { "sounds": ["giaction:esc_menu_open"] },
+  "party_setup_close": { "sounds": ["giaction:party_setup_close"] },
+  "party_setup_open": { "sounds": ["giaction:party_setup_open"] },
+  "teleport": { "sounds": ["giaction:teleport"] }
+}

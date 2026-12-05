@@ -29,8 +29,9 @@ final class ActionParty {
     }
 
     void update(PartyConfiguration updated, long now) {
-        if (configuration.members().equals(updated.members()) && configuration.selected() != updated.selected()) {
+        if (ready && configuration.members().equals(updated.members()) && configuration.selected() != updated.selected()) {
             switchEnds = now + PartyConfiguration.SWITCH_COOLDOWN_MS;
+            ActionSounds.CHARACTER_SWITCH.play();
         }
         configuration = updated;
         members = updated.members().stream().map(roster::get).toList();
@@ -66,8 +67,25 @@ final class ActionParty {
     }
 
     void select(int index, long now) {
-        if (canEdit() && index >= 0 && index < members.size() && index != selectedIndex() && now >= switchEnds) {
+        if (!canEdit() || index < 0 || index >= members.size()) {
+            return;
+        }
+        if (index == selectedIndex()) {
+            ActionSounds.CHARACTER_ALREADY_FOREGROUND.play();
+        } else if (now >= switchEnds) {
             PartyNetwork.select(index);
+        }
+    }
+
+    void updateBurstAvailability(long now) {
+        boolean newlyReady = false;
+        for (Member member : members) {
+            boolean readyNow = member.burstReady(now);
+            newlyReady |= readyNow && !member.burstWasReady;
+            member.burstWasReady = readyNow;
+        }
+        if (newlyReady) {
+            ActionSounds.ELEMENTAL_BURST_NOW_AVAILABLE.play();
         }
     }
 
@@ -88,6 +106,7 @@ final class ActionParty {
         if (member.burstReady(now)) {
             member.burstEnds = now + BURST_COOLDOWN;
             member.charge = 0;
+            member.burstWasReady = false;
         }
     }
 
@@ -96,6 +115,7 @@ final class ActionParty {
         private float charge = 1;
         private long skillEnds;
         private long burstEnds;
+        private boolean burstWasReady = true;
 
         private Member(PartyCharacter character) {
             this.character = character;

@@ -9,12 +9,25 @@ import net.minecraft.util.Mth;
 
 abstract class ActionFullScreen extends Screen {
     private static final long FADE_MS = 170;
-    private long openedAt;
+    private final Screen returnScreen;
+    private long openedAt = -1;
     private long closingAt = -1;
     private double closingOpacity;
 
     ActionFullScreen(Component title) {
+        this(title, null);
+    }
+
+    ActionFullScreen(Component title, Screen returnScreen) {
         super(title);
+        this.returnScreen = returnScreen;
+    }
+
+    @Override
+    public void added() {
+        if (openedAt < 0) {
+            openedAt = Util.getMillis();
+        }
     }
 
     static void open(Minecraft minecraft, ActionFullScreen target) {
@@ -39,24 +52,35 @@ abstract class ActionFullScreen extends Screen {
         if (closingAt < 0) {
             closingAt = Util.getMillis();
             closingOpacity = 1 - progress(closingAt, openedAt);
+            onFadeOut();
         }
     }
+
+    void onFadeOut() {}
 
     @Override
     public void tick() {
         if (closingAt >= 0 && Util.getMillis() - closingAt >= FADE_MS && minecraft != null) {
-            minecraft.setScreen(new FadeScreen(null));
+            minecraft.setScreen(returnScreen == null ? new FadeScreen(null) : returnScreen);
         }
     }
 
     @Override
     public final boolean mouseClicked(double mouseX, double mouseY, int button) {
-        return closingAt >= 0 || super.mouseClicked(mouseX, mouseY, button);
+        return closingAt >= 0 || handleMouseClick(mouseX, mouseY, button);
+    }
+
+    boolean handleMouseClick(double mouseX, double mouseY, int button) {
+        return super.mouseClicked(mouseX, mouseY, button);
     }
 
     @Override
     public final boolean keyPressed(int keyCode, int scanCode, int modifiers) {
-        return closingAt >= 0 || super.keyPressed(keyCode, scanCode, modifiers);
+        return closingAt >= 0 || handleKeyPress(keyCode, scanCode, modifiers);
+    }
+
+    boolean handleKeyPress(int keyCode, int scanCode, int modifiers) {
+        return super.keyPressed(keyCode, scanCode, modifiers);
     }
 
     @Override

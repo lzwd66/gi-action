@@ -11,6 +11,7 @@ import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.texture.TextureAtlasSprite;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.FastColor;
 import net.minecraft.util.Mth;
 import net.minecraft.world.effect.MobEffectInstance;
 
@@ -35,8 +36,13 @@ final class ActionHud {
     private static final int TILE = 32;
     private static final int ATLAS_WIDTH = TILE * 2;
     private static final int ATLAS_HEIGHT = TILE * 4;
+    private static final int FULL_BRIGHTNESS = 0xFFFFFFFF;
+    private static final int COOLDOWN_SHADE = 0xFF555555;
+    private static final int EMPTY_BURST_SHADE = 0xFF777777;
     private static final ResourceLocation SKILLS =
             ResourceLocation.fromNamespaceAndPath(GIAction.MOD_ID, "textures/gui/skills.png");
+    private static final ResourceLocation NEUTRAL_SKILLS =
+            ResourceLocation.fromNamespaceAndPath(GIAction.MOD_ID, "textures/gui/skills_neutral.png");
 
     private static final List<Action> NAVIGATION = List.of(Action.CHARACTER, Action.INVENTORY, Action.QUESTS,
             Action.WISH, Action.JOURNAL, Action.EVENTS, Action.WONDERLANDS);
@@ -184,7 +190,7 @@ final class ActionHud {
         if (!selected) {
             boolean burstReady = member.burstReady(now);
             if (burstReady) {
-                sprite(graphics, index, 1, target.x - 19, target.y + 1, 17);
+                tintedSprite(graphics, NEUTRAL_SKILLS, index, 1, target.x - 19, target.y + 1, 17, accent, 1);
             }
             ActionParty.Cooldown cooldown = party.switchCooldown(now);
             if (cooldown.isRunning()) {
@@ -200,34 +206,45 @@ final class ActionHud {
         int index = party.selectedIndex();
         boolean burst = target.action == Action.BURST;
         ActionParty.Cooldown cooldown = burst ? member.burstCooldown(now) : member.skillCooldown(now);
+        boolean coolingDown = cooldown.isRunning();
         int column = burst ? 1 : 0;
         int size = target.width;
+        int element = member.character.color();
+        ResourceLocation texture = burst ? NEUTRAL_SKILLS : SKILLS;
+        int tint = burst ? element : FULL_BRIGHTNESS;
 
-        if (hover || burst && member.isCharged()) {
+        if (!coolingDown && (hover || burst && member.isCharged())) {
             float pulse = 0.61F + 0.16F * (float) Math.sin(now / 170.0);
-            graphics.setColor(1, 1, 1, hover ? 0.83F : pulse);
-            sprite(graphics, index, column, target.x - 3, target.y - 3, size + 6);
-            graphics.setColor(1, 1, 1, 1);
+            float alpha = hover ? 0.83F : pulse;
+            tintedSprite(graphics, texture, index, column, target.x - 3, target.y - 3, size + 6, tint, alpha);
         }
 
-        if (burst && !member.isCharged()) {
-            graphics.setColor(0.48F, 0.55F, 0.62F, 1);
-            sprite(graphics, index, column, target.x, target.y, size);
-            graphics.setColor(1, 1, 1, 1);
+        if (burst) {
             int filled = Math.round(size * member.charge());
+            if (filled < size) {
+                int shade = coolingDown ? COOLDOWN_SHADE : EMPTY_BURST_SHADE;
+                int baseTint = FastColor.ARGB32.multiply(element, shade);
+                tintedSprite(graphics, texture, index, column, target.x, target.y, size, baseTint, 1);
+            }
             if (filled > 0) {
                 graphics.enableScissor(target.x, target.bottom() - filled, target.right(), target.bottom());
-                sprite(graphics, index, column, target.x, target.y, size);
+                tintedSprite(graphics, texture, index, column, target.x, target.y, size, tint, 1);
                 graphics.disableScissor();
             }
         } else {
-            sprite(graphics, index, column, target.x, target.y, size);
+            int skillTint = coolingDown ? COOLDOWN_SHADE : tint;
+            tintedSprite(graphics, texture, index, column, target.x, target.y, size, skillTint, 1);
         }
 
-        if (cooldown.isRunning()) {
+        if (coolingDown) {
             drawCooldown(graphics, font, target, cooldown);
         }
-        graphics.drawCenteredString(font, keyLabel(target.action.key), target.centerX(), target.bottom() + 2, TEXT);
+
+        int labelColor = burst ? element : TEXT;
+        if (coolingDown) {
+            labelColor = FastColor.ARGB32.multiply(labelColor, COOLDOWN_SHADE);
+        }
+        graphics.drawCenteredString(font, keyLabel(target.action.key), target.centerX(), target.bottom() + 2, labelColor);
     }
 
     private static void drawCooldown(GuiGraphics graphics, Font font, Target target, ActionParty.Cooldown cooldown) {
@@ -289,8 +306,11 @@ final class ActionHud {
         }
     }
 
-    private static void sprite(GuiGraphics graphics, int row, int column, int x, int y, int size) {
-        graphics.blit(SKILLS, x, y, size, size, column * TILE, row * TILE, TILE, TILE, ATLAS_WIDTH, ATLAS_HEIGHT);
+    private static void tintedSprite(GuiGraphics graphics, ResourceLocation texture, int row, int column,
+                                     int x, int y, int size, int tint, float alpha) {
+        graphics.setColor((tint >> 16 & 255) / 255F, (tint >> 8 & 255) / 255F, (tint & 255) / 255F, alpha);
+        graphics.blit(texture, x, y, size, size, column * TILE, row * TILE, TILE, TILE, ATLAS_WIDTH, ATLAS_HEIGHT);
+        graphics.setColor(1, 1, 1, 1);
     }
 
     private static void plate(GuiGraphics graphics, Target target, int edge) {
