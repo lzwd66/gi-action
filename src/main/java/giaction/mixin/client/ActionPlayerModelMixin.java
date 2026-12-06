@@ -3,20 +3,52 @@ package giaction.mixin.client;
 import giaction.client.ActionPlayerAnimation;
 import giaction.client.ClientActionMotion;
 import net.minecraft.client.model.PlayerModel;
+import net.minecraft.client.model.geom.ModelPart;
+import net.minecraft.client.model.geom.PartPose;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(PlayerModel.class)
 abstract class ActionPlayerModelMixin {
+    @Unique private ModelPart[] giaction$parts;
+    @Unique private PartPose[] giaction$vanillaPose;
+    @Unique private boolean giaction$hasPose;
+
+    @Inject(method = "setupAnim(Lnet/minecraft/world/entity/LivingEntity;FFFFF)V", at = @At("HEAD"))
+    private void giaction$restorePose(LivingEntity entity, float stride, float strength, float age,
+                                     float headYaw, float headPitch, CallbackInfo callback) {
+        if (giaction$hasPose) {
+            for (int index = 0; index < giaction$parts.length; index++) {
+                var part = giaction$parts[index];
+                var pose = giaction$vanillaPose[index];
+                part.setPos(pose.x, pose.y, pose.z);
+                part.setRotation(pose.xRot, pose.yRot, pose.zRot);
+            }
+            giaction$hasPose = false;
+        }
+    }
+
     @Inject(method = "setupAnim(Lnet/minecraft/world/entity/LivingEntity;FFFFF)V", at = @At("TAIL"))
     private void giaction$animate(LivingEntity entity, float stride, float strength, float age,
                                  float headYaw, float headPitch, CallbackInfo callback) {
         if (entity instanceof Player player && ClientActionMotion.animates(player)) {
-            ActionPlayerAnimation.pose((PlayerModel<?>) (Object) this, player, stride, strength, age);
+            var model = (PlayerModel<?>) (Object) this;
+            if (giaction$parts == null) {
+                giaction$parts = new ModelPart[]{model.head, model.body, model.rightArm, model.leftArm,
+                        model.rightLeg, model.leftLeg, model.hat, model.jacket, model.rightSleeve,
+                        model.leftSleeve, model.rightPants, model.leftPants};
+                giaction$vanillaPose = new PartPose[giaction$parts.length];
+            }
+            for (int index = 0; index < giaction$parts.length; index++) {
+                giaction$vanillaPose[index] = giaction$parts[index].storePose();
+            }
+            giaction$hasPose = true;
+            ActionPlayerAnimation.pose(model, player, stride, strength, age);
         }
     }
 }

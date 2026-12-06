@@ -149,6 +149,13 @@ public final class ClientActionMotion {
         return CLIMB_JUMP_HEIGHT * (before * before - after * after);
     }
 
+    static float mantleAnimationTime(Player entity, float fallback, float partialTick) {
+        if (entity != player) {
+            return fallback;
+        }
+        return mantle == null ? 0 : Math.max(0, mantleTick - 1 + partialTick);
+    }
+
     public static Vec3 dashInput(Player entity, Vec3 input) {
         if (entity != player || !ActionMode.isActive() || !ActionMotion.of(entity).giaction$dashing()) {
             return input;
