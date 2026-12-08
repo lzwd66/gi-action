@@ -4,7 +4,7 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.saveddata.SavedData;
 
-final class ArtifactBalance extends SavedData {
+public final class ArtifactBalance extends SavedData {
     static final int MAX_BALANCE = 999_999_999;
     private final CompoundTag accounts;
 
@@ -21,6 +21,20 @@ final class ArtifactBalance extends SavedData {
     Amount get(ServerPlayer player) {
         CompoundTag account = accounts.getCompound(player.getUUID().toString());
         return new Amount(clamp(account.getInt("Experience")), clamp(account.getInt("Funds")));
+    }
+
+    public static int funds(ServerPlayer player) {
+        return forPlayer(player).get(player).funds();
+    }
+
+    public static boolean spendFunds(ServerPlayer player, int funds) {
+        ArtifactBalance balance = forPlayer(player);
+        Amount current = balance.get(player);
+        if (funds < 0 || current.funds() < funds) {
+            return false;
+        }
+        balance.set(player, new Amount(current.experience(), current.funds() - funds));
+        return true;
     }
 
     private static int clamp(int amount) {

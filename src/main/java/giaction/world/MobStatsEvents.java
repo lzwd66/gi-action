@@ -1,9 +1,7 @@
 package giaction.world;
 
 import giaction.GIAction;
-import giaction.party.ServerParty;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
@@ -24,6 +22,7 @@ import java.util.UUID;
 @Mod.EventBusSubscriber(modid = GIAction.MOD_ID)
 public final class MobStatsEvents {
     private static final int[] SPAWN_LEVELS = {5, 15, 25, 35, 50, 65, 75, 88, 100};
+    private static final double MOB_ENVIRONMENTAL_DAMAGE_MULTIPLIER = 0.2;
 
     private MobStatsEvents() {}
 
@@ -57,15 +56,14 @@ public final class MobStatsEvents {
             return;
         }
         var owner = event.getSource().getEntity();
-        int victimUnit = victim instanceof Player ? MobStats.PLAYER_HEALTH_UNIT : MobStats.MOB_HEALTH_UNIT;
+        if (owner instanceof Player) {
+            return;
+        }
         double amount = event.getAmount();
-        // Owned damage uses the victim's display unit, so it cancels when converted back to engine health.
-        if (owner instanceof ServerPlayer player) {
-            amount *= MobStats.attackMultiplier(ServerParty.currentCharacterLevel(player));
-        } else if (owner instanceof LivingEntity living) {
+        if (owner instanceof LivingEntity living) {
             amount *= MobStats.attackMultiplier(MobStats.of(living).giaction$level());
-        } else {
-            amount *= MobStats.PLAYER_HEALTH_UNIT / (double) victimUnit;
+        } else if (!(victim instanceof Player)) {
+            amount *= MOB_ENVIRONMENTAL_DAMAGE_MULTIPLIER;
         }
         event.setAmount((float) Math.min(amount, Float.MAX_VALUE));
     }

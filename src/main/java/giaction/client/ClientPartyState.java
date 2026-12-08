@@ -17,6 +17,12 @@ public final class ClientPartyState {
         ActionMode.updateParty(party);
     }
 
+    public static void receiveCharacterBalance(int funds, int experience) {
+        if (net.minecraft.client.Minecraft.getInstance().screen instanceof ActionCharacterScreen screen) {
+            screen.receiveBalance(funds, experience);
+        }
+    }
+
     public static void receiveAppearance(UUID player, PartyCharacter character) {
         ResourceLocation skin = character == null ? null : character.customSkin();
         if (skin == null) {

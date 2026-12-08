@@ -38,6 +38,12 @@ public final class PartyPortrait {
         graphics.blit(skin, x, y, size, size, 40, 8, 8, 8, 64, 64);
     }
 
+    static void drawSide(GuiGraphics graphics, Minecraft minecraft, PartyCharacter character, int x, int y, int size) {
+        ResourceLocation skin = skin(minecraft, character, playerInfo(minecraft));
+        graphics.blit(skin, x, y, size, size, 0, 8, 8, 8, 64, 64);
+        graphics.blit(skin, x, y, size, size, 32, 8, 8, 8, 64, 64);
+    }
+
     static RemotePlayer preview(Minecraft minecraft, PartyCharacter character) {
         return new Preview(minecraft, character);
     }

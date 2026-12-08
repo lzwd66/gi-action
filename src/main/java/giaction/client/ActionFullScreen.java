@@ -84,7 +84,7 @@ abstract class ActionFullScreen extends Screen {
     }
 
     @Override
-    public final boolean isPauseScreen() {
+    public boolean isPauseScreen() {
         return false;
     }
 
@@ -135,7 +135,7 @@ abstract class ActionFullScreen extends Screen {
 
         @Override
         public boolean isPauseScreen() {
-            return false;
+            return target != null && target.isPauseScreen();
         }
     }
 }

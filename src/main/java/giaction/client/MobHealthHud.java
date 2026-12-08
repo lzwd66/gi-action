@@ -1,6 +1,7 @@
 package giaction.client;
 
 import giaction.GIAction;
+import giaction.world.HealthUnits;
 import giaction.world.MobStats;
 import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
@@ -12,7 +13,6 @@ import net.minecraft.client.renderer.RenderType;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.ClientPlayerNetworkEvent;
 import net.minecraftforge.client.event.CustomizeGuiOverlayEvent;
@@ -22,6 +22,7 @@ import net.minecraftforge.fml.common.Mod;
 import org.joml.Matrix4f;
 
 import java.util.Map;
+import java.util.Locale;
 import java.util.UUID;
 import java.util.WeakHashMap;
 
@@ -64,12 +65,12 @@ public final class MobHealthHud {
         MultiBufferSource buffers = event.getMultiBufferSource();
         long now = Util.getMillis();
         if (showBar) {
-            double max = displayMax(entity);
-            float ratio = entity.getHealth() / entity.getMaxHealth();
+            float max = entity.getMaxHealth();
+            float ratio = entity.getHealth() / max;
             HealthBar bar = entityBar(entity, ratio, max, now);
             bar.draw((x1, y1, x2, y2, color) -> fill(buffers, matrix, x1, y1, x2, y2, color),
                     -37, 2, 74, 5, HealthBar.DARK_RED, HealthBar.RED, now);
-            drawLabel(mc.font, matrix, buffers, vitals(entity, max), -9);
+            drawLabel(mc.font, matrix, buffers, vitals(entity), -9);
         } else {
             drawLabel(mc.font, matrix, buffers, Component.translatable("gui.giaction.mob_level", stats.giaction$level()), 0);
         }
@@ -95,10 +96,10 @@ public final class MobHealthHud {
         HealthBar bar;
         Component label = boss.getName();
         if (entity != null) {
-            double max = displayMax(entity);
-            ratio = entity.getHealth() / entity.getMaxHealth();
+            float max = entity.getMaxHealth();
+            ratio = entity.getHealth() / max;
             bar = entityBar(entity, ratio, max, now);
-            label = label.copy().append("  ").append(vitals(entity, max));
+            label = label.copy().append("  ").append(vitals(entity));
         } else {
             bar = GENERIC_BOSSES.computeIfAbsent(boss, ignored -> new HealthBar());
             bar.update(ratio, 1, now);
@@ -123,23 +124,26 @@ public final class MobHealthHud {
         return null;
     }
 
-    private static double displayMax(LivingEntity entity) {
-        var stats = MobStats.of(entity);
-        return MobStats.maxHealth(entity.getAttributeValue(Attributes.MAX_HEALTH),
-                stats.giaction$level(), stats.giaction$coopPlayers());
-    }
-
     private static HealthBar entityBar(LivingEntity entity, float ratio, double max, long now) {
         var bar = ENTITY_BARS.computeIfAbsent(entity, ignored -> new HealthBar());
         bar.update(ratio, max, now);
         return bar;
     }
 
-    private static Component vitals(LivingEntity entity, double max) {
-        double health = entity.getHealth() >= entity.getMaxHealth() ? max
-                : Math.min(max, Math.rint((double) entity.getHealth() * MobStats.MOB_HEALTH_UNIT));
+    private static Component vitals(LivingEntity entity) {
+        double health = entity.getHealth();
+        String displayed = ActionMode.isActive()
+                ? HealthBar.display(Math.rint(HealthUnits.MOB.display(health)))
+                : vanillaLabel(health);
         return Component.translatable("gui.giaction.mob_vitals", MobStats.of(entity).giaction$level(),
-                HealthBar.display(health));
+                displayed);
+    }
+
+    private static String vanillaLabel(double health) {
+        if (health == Math.rint(health) || health >= 1e7) {
+            return HealthBar.display(health);
+        }
+        return String.format(Locale.ROOT, "%.2f", health);
     }
 
     private static void drawLabel(Font font, Matrix4f matrix, MultiBufferSource buffers, Component label, int y) {

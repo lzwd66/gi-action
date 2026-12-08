@@ -23,7 +23,7 @@ import java.util.WeakHashMap;
 
 @Mod.EventBusSubscriber(modid = GIAction.MOD_ID)
 public final class ServerActionMotion {
-    private static final int CLIMB_HOLD_TICKS = 12;
+    private static final int CLIMB_HOLD_TICKS = 6;
     private static final int DASH_TICKS = 8;
     private static final int DASH_COOLDOWN_TICKS = 12;
     private static final int DASH_WINDOW_TICKS = 40;

@@ -15,7 +15,7 @@ import net.minecraftforge.network.simple.SimpleChannel;
 import java.util.UUID;
 
 public final class PartyNetwork {
-    private static final String VERSION = "2";
+    private static final String VERSION = "3";
     private static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             ResourceLocation.fromNamespaceAndPath(GIAction.MOD_ID, "party"), () -> VERSION,
             VERSION::equals, VERSION::equals);
@@ -66,6 +66,25 @@ public final class PartyNetwork {
                 .consumerMainThread((message, context) -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT,
                         () -> () -> ClientPartyState.receiveAppearance(message.player, message.character)))
                 .add();
+        CHANNEL.messageBuilder(CharacterAction.class, 5, NetworkDirection.PLAY_TO_SERVER)
+                .encoder((message, buffer) -> {
+                    buffer.writeNullable(message.character, FriendlyByteBuf::writeEnum);
+                    buffer.writeVarInt(message.units);
+                })
+                .decoder(buffer -> new CharacterAction(buffer.readNullable(bytes -> bytes.readEnum(PartyCharacter.class)),
+                        buffer.readVarInt()))
+                .consumerMainThread((message, context) ->
+                        ServerParty.characterAction(context.get().getSender(), message.character, message.units))
+                .add();
+        CHANNEL.messageBuilder(CharacterBalance.class, 6, NetworkDirection.PLAY_TO_CLIENT)
+                .encoder((message, buffer) -> {
+                    buffer.writeVarInt(message.funds);
+                    buffer.writeVarInt(message.experience);
+                })
+                .decoder(buffer -> new CharacterBalance(buffer.readVarInt(), buffer.readVarInt()))
+                .consumerMainThread((message, context) -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT,
+                        () -> () -> ClientPartyState.receiveCharacterBalance(message.funds, message.experience)))
+                .add();
     }
 
     public static void setMode(boolean active) {
@@ -78,6 +97,14 @@ public final class PartyNetwork {
 
     public static void edit(int slot, PartyCharacter choice) {
         CHANNEL.sendToServer(new Edit(slot, choice));
+    }
+
+    public static void characterAction(PartyCharacter character, int units) {
+        CHANNEL.sendToServer(new CharacterAction(character, units));
+    }
+
+    static void sendCharacterBalance(ServerPlayer player, int funds, int experience) {
+        CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), new CharacterBalance(funds, experience));
     }
 
     static void sendParty(ServerPlayer player, PartyConfiguration party) {
@@ -97,4 +124,6 @@ public final class PartyNetwork {
     private record Select(int slot) {}
     private record Edit(int slot, PartyCharacter choice) {}
     private record Appearance(UUID player, PartyCharacter character) {}
+    private record CharacterAction(PartyCharacter character, int units) {}
+    private record CharacterBalance(int funds, int experience) {}
 }

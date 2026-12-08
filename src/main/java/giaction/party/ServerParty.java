@@ -1,6 +1,7 @@
 package giaction.party;
 
 import giaction.GIAction;
+import giaction.artifact.table.ArtifactBalance;
 import giaction.interaction.InteractionNetwork;
 import giaction.movement.ServerActionMotion;
 import net.minecraft.Util;
@@ -11,8 +12,12 @@ import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.StringTag;
 import net.minecraft.nbt.Tag;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.ai.attributes.AttributeModifier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
 import net.minecraftforge.event.entity.player.PlayerEvent;
+import net.minecraftforge.event.entity.player.PlayerXpEvent;
+import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import org.joml.Vector3f;
@@ -27,6 +32,7 @@ import java.util.UUID;
 public final class ServerParty {
     private static final String DATA_KEY = "GIActionParty";
     private static final Map<UUID, Session> SESSIONS = new HashMap<>();
+    private static final UUID CHARACTER_HEALTH = UUID.fromString("552e1afb-f634-4928-b3de-f8a93805beef");
 
     private ServerParty() {}
 
@@ -41,10 +47,15 @@ public final class ServerParty {
         if (active) {
             Session session = SESSIONS.computeIfAbsent(player.getUUID(), ignored -> new Session(load(player)));
             save(player, session.party);
+            applyCharacterHealth(player, session.party);
             PartyNetwork.sendParty(player, session.party);
             PartyNetwork.broadcastAppearance(player, session.party.selected());
-        } else if (SESSIONS.remove(player.getUUID()) != null) {
-            PartyNetwork.broadcastAppearance(player, null);
+        } else {
+            Session session = SESSIONS.remove(player.getUUID());
+            if (session != null) {
+                applyTravelerHealth(player, session.party.levels());
+                PartyNetwork.broadcastAppearance(player, null);
+            }
         }
     }
 
@@ -71,23 +82,73 @@ public final class ServerParty {
         }
     }
 
-    private static Session session(ServerPlayer player) {
-        return player == null ? null : SESSIONS.get(player.getUUID());
+    static void characterAction(ServerPlayer player, PartyCharacter character, int units) {
+        Session session = session(player);
+        if (session == null || !player.isAlive() || player.isSpectator()) {
+            return;
+        }
+        if (character != null && session.party.levels().owns(character)) {
+            CharacterProgress progress = session.party.levels().progress(character);
+            CharacterProgress next = progress;
+            if (units == -1 && progress.canAscend()) {
+                var costs = CharacterMaterials.costs(progress);
+                if (costs.stream().allMatch(cost -> cost.owned(player.getInventory()) >= cost.amount())) {
+                    costs.forEach(cost -> cost.consume(player.getInventory()));
+                    player.getInventory().setChanged();
+                    player.inventoryMenu.broadcastChanges();
+                    next = progress.ascend();
+                }
+            } else if (units > 0 && progress.canGainExperience()) {
+                long xp = (long) units * CharacterProgress.UNIT;
+                long funds = (long) units * CharacterProgress.FUNDS_PER_UNIT;
+                if (xp <= VanillaExperience.available(player) && funds <= Integer.MAX_VALUE
+                        && ArtifactBalance.spendFunds(player, (int) funds)) {
+                    VanillaExperience.spend(player, (int) xp);
+                    next = progress.gain((int) xp);
+                }
+            }
+            updateLevels(player, session, session.party, session.party.levels().with(character, next));
+        }
+        PartyNetwork.sendCharacterBalance(player, ArtifactBalance.funds(player), VanillaExperience.available(player));
     }
 
-    public static int currentCharacterLevel(ServerPlayer player) {
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    public static void onPickupExperience(PlayerXpEvent.PickupXp event) {
+        if (!(event.getEntity() instanceof ServerPlayer player)) {
+            return;
+        }
         Session session = session(player);
-        if (session != null) {
-            PartyCharacter selected = session.party.selected();
-            return selected == null ? 0 : session.party.levels().level(selected);
+        PartyConfiguration party = session == null ? load(player) : session.party;
+        if (party.members().isEmpty()) {
+            return;
         }
-        CompoundTag data = storedParty(player);
-        CharacterLevels levels = CharacterLevels.load(data.getCompound("CharacterLevels"));
-        PartyCharacter selected = PartyCharacter.fromId(data.getString("Selected"));
-        if (selected == null || !levels.owns(selected)) {
-            selected = levels.firstOwned();
+        int members = party.members().size();
+        int perMember = (int) ((event.getOrb().getValue() + (long) members - 1) / members);
+        var levels = party.levels();
+        for (PartyCharacter character : party.members()) {
+            levels = levels.with(character, levels.progress(character).gain(perMember));
         }
-        return selected == null ? 0 : levels.level(selected);
+        updateLevels(player, session, party, levels);
+    }
+
+    private static void updateLevels(ServerPlayer player, Session session, PartyConfiguration party,
+                                     CharacterLevels levels) {
+        if (levels == party.levels()) {
+            return;
+        }
+        var next = new PartyConfiguration(party.members(), party.selected(), levels);
+        if (session == null) {
+            save(player, next);
+            if (hasCharacterHealth(player) && levels.level(PartyCharacter.TRAVELER) != party.levels().level(PartyCharacter.TRAVELER)) {
+                applyTravelerHealth(player, levels);
+            }
+        } else {
+            update(player, session, next);
+        }
+    }
+
+    private static Session session(ServerPlayer player) {
+        return player == null ? null : SESSIONS.get(player.getUUID());
     }
 
     private static boolean update(ServerPlayer player, Session session, PartyConfiguration next) {
@@ -97,11 +158,76 @@ public final class ServerParty {
         }
         session.party = next;
         save(player, next);
+        applyCharacterHealth(player, next);
         PartyNetwork.sendParty(player, next);
         if (before.selected() != next.selected()) {
             PartyNetwork.broadcastAppearance(player, next.selected());
         }
         return true;
+    }
+
+    @SubscribeEvent
+    public static void onRespawn(PlayerEvent.PlayerRespawnEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player) {
+            Session session = session(player);
+            if (session != null) {
+                applyCharacterHealth(player, session.party);
+            }
+        }
+    }
+
+    @SubscribeEvent
+    public static void onClone(PlayerEvent.Clone event) {
+        if (event.getEntity() instanceof ServerPlayer player && session(player) == null
+                && hasCharacterHealth(event.getOriginal())) {
+            applyTravelerHealth(player, load(player).levels());
+        }
+    }
+
+    @SubscribeEvent
+    public static void onLogin(PlayerEvent.PlayerLoggedInEvent event) {
+        if (event.getEntity() instanceof ServerPlayer player && hasCharacterHealth(player)) {
+            applyTravelerHealth(player, load(player).levels());
+        }
+    }
+
+    private static boolean hasCharacterHealth(Player player) {
+        var attribute = player.getAttribute(Attributes.MAX_HEALTH);
+        return attribute != null && attribute.getModifier(CHARACTER_HEALTH) != null;
+    }
+
+    private static void applyCharacterHealth(ServerPlayer player, PartyConfiguration party) {
+        PartyCharacter selected = party.selected();
+        applyCharacterHealth(player, selected == null ? null : party.levels().progress(selected));
+    }
+
+    private static void applyTravelerHealth(ServerPlayer player, CharacterLevels levels) {
+        PartyCharacter traveler = PartyCharacter.TRAVELER;
+        applyCharacterHealth(player, levels.owns(traveler) ? levels.progress(traveler) : null);
+    }
+
+    private static void applyCharacterHealth(ServerPlayer player, CharacterProgress progress) {
+        var attribute = player.getAttribute(Attributes.MAX_HEALTH);
+        if (attribute == null) {
+            return;
+        }
+        var previous = attribute.getModifier(CHARACTER_HEALTH);
+        if (progress == null && previous == null) {
+            return;
+        }
+        double adjustment = progress == null ? 0 : progress.vanillaMaxHealth() - attribute.getBaseValue();
+        if (progress != null && previous != null && previous.getAmount() == adjustment) {
+            return;
+        }
+        float ratio = player.getHealth() / player.getMaxHealth();
+        attribute.removeModifier(CHARACTER_HEALTH);
+        if (progress != null) {
+            attribute.addPermanentModifier(new AttributeModifier(CHARACTER_HEALTH, "GI Action character health",
+                    adjustment, AttributeModifier.Operation.ADDITION));
+        }
+        if (player.isAlive()) {
+            player.setHealth(ratio * player.getMaxHealth());
+        }
     }
 
     @SubscribeEvent

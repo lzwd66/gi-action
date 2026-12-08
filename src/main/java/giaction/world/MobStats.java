@@ -11,8 +11,6 @@ import java.util.function.IntSupplier;
 
 public interface MobStats {
     int BASE_LEVEL = 20;
-    int PLAYER_HEALTH_UNIT = 100;
-    int MOB_HEALTH_UNIT = 500;
     int MAX_COOP_PLAYERS = 5;
 
     static boolean appliesTo(LivingEntity entity) {
@@ -23,10 +21,12 @@ public interface MobStats {
         return (MobStats) entity;
     }
 
-    static double maxHealth(double vanillaHealth, int level, int players) {
+    static float maxHealth(double vanillaHealth, int level, int players) {
         double coop = 1 + 0.5 * (Math.min(Math.max(1, players), MAX_COOP_PLAYERS) - 1);
-        double scaled = Math.ceil(vanillaHealth * MOB_HEALTH_UNIT * Math.pow(3, (level - 20.0) / 30) * coop);
-        return Math.max(1, Math.min(scaled, (double) Float.MAX_VALUE * MOB_HEALTH_UNIT));
+        double scaled = vanillaHealth * Math.pow(3, (level - (double) BASE_LEVEL) / 30) * coop;
+        // Preserve the existing rounding rule of one GI mob health unit.
+        double rounded = HealthUnits.MOB.vanilla(Math.max(1, Math.ceil(HealthUnits.MOB.display(scaled))));
+        return (float) Math.min(rounded, Float.MAX_VALUE);
     }
 
     static double attackMultiplier(int level) {

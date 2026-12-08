@@ -1,37 +1,881 @@
 package giaction.client;
 
+import giaction.GIAction;
+import giaction.party.CharacterMaterials;
+import giaction.party.CharacterProgress;
+import giaction.party.PartyCharacter;
+import giaction.party.PartyNetwork;
+import giaction.party.VanillaExperience;
+import giaction.world.HealthUnits;
+import net.minecraft.Util;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
+import net.minecraft.client.gui.components.EditBox;
+import net.minecraft.client.gui.components.Tooltip;
+import net.minecraft.client.gui.screens.inventory.InventoryScreen;
+import net.minecraft.client.player.RemotePlayer;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.Mth;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import org.joml.Quaternionf;
+import org.lwjgl.glfw.GLFW;
+
+import java.text.NumberFormat;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.EnumMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Objects;
 
 final class ActionCharacterScreen extends ActionFullScreen {
+    private static final ResourceLocation BACKGROUND =
+            ResourceLocation.fromNamespaceAndPath(GIAction.MOD_ID, "textures/gui/character_background.png");
+    private static final String PREFIX = "gui.giaction.character.";
+    private static final String[] TABS = {"attributes", "weapons", "artifacts", "constellation", "talents", "profile"};
+    private static final String[] ELEMENTS = {"pyro", "hydro", "anemo", "electro", "cryo", "dendro", "geo", "physical"};
+    private static final int HEADER = 32;
+    private static final int INK = 0xFF241C2C;
+    private static final int PAPER = 0xFFF5EDF8;
+    private static final int BAD = 0xFFAA2525;
+    private static final int XP_EARNED = 0xFF2ACCE9;
+    private static final int XP_TRACK = 0xFF0E3D6F;
+    private static final int XP_PREVIEW = 0xFF1C85AC;
+    private static final int STAT_PREVIEW = 0xFFE6CC8E;
+    private static final int LEVEL_PREVIEW = 0xFFFFDC62;
+    private static final long LEVEL_BOUNCE_MS = 135;
+    private static final long STAT_SLIDE_MS = 170;
+    private static final int XP_MAX_DIGITS = 10;
+    private static final ItemStack GOLD = new ItemStack(Items.GOLD_INGOT);
+    private static final long BALANCE_TIMEOUT = 2500;
     private final ActionParty party;
+    private final EnumMap<PartyCharacter, RemotePlayer> previews = new EnumMap<>(PartyCharacter.class);
+    private PartyCharacter character;
+    private List<PartyCharacter> owned = List.of();
+    private View view = View.ATTRIBUTES;
+    private int tab;
+    private int panelX;
+    private int panelWidth;
+    private int tabWidth;
+    private int statStep;
+    private int detailsTop;
+    private int detailsBottom;
+    private int detailsX;
+    private int detailsWidth;
+    private int detailsRow;
+    private CharacterProgress shownProgress;
+    private EditBox amount;
+    private Button confirm;
+    private Button minus;
+    private Button plus;
+    private Button autofill;
+    private int funds = -1;
+    private int receivedExperience;
+    private int lastLocalExperience;
+    private long pendingSince = -1;
+    private UpgradeRequest upgradeRequest;
+    private CharacterUpgradeAnimation upgradeAnimation;
+    private int previewLevels;
+    private long bounceAt = -1;
+    private long bounceUntil = -1;
+    private float statSlideFrom;
+    private int statPreviewWidth;
+    private boolean statSlideOpen;
+    private long statSlideAt;
+    private double detailScroll;
+    private boolean dragging;
+    private float yaw;
+    private float pitch;
+    private float zoom = 1;
+    private float targetZoom = 1;
+    private long zoomAt;
+    private float zoomFrom = 1;
 
     ActionCharacterScreen(ActionParty party) {
-        super(Component.translatable("key.giaction.character"));
+        super(text("title"));
         this.party = party;
+        character = party.configuration().selected();
+    }
+
+    @Override
+    public boolean isPauseScreen() {
+        return true;
     }
 
     @Override
     protected void init() {
-        addRenderableWidget(Button.builder(Component.translatable("gui.back"), button -> onClose())
-                .bounds(width / 2 - 45, height / 2 + 25, 90, 20)
-                .build());
+        String oldAmount = amount == null ? "0" : normalizedAmount();
+        amount = null;
+        confirm = null;
+        dragging = false;
+        owned = Arrays.stream(PartyCharacter.values()).filter(party.configuration().levels()::owns).toList();
+        if (!owned.contains(character)) {
+            character = owned.contains(party.configuration().selected()) ? party.configuration().selected()
+                    : owned.isEmpty() ? null : owned.get(0);
+        }
+        shownProgress = progress();
+        int widestTab = Arrays.stream(TABS).mapToInt(key -> font.width(text(key))).max().orElse(0);
+        tabWidth = Mth.clamp(Math.max(width / 7, widestTab + 9), 57, Math.max(57, Math.min(width / 4, 104)));
+        panelWidth = view == View.UPGRADE ? Mth.clamp(width * 48 / 100, 142, 284)
+                : Mth.clamp(width * 36 / 100, 111, 215);
+        panelX = width - panelWidth - 12;
+        statStep = Mth.clamp((height - HEADER - 23) / 10, 12, 24);
+        detailsX = Math.max(10, (width - 548) / 2);
+        detailsWidth = width - 2 * detailsX;
+        detailsTop = HEADER + 7;
+        detailsBottom = height - 10;
+        detailsRow = Mth.clamp(height / 15, 15, 23);
+        button(width - 60, 7, 52, 20, Component.translatable("gui.back"), this::onClose);
+        switch (view) {
+            case ATTRIBUTES -> initAttributes();
+            case UPGRADE -> initUpgrade(oldAmount);
+            case DETAILS -> { }
+        }
+    }
+
+    private void initAttributes() {
+        int step = Mth.clamp((height - HEADER - 14) / 6, 18, 26);
+        for (int i = 0; i < TABS.length; i++) {
+            int index = i;
+            button(8, HEADER + 16 + i * step, tabWidth, step - 2, text(TABS[i]), () -> selectTab(index));
+        }
+        button(8, HEADER + 1, 17, 13, Component.literal("W"), () -> selectTab(tab - 1));
+        button(28, HEADER + 1, 17, 13, Component.literal("S"), () -> selectTab(tab + 1));
+        if (owned.size() > 0) {
+            int slot = Mth.clamp((width - 162) / owned.size(), 12, 26);
+            int start = (width - owned.size() * slot) / 2;
+            button(start - 22, 7, 18, 20, Component.literal("Q"), () -> cycle(-1));
+            for (int i = 0; i < owned.size(); i++) {
+                PartyCharacter candidate = owned.get(i);
+                addRenderableWidget(new Portrait(candidate, start + i * slot, 5, slot - 2));
+            }
+            button(start + owned.size() * slot + 2, 7, 18, 20, Component.literal("E"), () -> cycle(1));
+        }
+        if (character != null && tab == 0) {
+            button(panelX, detailsButtonY(), panelWidth, 18, text("details"), () -> show(View.DETAILS));
+            button(panelX, height - 26, panelWidth, 20, text("upgrade"), () -> show(View.UPGRADE));
+        }
+    }
+
+    private void initUpgrade(String oldAmount) {
+        if (shownProgress == null) {
+            return;
+        }
+        int y = height - 68;
+        if (shownProgress.canGainExperience()) {
+            int fieldWidth = Math.max(26, panelWidth - 108);
+            minus = button(panelX, y, 17, 18, Component.literal("-"), () -> changeAmount(-1));
+            amount = new EditBox(font, panelX + 20, y, fieldWidth, 18, text("experience"));
+            amount.setMaxLength(XP_MAX_DIGITS);
+            amount.setFilter(value -> value.chars().allMatch(c -> c >= '0' && c <= '9'));
+            amount.setValue(oldAmount);
+            amount.setResponder(value -> updateUpgradeButton());
+            addRenderableWidget(amount);
+            plus = button(panelX + 23 + fieldWidth, y, 17, 18, Component.literal("+"), () -> changeAmount(1));
+            autofill = button(panelX + panelWidth - 46, y, 46, 18, text("autofill"), this::autoFill);
+        }
+        Component action = shownProgress.maxed() ? text("maxed") : text(shownProgress.canAscend() ? "ascend" : "upgrade");
+        confirm = button(panelX, height - 26, panelWidth, 20, action, this::submit);
+        updateUpgradeButton();
+    }
+
+    private Button button(int x, int y, int w, int h, Component title, Runnable onPress) {
+        return addRenderableWidget(Button.builder(title, ignored -> onPress.run()).bounds(x, y, w, h).build());
+    }
+
+    private CharacterProgress progress() {
+        return character == null ? null : party.configuration().levels().progress(character);
+    }
+
+    private void selectTab(int index) {
+        int next = Math.floorMod(index, TABS.length);
+        if (tab != next) {
+            tab = next;
+            rebuildWidgets();
+        }
+    }
+
+    private void cycle(int direction) {
+        if (!owned.isEmpty()) {
+            selectCharacter(owned.get(Math.floorMod(owned.indexOf(character) + direction, owned.size())));
+        }
+    }
+
+    private void selectCharacter(PartyCharacter next) {
+        if (character != next) {
+            character = next;
+            yaw = pitch = 0;
+            zoom = zoomFrom = targetZoom = 1;
+            rebuildWidgets();
+        }
+    }
+
+    private void show(View next) {
+        view = next;
+        detailScroll = 0;
+        upgradeRequest = null;
+        upgradeAnimation = null;
+        previewLevels = 0;
+        bounceAt = bounceUntil = -1;
+        statSlideFrom = 0;
+        statSlideOpen = false;
+        statSlideAt = Util.getMillis();
+        if (next == View.UPGRADE) {
+            funds = -1;
+            request(null, 0);
+        }
+        rebuildWidgets();
+    }
+
+    @Override
+    public void onClose() {
+        if (view == View.ATTRIBUTES) {
+            super.onClose();
+        } else {
+            show(View.ATTRIBUTES);
+        }
+    }
+
+    @Override
+    public void tick() {
+        super.tick();
+        if (minecraft != null && minecraft.screen == this) {
+            long now = Util.getMillis();
+            if (upgradeAnimation != null && upgradeAnimation.finished(now)) {
+                upgradeAnimation = null;
+                if (amount != null) {
+                    amount.setValue("0");
+                }
+            }
+            var current = progress();
+            if (upgradeAnimation == null && !Objects.equals(current, shownProgress)) {
+                if (amount != null && (current == null || !current.canGainExperience())) {
+                    amount.setValue("0");
+                }
+                rebuildWidgets();
+            }
+            if (pendingSince >= 0 && now - pendingSince >= BALANCE_TIMEOUT) {
+                pendingSince = -1;
+                upgradeRequest = null;
+            }
+            updateUpgradeButton();
+        }
     }
 
     @Override
     void renderContents(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-        renderBackground(graphics);
-        ActionParty.Member member = party.selected();
-        int left = width / 2 - 95;
-        int top = height / 2 - 56;
-        graphics.fill(left, top, left + 190, top + 71, 0xED172029);
-        int accent = member == null ? 0xFFF1D39A : member.character.color();
-        graphics.fill(left, top, left + 190, top + 2, accent);
-        graphics.drawCenteredString(font, title, width / 2, top + 12, 0xFFF0E8D8);
-        if (member != null) {
-            graphics.drawCenteredString(font, member.character.displayName(), width / 2, top + 34, accent);
+        drawBackdrop(graphics);
+        if (view != View.DETAILS) {
+            drawHeader(graphics);
         }
-        super.renderContents(graphics, mouseX, mouseY, partialTick);
+        if (character != null) {
+            drawModel(graphics);
+            if (view == View.UPGRADE) {
+                renderUpgrade(graphics);
+            } else if (tab == 0) {
+                renderSummary(graphics, false);
+            }
+        }
+        if (view == View.DETAILS) {
+            graphics.pose().pushPose();
+            graphics.pose().translate(0, 0, 210);
+            renderDetails(graphics, mouseX, mouseY);
+            super.renderContents(graphics, mouseX, mouseY, partialTick);
+            graphics.pose().popPose();
+        } else {
+            super.renderContents(graphics, mouseX, mouseY, partialTick);
+            if (view == View.UPGRADE && upgradeAnimation == null && shownProgress != null && shownProgress.canAscend()) {
+                renderMaterials(graphics, mouseX, mouseY);
+            }
+            if (view == View.ATTRIBUTES) {
+                int step = Mth.clamp((height - HEADER - 14) / 6, 18, 26);
+                int y = HEADER + 16 + tab * step;
+                graphics.fill(10, y + 3, 12, y + step - 5, tint());
+            }
+        }
     }
+
+    private void drawBackdrop(GuiGraphics graphics) {
+        int color = tint();
+        graphics.setColor(lightTint(color >> 16 & 255), lightTint(color >> 8 & 255), lightTint(color & 255), 1);
+        graphics.blit(BACKGROUND, 0, 0, width, height, 0, 0, 1280, 720, 1280, 720);
+        graphics.setColor(1, 1, 1, 1);
+    }
+
+    private float lightTint(int channel) {
+        return 0.46F + channel / 255F * 0.54F;
+    }
+
+    private int tint() {
+        return character == null ? 0xFFFFFFFF : character.color();
+    }
+
+    private void drawHeader(GuiGraphics graphics) {
+        graphics.fill(0, 0, width, HEADER, 0xFF26222D);
+        graphics.drawString(font, view == View.UPGRADE ? text("upgrade") : title, 10, 13, PAPER);
+        if (view == View.UPGRADE) {
+            int x = width - 70;
+            String balance = funds < 0 ? "—" : number(funds);
+            graphics.drawString(font, balance, x - font.width(balance), 13, 0xFFFFDA89);
+            int labelX = x - font.width(balance) - font.width(text("funds")) - 9;
+            graphics.drawString(font, text("funds"), labelX, 13, PAPER);
+            graphics.renderItem(GOLD, labelX - 20, 8);
+        }
+    }
+
+    private void drawModel(GuiGraphics graphics) {
+        if (minecraft.level == null || minecraft.player == null) {
+            return;
+        }
+        int left = view == View.UPGRADE ? 6 : tabWidth + 12;
+        int right = panelX - 4;
+        int base = height - Math.max(13, (height - HEADER) / 9);
+        int scale = Math.max(12, Math.min((right - left) * 3 / 4, (height - HEADER - 25) / 2));
+        long now = Util.getMillis();
+        float t = Mth.clamp((now - zoomAt) / 200F, 0, 1);
+        zoom = Mth.lerp(t * t * (3 - 2 * t), zoomFrom, targetZoom);
+        var model = previews.computeIfAbsent(character, key -> PartyPortrait.preview(minecraft, key));
+        model.setYRot(180);
+        model.yHeadRot = model.yHeadRotO = model.yBodyRot = model.yBodyRotO = 180;
+        var camera = new Quaternionf().rotateX(pitch * Mth.DEG_TO_RAD);
+        var pose = new Quaternionf().rotateZ(Mth.PI).mul(camera).rotateY(yaw * Mth.DEG_TO_RAD);
+        int zoomedScale = Math.round(scale * zoom);
+        int zoomedBase = base + Math.round((zoomedScale - scale) * 0.9F);
+        graphics.enableScissor(left, HEADER, Math.max(left + 1, right), height);
+        try {
+            InventoryScreen.renderEntityInInventory(graphics, (left + right) / 2, zoomedBase,
+                    zoomedScale, pose, camera, model);
+        } finally {
+            graphics.disableScissor();
+        }
+    }
+
+    private int detailsButtonY() {
+        return HEADER + 41 + statStep * 4;
+    }
+
+    private void renderSummary(GuiGraphics graphics, boolean upgrading) {
+        var p = progress();
+        if (p == null) {
+            return;
+        }
+        long now = Util.getMillis();
+        var animation = upgrading ? upgradeAnimation : null;
+        var frame = animation == null ? null : animation.frame(now);
+        if (frame != null) {
+            p = frame.current();
+        }
+        int top = HEADER + (upgrading && height < 213 ? 1 : 7);
+        bold(graphics, character.displayName(), panelX, top);
+        if (p.maxed() || p.canAscend()) {
+            var status = fit(text(p.maxed() ? "maxed" : "cap"), panelWidth - font.width(character.displayName()) - 8);
+            alignRight(graphics, status, panelX + panelWidth, top, INK);
+        }
+        Component level = text("level", p.level(), p.cap());
+        int levelY = top + 14;
+        int levelWidth = font.width(level);
+        graphics.drawString(font, level, panelX, levelY - (upgrading ? bounceHeight(now) : 0), INK, false);
+        if (upgrading && frame == null && previewLevels > 0) {
+            String addedLevels = "+" + previewLevels;
+            int x = panelX + levelWidth + 5;
+            graphics.pose().pushPose();
+            graphics.pose().translate(x, levelY + 1, 0);
+            graphics.pose().scale(0.8F, 0.8F, 1);
+            drawPreviewText(graphics, addedLevels, 0, 0, LEVEL_PREVIEW);
+            graphics.pose().popPose();
+            levelWidth += 5 + Mth.ceil(font.width(addedLevels) * 0.8F);
+        }
+        int capacity = p.barCapacity();
+        double earned = frame != null ? frame.earned() : p.canGainExperience() ? p.experience() : capacity;
+        double planned = frame != null ? frame.preview() : earned + (upgrading ? requestedPoints() : 0);
+        Component xp = capacity == 0 ? Component.literal("0 / 0")
+                : Component.literal(number((long) earned) + " / " + number(capacity));
+        alignRight(graphics, fit(xp, panelWidth - levelWidth - 6), panelX + panelWidth, levelY, INK);
+        drawExperienceBar(graphics, top + 26, earned, planned, capacity);
+        CharacterProgress projected = upgrading ? projectedStats() : null;
+        float slide = upgrading ? statSlide(now) : 0;
+        drawStat(graphics, 0, upgrading ? "base_hp" : "hp", displayHealth(p),
+                projected == null ? null : displayHealth(projected), slide);
+        drawStat(graphics, 1, "attack", p.attack(), projected == null ? null : projected.attack(), slide);
+        drawStat(graphics, 2, upgrading ? "base_defense" : "defense", p.defense(),
+                projected == null ? null : projected.defense(), slide);
+        if (!upgrading) {
+            drawStat(graphics, 3, "mastery", 0, null, 0);
+            if (view == View.ATTRIBUTES) {
+                var lines = font.split(text("bio." + character.name().toLowerCase(Locale.ROOT)), panelWidth);
+                int y = detailsButtonY() + 22;
+                for (var line : lines) {
+                    if (y + 9 > height - 27) {
+                        break;
+                    }
+                    graphics.drawString(font, line, panelX, y, INK, false);
+                    y += 10;
+                }
+            }
+        }
+    }
+
+    private int bounceHeight(long now) {
+        if (now < bounceAt || now >= bounceUntil) {
+            return 0;
+        }
+        double time = (now - bounceAt) % LEVEL_BOUNCE_MS / (double) LEVEL_BOUNCE_MS;
+        return (int) Math.round(Math.sin(time * Math.PI) * 4);
+    }
+
+    private void drawExperienceBar(GuiGraphics graphics, int y, double earned, double planned, int capacity) {
+        int earnedWidth = experienceWidth(earned, capacity);
+        int plannedWidth = experienceWidth(planned, capacity);
+        graphics.fill(panelX, y, panelX + panelWidth, y + 3, XP_TRACK);
+        if (plannedWidth > earnedWidth) {
+            graphics.fill(panelX + earnedWidth, y, panelX + plannedWidth, y + 3, XP_PREVIEW);
+        }
+        if (earnedWidth > 0) {
+            graphics.fill(panelX, y, panelX + earnedWidth, y + 3, XP_EARNED);
+        }
+    }
+
+    private int experienceWidth(double points, int capacity) {
+        return capacity == 0 ? 0 : Mth.floor(Mth.clamp(points / capacity, 0, 1) * panelWidth);
+    }
+
+    private static int displayHealth(CharacterProgress progress) {
+        return (int) HealthUnits.CHARACTER.display(progress.vanillaMaxHealth());
+    }
+
+    private void drawStat(GuiGraphics graphics, int index, String key, int value, Integer preview, float slide) {
+        int gap = view == View.UPGRADE ? Mth.clamp((height - 154) / 3, 10, statStep) : statStep;
+        int y = HEADER + (view == View.UPGRADE && height < 213 ? 32 : 42) + gap * index;
+        if (index % 2 == 0) {
+            graphics.fill(panelX, y - 2, panelX + panelWidth, y + gap - 2, 0x18332140);
+        }
+        int right = panelX + panelWidth - 4;
+        String oldValue = number(value);
+        String newValue = preview == null ? "" : number(preview);
+        int oldRight = right - Math.round(statPreviewWidth * slide);
+        int labelWidth = oldRight - panelX - font.width(oldValue) - 9;
+        graphics.drawString(font, fit(text(key), labelWidth), panelX + 3, y, INK, false);
+        graphics.drawString(font, oldValue, oldRight - font.width(oldValue), y, INK, false);
+        if (preview == null || slide == 0) {
+            return;
+        }
+        int newLeft = right - font.width(newValue);
+        if (newLeft - oldRight >= 12) {
+            int arrowX = oldRight + (newLeft - oldRight - 7) / 2;
+            graphics.fill(arrowX, y + 4, arrowX + 7, y + 5, INK);
+            graphics.fill(arrowX + 4, y + 2, arrowX + 5, y + 3, INK);
+            graphics.fill(arrowX + 5, y + 3, arrowX + 6, y + 4, INK);
+            graphics.fill(arrowX + 5, y + 5, arrowX + 6, y + 6, INK);
+            graphics.fill(arrowX + 4, y + 6, arrowX + 5, y + 7, INK);
+            drawPreviewText(graphics, newValue, newLeft, y, STAT_PREVIEW);
+        }
+    }
+
+    private void drawPreviewText(GuiGraphics graphics, String value, int x, int y, int color) {
+        graphics.drawString(font, value, x + 1, y + 1, INK, false);
+        graphics.drawString(font, value, x, y, color, false);
+    }
+
+    private void bold(GuiGraphics graphics, Component value, int x, int y) {
+        graphics.drawString(font, value.copy().withStyle(net.minecraft.ChatFormatting.BOLD), x, y, INK, false);
+    }
+
+    private void alignRight(GuiGraphics graphics, Component content, int right, int y, int color) {
+        graphics.drawString(font, content, right - font.width(content), y, color, false);
+    }
+
+    private Component fit(Component label, int available) {
+        return font.width(label) <= available ? label
+                : Component.literal(font.plainSubstrByWidth(label.getString(), Math.max(0, available - font.width("…"))) + "…");
+    }
+
+    private void renderUpgrade(GuiGraphics graphics) {
+        renderSummary(graphics, true);
+        if (shownProgress.canGainExperience()) {
+            int y = height - 80;
+            graphics.drawString(font, text("experience"), panelX, y, INK, false);
+            alignRight(graphics, Component.literal(number(availableExperience())), panelX + panelWidth, y, INK);
+            graphics.drawString(font, "×1k", plus.getX() + plus.getWidth() + 3, height - 63, INK, false);
+            graphics.renderItem(GOLD, panelX, height - 47);
+            graphics.drawString(font, text("funds"), panelX + 19, height - 43, INK, false);
+            int color = funds >= 0 && fundsCost() > funds ? BAD : INK;
+            alignRight(graphics, Component.literal(number(fundsCost())), panelX + panelWidth, height - 43, color);
+        }
+    }
+
+    private void renderMaterials(GuiGraphics graphics, int mouseX, int mouseY) {
+        var costs = CharacterMaterials.costs(shownProgress);
+        int square = Math.min(32, panelWidth / 4 - 2);
+        int x = panelX;
+        int y = height - 64;
+        graphics.drawString(font, text("materials"), panelX, y - 11, INK, false);
+        for (var cost : costs) {
+            int have = cost.owned(minecraft.player.getInventory());
+            int color = have >= cost.amount() ? PAPER : 0xFFFF9290;
+            graphics.fill(x, y, x + square, y + 31, 0xE542374D);
+            graphics.renderItem(new ItemStack(cost.item()), x + (square - 16) / 2, y + 2);
+            graphics.drawCenteredString(font, have + "/" + cost.amount(), x + square / 2, y + 21, color);
+            if (mouseX >= x && mouseX < x + square && mouseY >= y && mouseY < y + 31) {
+                graphics.renderTooltip(font, new ItemStack(cost.item()), mouseX, mouseY);
+            }
+            x += square + 2;
+        }
+    }
+
+    private void renderDetails(GuiGraphics graphics, int mouseX, int mouseY) {
+        var rows = detailRows();
+        graphics.fill(0, 0, width, height, 0xDE100D17);
+        graphics.drawString(font, text("details"), detailsX, 13, PAPER);
+        int x = detailsX;
+        int right = x + detailsWidth - 10;
+        int visible = detailsBottom - detailsTop;
+        double max = Math.max(0, rows.size() * detailsRow - visible);
+        detailScroll = Mth.clamp(detailScroll, 0, max);
+        Component tooltip = null;
+        graphics.enableScissor(x, detailsTop, right, detailsBottom);
+        try {
+            for (int i = (int) (detailScroll / detailsRow); i < rows.size(); i++) {
+                int y = detailsTop + i * detailsRow - (int) detailScroll;
+                if (y >= detailsBottom) {
+                    break;
+                }
+                Detail entry = rows.get(i);
+                int ty = y + (detailsRow - 8) / 2;
+                if (entry.value == null) {
+                    graphics.drawString(font, entry.name, x + 4, ty, 0xFFDCC6FB);
+                    continue;
+                }
+                graphics.fill(x, y, right, y + detailsRow - 1, (i % 2 == 0 ? 0x3B756486 : 0x26756486));
+                graphics.drawString(font, entry.name, x + 5, ty, PAPER);
+                alignRight(graphics, entry.value, right - 73, ty, PAPER);
+                if (entry.bonus) {
+                    graphics.drawString(font, "+0", right - 66, ty, 0xFFA9E6A0);
+                }
+                if (entry.info) {
+                    int bx = right - 19;
+                    boolean over = mouseX >= bx && mouseX < right - 3
+                            && mouseY >= Math.max(y + 1, detailsTop) && mouseY < Math.min(y + detailsRow - 1, detailsBottom);
+                    var help = Button.builder(Component.literal("?"), ignored -> {}).bounds(bx, y + 1, 16, detailsRow - 2).build();
+                    help.render(graphics, mouseX, mouseY, 0);
+                    if (over) {
+                        tooltip = entry.name.equals(text("mastery")) ? Component.literal("---")
+                                : entry.name.equals(text("recharge")) ? text("recharge_info") : text("cooldown_info");
+                    }
+                }
+            }
+        } finally {
+            graphics.disableScissor();
+        }
+        graphics.fill(right + 3, detailsTop, right + 9, detailsBottom, 0xFF312738);
+        int thumb = max <= 0 ? visible : Math.max(10, visible * visible / (rows.size() * detailsRow));
+        int sliderTop = detailsTop + (max <= 0 ? 0 : (int) (detailScroll / max * (visible - thumb)));
+        graphics.fill(right + 3, sliderTop, right + 9, sliderTop + thumb, 0xFFC0A9CD);
+        if (tooltip != null) {
+            setTooltipForNextRenderPass(Tooltip.create(tooltip).toCharSequence(minecraft));
+        }
+    }
+
+    private List<Detail> detailRows() {
+        CharacterProgress p = progress();
+        if (p == null) {
+            return List.of();
+        }
+        var rows = new ArrayList<Detail>(30);
+        rows.add(new Detail(text("base"), null, false, false));
+        rows.add(new Detail(text("hp"), Component.literal(number(Math.round(HealthUnits.CHARACTER.display(
+                p.vanillaMaxHealth())))), true, false));
+        rows.add(new Detail(text("attack"), Component.literal(number(p.attack())), true, false));
+        rows.add(new Detail(text("defense"), Component.literal(number(p.defense())), true, false));
+        rows.add(new Detail(text("mastery"), Component.literal("0"), false, true));
+        rows.add(new Detail(text("advanced"), null, false, false));
+        for (String[] stat : new String[][]{{"recharge", "100%"}, {"crit_rate", "5%"}, {"crit_damage", "50%"},
+                {"healing", "0%"}, {"cooldown", "0%"}, {"shield", "0%"}}) {
+            rows.add(new Detail(text(stat[0]), Component.literal(stat[1]), false,
+                    stat[0].equals("recharge") || stat[0].equals("cooldown")));
+        }
+        for (String type : List.of("damage", "resistance")) {
+            rows.add(new Detail(text(type), null, false, false));
+            for (String element : ELEMENTS) {
+                rows.add(new Detail(text(type + "_element", text("element." + element)), Component.literal("0%"),
+                        false, false));
+            }
+        }
+        return rows;
+    }
+
+    private int availableExperience() {
+        int local = VanillaExperience.available(minecraft.player);
+        return local == lastLocalExperience && funds >= 0 ? receivedExperience : local;
+    }
+
+    void receiveBalance(int currentFunds, int experience) {
+        funds = currentFunds;
+        receivedExperience = experience;
+        lastLocalExperience = VanillaExperience.available(minecraft.player);
+        UpgradeRequest request = upgradeRequest;
+        upgradeRequest = null;
+        pendingSince = -1;
+        if (request != null && view == View.UPGRADE && request.character() == character
+                && request.expected().equals(progress())) {
+            upgradeAnimation = new CharacterUpgradeAnimation(request.before(), request.points(), Util.getMillis());
+            previewLevels = 0;
+            bounceAt = bounceUntil = -1;
+        }
+        updateUpgradeButton();
+    }
+
+    private void request(PartyCharacter chosen, int units) {
+        pendingSince = Util.getMillis();
+        PartyNetwork.characterAction(chosen, units);
+    }
+
+    private void submit() {
+        if (confirm != null && confirm.active && shownProgress != null) {
+            normalizeAmount();
+            int units = shownProgress.canAscend() ? -1 : (int) units();
+            if (units > 0) {
+                long points = requestedPoints();
+                upgradeRequest = new UpgradeRequest(character, shownProgress, shownProgress.gain(points), points);
+            }
+            request(character, units);
+            updateUpgradeButton();
+        }
+    }
+
+    private void updateUpgradeButton() {
+        if (confirm == null || minecraft.player == null || shownProgress == null) {
+            return;
+        }
+        boolean waiting = pendingSince >= 0 || funds < 0 || upgradeAnimation != null;
+        Component reason = null;
+        boolean valid = false;
+        if (shownProgress.canAscend()) {
+            valid = CharacterMaterials.costs(shownProgress).stream()
+                    .allMatch(cost -> cost.owned(minecraft.player.getInventory()) >= cost.amount());
+        } else if (amount != null) {
+            boolean lacksXp = upgradeAnimation == null && requestedPoints() > availableExperience();
+            if (lacksXp) {
+                reason = text("not_enough_xp");
+            } else if (upgradeAnimation == null && funds >= 0 && fundsCost() > funds) {
+                reason = text("not_enough_funds");
+            }
+            amount.setTextColor(lacksXp ? 0xFFFF918C : 0xFFECE7F4);
+            amount.setEditable(!waiting);
+            minus.active = !waiting && units() > 0;
+            plus.active = !waiting && units() < 9_999_999_999L;
+            autofill.active = !waiting && availableExperience() >= CharacterProgress.UNIT;
+            valid = units() > 0 && reason == null;
+        }
+        confirm.active = valid && !waiting;
+        confirm.setTooltip(reason == null ? null : Tooltip.create(reason));
+        updatePreview(Util.getMillis());
+    }
+
+    private CharacterProgress projectedStats() {
+        CharacterProgress now = progress();
+        if (now == null || view != View.UPGRADE) {
+            return null;
+        }
+        if (upgradeAnimation != null) {
+            return now.level() > upgradeAnimation.start().level() ? now : null;
+        }
+        if (now.canAscend()) {
+            return now.ascend();
+        }
+        if (requestedPoints() == 0 || requestedPoints() > availableExperience()
+                || funds < 0 || fundsCost() > funds) {
+            return null;
+        }
+        CharacterProgress projected = now.gain(requestedPoints());
+        return projected.level() > now.level() ? projected : null;
+    }
+
+    private void updatePreview(long now) {
+        CharacterProgress projected = projectedStats();
+        boolean open = projected != null;
+        if (open != statSlideOpen) {
+            statSlideFrom = statSlide(now);
+            statSlideAt = now;
+            statSlideOpen = open;
+        }
+        if (open) {
+            statPreviewWidth = font.width(number(displayHealth(projected))) + 21;
+        }
+        int levels = open && upgradeAnimation == null ? projected.level() - progress().level() : 0;
+        if (levels > previewLevels) {
+            if (now >= bounceUntil) {
+                bounceAt = bounceUntil = now;
+            }
+            bounceUntil += (levels - previewLevels) * LEVEL_BOUNCE_MS;
+        } else if (levels == 0) {
+            bounceAt = bounceUntil = -1;
+        }
+        previewLevels = levels;
+    }
+
+    private float statSlide(long now) {
+        float t = Mth.clamp((now - statSlideAt) / (float) STAT_SLIDE_MS, 0, 1);
+        return Mth.lerp(t * t * (3 - 2 * t), statSlideFrom, statSlideOpen ? 1 : 0);
+    }
+
+    private long requestedPoints() {
+        return units() * CharacterProgress.UNIT;
+    }
+
+    private long units() {
+        return amount == null || amount.getValue().isEmpty() ? 0 : Long.parseLong(amount.getValue());
+    }
+
+    private long fundsCost() {
+        return units() * CharacterProgress.FUNDS_PER_UNIT;
+    }
+
+    private String normalizedAmount() {
+        return Long.toString(units());
+    }
+
+    private void normalizeAmount() {
+        if (amount != null) {
+            amount.setValue(normalizedAmount());
+        }
+    }
+
+    private void changeAmount(int delta) {
+        amount.setValue(Long.toString(Math.max(0, units() + delta)));
+    }
+
+    private void autoFill() {
+        amount.setValue(Integer.toString(Math.min(shownProgress.unitsToCap(),
+                availableExperience() / CharacterProgress.UNIT)));
+    }
+
+    @Override
+    boolean handleMouseClick(double x, double y, int button) {
+        if (amount != null && !amount.isMouseOver(x, y)) {
+            normalizeAmount();
+            amount.setFocused(false);
+        }
+        if (view == View.DETAILS && x >= detailsX + detailsWidth - 8 && y >= detailsTop
+                && y < detailsBottom && button == GLFW.GLFW_MOUSE_BUTTON_LEFT) {
+            scrollTo(y);
+            dragging = true;
+            return true;
+        }
+        if (super.handleMouseClick(x, y, button)) {
+            return true;
+        }
+        if (modelControls() && button == GLFW.GLFW_MOUSE_BUTTON_LEFT && y >= HEADER
+                && (x > tabWidth + 10 && x < panelX || x >= panelX && y < height - 26)) {
+            dragging = true;
+            return true;
+        }
+        return false;
+    }
+
+    @Override
+    public boolean mouseDragged(double x, double y, int button, double dx, double dy) {
+        if (dragging) {
+            if (view == View.DETAILS) {
+                scrollTo(y);
+            } else if (modelControls()) {
+                yaw = Mth.wrapDegrees(yaw + (float) dx * 1.6F);
+                pitch = Mth.clamp(pitch - (float) dy * 1.3F, -70, 70);
+            }
+            return true;
+        }
+        return super.mouseDragged(x, y, button, dx, dy);
+    }
+
+    @Override
+    public boolean mouseReleased(double x, double y, int button) {
+        boolean consumed = dragging;
+        dragging = false;
+        return super.mouseReleased(x, y, button) || consumed;
+    }
+
+    @Override
+    public boolean mouseScrolled(double x, double y, double delta) {
+        if (view == View.DETAILS) {
+            detailScroll = Mth.clamp(detailScroll - delta * detailsRow * 2,
+                    0, Math.max(0, detailRows().size() * detailsRow - (detailsBottom - detailsTop)));
+            return true;
+        }
+        if (modelControls()) {
+            zoomFrom = zoom;
+            targetZoom = Mth.clamp(targetZoom + (float) delta * 0.12F, 0.65F, 1.85F);
+            zoomAt = Util.getMillis();
+            return true;
+        }
+        return super.mouseScrolled(x, y, delta);
+    }
+
+    private boolean modelControls() {
+        return view == View.ATTRIBUTES && tab == 0 && character != null;
+    }
+
+    private void scrollTo(double y) {
+        int viewport = detailsBottom - detailsTop;
+        detailScroll = Mth.clamp((y - detailsTop) / viewport, 0, 1)
+                * Math.max(0, detailRows().size() * detailsRow - viewport);
+    }
+
+    @Override
+    boolean handleKeyPress(int key, int scanCode, int modifiers) {
+        if (view == View.ATTRIBUTES) {
+            switch (key) {
+                case GLFW.GLFW_KEY_Q -> cycle(-1);
+                case GLFW.GLFW_KEY_E -> cycle(1);
+                case GLFW.GLFW_KEY_W -> selectTab(tab - 1);
+                case GLFW.GLFW_KEY_S -> selectTab(tab + 1);
+                default -> { return super.handleKeyPress(key, scanCode, modifiers); }
+            }
+            return true;
+        }
+        if (view == View.DETAILS && (key == GLFW.GLFW_KEY_UP || key == GLFW.GLFW_KEY_DOWN)) {
+            return mouseScrolled(0, 0, key == GLFW.GLFW_KEY_UP ? 1 : -1);
+        }
+        boolean focused = amount != null && amount.isFocused();
+        boolean handled = super.handleKeyPress(key, scanCode, modifiers);
+        if (focused && !amount.isFocused()) {
+            normalizeAmount();
+        }
+        return handled;
+    }
+
+    private static Component text(String key, Object... arguments) {
+        return Component.translatable(PREFIX + key, arguments);
+    }
+
+    private String number(long value) {
+        return NumberFormat.getIntegerInstance(Locale.forLanguageTag(
+                minecraft.options.languageCode.replace('_', '-'))).format(value);
+    }
+
+    private final class Portrait extends Button {
+        private final PartyCharacter shown;
+
+        Portrait(PartyCharacter shown, int x, int y, int size) {
+            super(x, y, size, 24, Component.empty(), button -> selectCharacter(shown), DEFAULT_NARRATION);
+            this.shown = shown;
+            setTooltip(Tooltip.create(shown.displayName()));
+        }
+
+        @Override
+        public void renderWidget(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+            super.renderWidget(graphics, mouseX, mouseY, partialTick);
+            int size = Math.min(17, getWidth() - 4);
+            PartyPortrait.drawSide(graphics, minecraft, shown, getX() + (getWidth() - size) / 2,
+                    getY() + (getHeight() - size) / 2, size);
+            if (shown == character) {
+                graphics.fill(getX() + 2, getY() + getHeight() - 4, getX() + getWidth() - 2,
+                        getY() + getHeight() - 2, shown.color());
+            }
+        }
+    }
+
+    private enum View { ATTRIBUTES, DETAILS, UPGRADE }
+    private record Detail(Component name, Component value, boolean bonus, boolean info) {}
+    private record UpgradeRequest(PartyCharacter character, CharacterProgress before, CharacterProgress expected, long points) {}
 }

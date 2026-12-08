@@ -6,6 +6,7 @@ import giaction.client.ClientSettings;
 import giaction.interaction.InteractionNetwork;
 import giaction.movement.MotionNetwork;
 import giaction.party.PartyNetwork;
+import giaction.party.CharacterMaterials;
 import giaction.weapon.Weapons;
 import giaction.world.WorldLevelNetwork;
 import net.minecraftforge.api.distmarker.Dist;
@@ -21,6 +22,7 @@ public final class GIAction {
         Weapons.register(context.getModEventBus());
         Artifacts.register(context.getModEventBus());
         ReturningTable.register(context.getModEventBus());
+        CharacterMaterials.register(context.getModEventBus());
         PartyNetwork.register();
         WorldLevelNetwork.register();
         MotionNetwork.register();

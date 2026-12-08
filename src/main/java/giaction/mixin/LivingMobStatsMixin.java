@@ -96,8 +96,8 @@ abstract class LivingMobStatsMixin implements MobStats {
     @Inject(method = "getMaxHealth", at = @At("RETURN"), cancellable = true)
     private void giaction$scaleMaxHealth(CallbackInfoReturnable<Float> callback) {
         if (MobStats.appliesTo(giaction$self())) {
-            callback.setReturnValue((float) (MobStats.maxHealth(callback.getReturnValueF(), giaction$level(),
-                    giaction$coopPlayers()) / MOB_HEALTH_UNIT));
+            callback.setReturnValue(MobStats.maxHealth(callback.getReturnValueF(), giaction$level(),
+                    giaction$coopPlayers()));
         }
     }
 

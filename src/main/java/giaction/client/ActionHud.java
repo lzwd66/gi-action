@@ -2,7 +2,7 @@ package giaction.client;
 
 import com.mojang.blaze3d.platform.Window;
 import giaction.GIAction;
-import giaction.world.MobStats;
+import giaction.world.HealthUnits;
 import net.minecraft.Util;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
@@ -260,8 +260,8 @@ final class ActionHud {
         int center = width / 2;
         int y = height - (hotbar ? 44 : 16);
         int x = center - barWidth / 2;
-        double health = (double) mc.player.getHealth() * MobStats.PLAYER_HEALTH_UNIT;
-        double maxHealth = (double) mc.player.getMaxHealth() * MobStats.PLAYER_HEALTH_UNIT;
+        double health = HealthUnits.CHARACTER.display(mc.player.getHealth());
+        double maxHealth = HealthUnits.CHARACTER.display(mc.player.getMaxHealth());
         boolean low = playerBar.ratio() < 0.20F;
         playerBar.draw(graphics::fill, x, y, barWidth, 6, low ? HealthBar.DARK_RED : 0xFF4C6167,
                 low ? HealthBar.RED : HEALTHY_FILL, now);
