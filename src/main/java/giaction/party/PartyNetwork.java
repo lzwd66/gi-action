@@ -5,6 +5,7 @@ import giaction.client.ClientPartyState;
 import net.minecraft.network.FriendlyByteBuf;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.fml.DistExecutor;
 import net.minecraftforge.network.NetworkDirection;
@@ -15,10 +16,11 @@ import net.minecraftforge.network.simple.SimpleChannel;
 import java.util.UUID;
 
 public final class PartyNetwork {
-    private static final String VERSION = "3";
+    private static final String VERSION = "5";
     private static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             ResourceLocation.fromNamespaceAndPath(GIAction.MOD_ID, "party"), () -> VERSION,
             VERSION::equals, VERSION::equals);
+    private static int nextWeaponRequestId;
 
     private PartyNetwork() {}
 
@@ -49,10 +51,12 @@ public final class PartyNetwork {
                     buffer.writeCollection(message.members(), FriendlyByteBuf::writeEnum);
                     buffer.writeNullable(message.selected(), FriendlyByteBuf::writeEnum);
                     buffer.writeNbt(message.levels().save());
+                    buffer.writeNbt(message.weapons().save());
                 })
                 .decoder(buffer -> new PartyConfiguration(buffer.readList(bytes -> bytes.readEnum(PartyCharacter.class)),
                         buffer.readNullable(bytes -> bytes.readEnum(PartyCharacter.class)),
-                        CharacterLevels.load(java.util.Objects.requireNonNull(buffer.readNbt()))))
+                        CharacterLevels.load(java.util.Objects.requireNonNull(buffer.readNbt())),
+                        new CharacterWeapons(java.util.Objects.requireNonNull(buffer.readNbt()))))
                 .consumerMainThread((message, context) -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT,
                         () -> () -> ClientPartyState.receive(message)))
                 .add();
@@ -85,6 +89,32 @@ public final class PartyNetwork {
                 .consumerMainThread((message, context) -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT,
                         () -> () -> ClientPartyState.receiveCharacterBalance(message.funds, message.experience)))
                 .add();
+        CHANNEL.messageBuilder(WeaponRequest.class, 7, NetworkDirection.PLAY_TO_SERVER)
+                .encoder((message, buffer) -> {
+                    buffer.writeEnum(message.character);
+                    buffer.writeEnum(message.action);
+                    buffer.writeVarInt(message.id);
+                    buffer.writeVarInt(message.slot);
+                    buffer.writeVarInt(message.value);
+                    buffer.writeItem(message.expected);
+                })
+                .decoder(buffer -> new WeaponRequest(buffer.readEnum(PartyCharacter.class), buffer.readEnum(WeaponAction.class),
+                        buffer.readVarInt(), buffer.readVarInt(), buffer.readVarInt(), buffer.readItem()))
+                .consumerMainThread((message, context) -> ServerParty.weaponAction(context.get().getSender(),
+                        message.character, message.action, message.id, message.slot, message.value, message.expected))
+                .add();
+        CHANNEL.messageBuilder(WeaponBalance.class, 8, NetworkDirection.PLAY_TO_CLIENT)
+                .encoder((message, buffer) -> {
+                    buffer.writeVarInt(message.id);
+                    buffer.writeVarInt(message.ore);
+                    buffer.writeVarInt(message.funds);
+                    buffer.writeItem(message.weapon);
+                })
+                .decoder(buffer -> new WeaponBalance(buffer.readVarInt(), buffer.readVarInt(), buffer.readVarInt(),
+                        buffer.readItem()))
+                .consumerMainThread((message, context) -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT,
+                        () -> () -> ClientPartyState.receiveWeaponBalance(message.id, message.ore, message.funds, message.weapon)))
+                .add();
     }
 
     public static void setMode(boolean active) {
@@ -101,6 +131,16 @@ public final class PartyNetwork {
 
     public static void characterAction(PartyCharacter character, int units) {
         CHANNEL.sendToServer(new CharacterAction(character, units));
+    }
+
+    public static int weaponAction(PartyCharacter character, WeaponAction action, int slot, int value, ItemStack expected) {
+        int id = ++nextWeaponRequestId;
+        CHANNEL.sendToServer(new WeaponRequest(character, action, id, slot, value, expected.copy()));
+        return id;
+    }
+
+    static void sendWeaponBalance(ServerPlayer player, int id, int ore, int funds, ItemStack weapon) {
+        CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), new WeaponBalance(id, ore, funds, weapon.copy()));
     }
 
     static void sendCharacterBalance(ServerPlayer player, int funds, int experience) {
@@ -126,4 +166,7 @@ public final class PartyNetwork {
     private record Appearance(UUID player, PartyCharacter character) {}
     private record CharacterAction(PartyCharacter character, int units) {}
     private record CharacterBalance(int funds, int experience) {}
+    public enum WeaponAction { BALANCE, EQUIP, UPGRADE, ASCEND }
+    private record WeaponRequest(PartyCharacter character, WeaponAction action, int id, int slot, int value, ItemStack expected) {}
+    private record WeaponBalance(int id, int ore, int funds, ItemStack weapon) {}
 }

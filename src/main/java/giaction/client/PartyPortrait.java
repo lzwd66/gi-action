@@ -9,6 +9,9 @@ import net.minecraft.client.player.RemotePlayer;
 import net.minecraft.client.resources.DefaultPlayerSkin;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.entity.player.PlayerModelPart;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.Util;
+import net.minecraft.util.Mth;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.RenderNameTagEvent;
 import net.minecraftforge.eventbus.api.Event;
@@ -17,6 +20,7 @@ import net.minecraftforge.fml.common.Mod;
 
 @Mod.EventBusSubscriber(modid = GIAction.MOD_ID, value = Dist.CLIENT)
 public final class PartyPortrait {
+    private static final long WEAPON_LIFT_MS = 360;
     private PartyPortrait() {}
 
     private static PlayerInfo playerInfo(Minecraft minecraft) {
@@ -48,6 +52,30 @@ public final class PartyPortrait {
         return new Preview(minecraft, character);
     }
 
+    static void showWeapon(RemotePlayer player, boolean shown) {
+        if (player instanceof Preview preview) {
+            if (shown && preview.raisedAt < 0) {
+                preview.raisedAt = Util.getMillis();
+            } else if (!shown) {
+                preview.raisedAt = -1;
+            }
+        }
+    }
+
+    static void setWeaponPose(RemotePlayer player, boolean animate) {
+        if (player instanceof Preview preview) {
+            preview.raisedAt = Util.getMillis() - (animate ? 0 : WEAPON_LIFT_MS);
+        }
+    }
+
+    public static float weaponLift(Player player) {
+        if (!(player instanceof Preview preview) || preview.raisedAt < 0) {
+            return 0;
+        }
+        float progress = Mth.clamp((Util.getMillis() - preview.raisedAt) / (float) WEAPON_LIFT_MS, 0, 1);
+        return progress * progress * (3 - 2 * progress);
+    }
+
     @SubscribeEvent
     public static void hidePreviewName(RenderNameTagEvent event) {
         if (event.getEntity() instanceof Preview) {
@@ -58,6 +86,7 @@ public final class PartyPortrait {
     private static final class Preview extends RemotePlayer {
         private final Minecraft minecraft;
         private final PartyCharacter character;
+        private long raisedAt = -1;
 
         private Preview(Minecraft minecraft, PartyCharacter character) {
             super(minecraft.level, minecraft.player.getGameProfile());

@@ -6,11 +6,13 @@ import com.mojang.brigadier.context.CommandContext;
 import com.mojang.brigadier.exceptions.CommandSyntaxException;
 import com.mojang.brigadier.exceptions.SimpleCommandExceptionType;
 import giaction.GIAction;
+import giaction.party.CharacterMaterials;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.commands.arguments.EntityArgument;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.event.RegisterCommandsEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
@@ -26,10 +28,17 @@ public final class ArtifactCommands {
 
     @SubscribeEvent
     public static void register(RegisterCommandsEvent event) {
-        event.getDispatcher().register(Commands.literal("artifacts")
+        event.getDispatcher().register(Commands.literal("gi")
                 .requires(source -> source.hasPermission(2))
                 .then(currency("exp", Currency.EXPERIENCE))
+                .then(currency("ore", Currency.ORE))
                 .then(currency("fund", Currency.FUNDS)));
+        event.getDispatcher().register(Commands.literal("gi-acs")
+                .requires(source -> source.hasPermission(2))
+                .then(Commands.literal("character").executes(ctx -> giveMaterials(ctx.getSource(), 0)))
+                .then(Commands.literal("weapon")
+                        .then(Commands.argument("stars", IntegerArgumentType.integer(1, 5))
+                                .executes(ctx -> giveMaterials(ctx.getSource(), IntegerArgumentType.getInteger(ctx, "stars"))))));
     }
 
     private static LiteralArgumentBuilder<CommandSourceStack> currency(String name, Currency currency) {
@@ -61,9 +70,11 @@ public final class ArtifactCommands {
             throw ABOVE_LIMIT.create();
         }
         int amount = (int) Math.max(0, updated);
-        balance.set(player, currency == Currency.EXPERIENCE
-                ? new ArtifactBalance.Amount(amount, current.funds())
-                : new ArtifactBalance.Amount(current.experience(), amount));
+        balance.set(player, switch (currency) {
+            case EXPERIENCE -> new ArtifactBalance.Amount(amount, current.funds(), current.ore());
+            case FUNDS -> new ArtifactBalance.Amount(current.experience(), amount, current.ore());
+            case ORE -> new ArtifactBalance.Amount(current.experience(), current.funds(), amount);
+        });
         return report(ctx.getSource(), player, currency, amount);
     }
 
@@ -77,8 +88,29 @@ public final class ArtifactCommands {
         return amount;
     }
 
+    private static int giveMaterials(CommandSourceStack source, int rarity) throws CommandSyntaxException {
+        ServerPlayer player = source.getPlayerOrException();
+        int total = 0;
+        for (var cost : CharacterMaterials.allCosts(rarity)) {
+            for (int left = cost.amount(); left > 0; ) {
+                int count = Math.min(left, cost.item().getMaxStackSize());
+                ItemStack stack = new ItemStack(cost.item(), count);
+                player.getInventory().add(stack);
+                if (!stack.isEmpty()) {
+                    player.drop(stack, false);
+                }
+                left -= count;
+                total += count;
+            }
+        }
+        int given = total;
+        source.sendSuccess(() -> Component.translatable("commands.giaction.ascension.given", given), false);
+        return given;
+    }
+
     private enum Currency {
         EXPERIENCE("commands.giaction.artifacts.exp", ArtifactBalance.Amount::experience),
+        ORE("commands.giaction.weapon.ore", ArtifactBalance.Amount::ore),
         FUNDS("commands.giaction.artifacts.fund", ArtifactBalance.Amount::funds);
 
         private final String label;

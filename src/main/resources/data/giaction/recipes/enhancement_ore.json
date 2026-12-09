@@ -1,0 +1,9 @@
+{
+  "type": "giaction:enhancement_ore",
+  "material": {
+    "item": "minecraft:iron_nugget"
+  },
+  "result": {
+    "item": "giaction:enhancement_ore"
+  }
+}

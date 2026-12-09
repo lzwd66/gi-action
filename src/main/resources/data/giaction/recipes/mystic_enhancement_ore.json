@@ -1,0 +1,9 @@
+{
+  "type": "giaction:enhancement_ore",
+  "material": {
+    "item": "minecraft:iron_block"
+  },
+  "result": {
+    "item": "giaction:mystic_enhancement_ore"
+  }
+}

@@ -3,10 +3,15 @@ package giaction.client;
 import giaction.GIAction;
 import giaction.party.CharacterMaterials;
 import giaction.party.CharacterProgress;
+import giaction.party.CharacterWeapons;
 import giaction.party.PartyCharacter;
 import giaction.party.PartyNetwork;
 import giaction.party.VanillaExperience;
+import giaction.weapon.WeaponDefinition;
+import giaction.weapon.WeaponItem;
+import giaction.weapon.WeaponProgress;
 import giaction.world.HealthUnits;
+import net.minecraft.ChatFormatting;
 import net.minecraft.Util;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
@@ -16,9 +21,11 @@ import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.client.player.RemotePlayer;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.util.Mth;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
+import net.minecraft.world.entity.EquipmentSlot;
 import org.joml.Quaternionf;
 import org.lwjgl.glfw.GLFW;
 
@@ -85,6 +92,18 @@ final class ActionCharacterScreen extends ActionFullScreen {
     private boolean statSlideOpen;
     private long statSlideAt;
     private double detailScroll;
+    private int weaponScroll;
+    private int weaponScrollMax;
+    private boolean choosingWeapon;
+    private int weaponDrawerWidth;
+    private int previewWeaponSlot = CharacterWeapons.EQUIPPED_SLOT;
+    private ItemStack previewWeapon = ItemStack.EMPTY;
+    private WeaponInventoryList weaponList;
+    private double weaponListScroll;
+    private Button switchWeapon;
+    private Button enhanceWeapon;
+    private int weaponRequestId;
+    private long pendingWeaponSince = -1;
     private boolean dragging;
     private float yaw;
     private float pitch;
@@ -109,9 +128,15 @@ final class ActionCharacterScreen extends ActionFullScreen {
         String oldAmount = amount == null ? "0" : normalizedAmount();
         amount = null;
         confirm = null;
+        switchWeapon = enhanceWeapon = null;
+        if (choosingWeapon && weaponList != null) {
+            weaponListScroll = weaponList.getScrollAmount();
+        }
+        weaponList = null;
         dragging = false;
         owned = Arrays.stream(PartyCharacter.values()).filter(party.configuration().levels()::owns).toList();
         if (!owned.contains(character)) {
+            resetWeaponSelection();
             character = owned.contains(party.configuration().selected()) ? party.configuration().selected()
                     : owned.isEmpty() ? null : owned.get(0);
         }
@@ -119,8 +144,10 @@ final class ActionCharacterScreen extends ActionFullScreen {
         int widestTab = Arrays.stream(TABS).mapToInt(key -> font.width(text(key))).max().orElse(0);
         tabWidth = Mth.clamp(Math.max(width / 7, widestTab + 9), 57, Math.max(57, Math.min(width / 4, 104)));
         panelWidth = view == View.UPGRADE ? Mth.clamp(width * 48 / 100, 142, 284)
-                : Mth.clamp(width * 36 / 100, 111, 215);
+                : choosingWeapon ? Mth.clamp(width * 35 / 100, 108, 264)
+                : isWeaponTab() ? Mth.clamp(width * 44 / 100, 137, 264) : Mth.clamp(width * 36 / 100, 111, 215);
         panelX = width - panelWidth - 12;
+        weaponDrawerWidth = Mth.clamp(width * 29 / 100, 94, 226);
         statStep = Mth.clamp((height - HEADER - 23) / 10, 12, 24);
         detailsX = Math.max(10, (width - 548) / 2);
         detailsWidth = width - 2 * detailsX;
@@ -136,13 +163,20 @@ final class ActionCharacterScreen extends ActionFullScreen {
     }
 
     private void initAttributes() {
-        int step = Mth.clamp((height - HEADER - 14) / 6, 18, 26);
-        for (int i = 0; i < TABS.length; i++) {
-            int index = i;
-            button(8, HEADER + 16 + i * step, tabWidth, step - 2, text(TABS[i]), () -> selectTab(index));
+        if (choosingWeapon && character != null) {
+            weaponList = addRenderableWidget(new WeaponInventoryList(minecraft, character, weaponDrawerWidth, height, HEADER,
+                    () -> pendingWeaponSince < 0, this::selectWeaponPreview));
+            weaponList.sync(previewWeaponSlot);
+            weaponList.setScrollAmount(weaponListScroll);
+        } else {
+            int step = Mth.clamp((height - HEADER - 14) / 6, 18, 26);
+            for (int i = 0; i < TABS.length; i++) {
+                int index = i;
+                button(8, HEADER + 16 + i * step, tabWidth, step - 2, text(TABS[i]), () -> selectTab(index));
+            }
+            button(8, HEADER + 1, 17, 13, Component.literal("W"), () -> selectTab(tab - 1));
+            button(28, HEADER + 1, 17, 13, Component.literal("S"), () -> selectTab(tab + 1));
         }
-        button(8, HEADER + 1, 17, 13, Component.literal("W"), () -> selectTab(tab - 1));
-        button(28, HEADER + 1, 17, 13, Component.literal("S"), () -> selectTab(tab + 1));
         if (owned.size() > 0) {
             int slot = Mth.clamp((width - 162) / owned.size(), 12, 26);
             int start = (width - owned.size() * slot) / 2;
@@ -156,6 +190,13 @@ final class ActionCharacterScreen extends ActionFullScreen {
         if (character != null && tab == 0) {
             button(panelX, detailsButtonY(), panelWidth, 18, text("details"), () -> show(View.DETAILS));
             button(panelX, height - 26, panelWidth, 20, text("upgrade"), () -> show(View.UPGRADE));
+        }
+        if (character != null && isWeaponTab()) {
+            int half = (panelWidth - 5) / 2;
+            switchWeapon = button(panelX, height - 26, half, 20, ActionWeaponScreen.text("equip"), this::switchWeapon);
+            enhanceWeapon = button(panelX + half + 5, height - 26, panelWidth - half - 5, 20,
+                    ActionWeaponScreen.text("upgrade"), this::enhanceWeapon);
+            updateWeaponControls();
         }
     }
 
@@ -192,7 +233,10 @@ final class ActionCharacterScreen extends ActionFullScreen {
     private void selectTab(int index) {
         int next = Math.floorMod(index, TABS.length);
         if (tab != next) {
+            PartyPortrait.showWeapon(previews.get(character), false);
+            resetWeaponSelection();
             tab = next;
+            weaponScroll = 0;
             rebuildWidgets();
         }
     }
@@ -205,7 +249,10 @@ final class ActionCharacterScreen extends ActionFullScreen {
 
     private void selectCharacter(PartyCharacter next) {
         if (character != next) {
+            PartyPortrait.showWeapon(previews.get(character), false);
+            resetWeaponSelection();
             character = next;
+            weaponScroll = 0;
             yaw = pitch = 0;
             zoom = zoomFrom = targetZoom = 1;
             rebuildWidgets();
@@ -231,7 +278,9 @@ final class ActionCharacterScreen extends ActionFullScreen {
 
     @Override
     public void onClose() {
-        if (view == View.ATTRIBUTES) {
+        if (choosingWeapon) {
+            closeWeaponSelection();
+        } else if (view == View.ATTRIBUTES) {
             super.onClose();
         } else {
             show(View.ATTRIBUTES);
@@ -261,6 +310,7 @@ final class ActionCharacterScreen extends ActionFullScreen {
                 upgradeRequest = null;
             }
             updateUpgradeButton();
+            tickWeaponSelection(now);
         }
     }
 
@@ -270,12 +320,17 @@ final class ActionCharacterScreen extends ActionFullScreen {
         if (view != View.DETAILS) {
             drawHeader(graphics);
         }
+        if (choosingWeapon) {
+            drawWeaponDrawer(graphics);
+        }
         if (character != null) {
             drawModel(graphics);
             if (view == View.UPGRADE) {
                 renderUpgrade(graphics);
             } else if (tab == 0) {
                 renderSummary(graphics, false);
+            } else if (isWeaponTab()) {
+                renderWeapon(graphics);
             }
         }
         if (view == View.DETAILS) {
@@ -289,12 +344,21 @@ final class ActionCharacterScreen extends ActionFullScreen {
             if (view == View.UPGRADE && upgradeAnimation == null && shownProgress != null && shownProgress.canAscend()) {
                 renderMaterials(graphics, mouseX, mouseY);
             }
-            if (view == View.ATTRIBUTES) {
+            if (view == View.ATTRIBUTES && !choosingWeapon) {
                 int step = Mth.clamp((height - HEADER - 14) / 6, 18, 26);
                 int y = HEADER + 16 + tab * step;
                 graphics.fill(10, y + 3, 12, y + step - 5, tint());
             }
         }
+    }
+
+    private void drawWeaponDrawer(GuiGraphics graphics) {
+        graphics.fill(0, HEADER, weaponDrawerWidth, height, 0xFF242424);
+        graphics.fill(0, HEADER + 1, weaponDrawerWidth - 1, height - 1, 0xFFC6C6C6);
+        graphics.fill(0, HEADER + 1, weaponDrawerWidth - 1, HEADER + 2, 0xFFF3F3F3);
+        graphics.fill(weaponDrawerWidth - 2, HEADER + 2, weaponDrawerWidth - 1, height - 1, 0xFF777777);
+        graphics.fill(weaponDrawerWidth, HEADER, weaponDrawerWidth + 4, height, 0x40211E22);
+        graphics.fill(weaponDrawerWidth + 4, HEADER, weaponDrawerWidth + 6, height, 0x20211E22);
     }
 
     private void drawBackdrop(GuiGraphics graphics) {
@@ -329,14 +393,19 @@ final class ActionCharacterScreen extends ActionFullScreen {
         if (minecraft.level == null || minecraft.player == null) {
             return;
         }
-        int left = view == View.UPGRADE ? 6 : tabWidth + 12;
+        int left = view == View.UPGRADE ? 6 : choosingWeapon ? weaponDrawerWidth + 6 : tabWidth + 12;
         int right = panelX - 4;
         int base = height - Math.max(13, (height - HEADER) / 9);
-        int scale = Math.max(12, Math.min((right - left) * 3 / 4, (height - HEADER - 25) / 2));
+        int poseHeight = isWeaponTab() ? (height - HEADER - 25) * 43 / 100 : (height - HEADER - 25) / 2;
+        int scale = Math.max(12, Math.min((right - left) * 3 / 4, poseHeight));
         long now = Util.getMillis();
         float t = Mth.clamp((now - zoomAt) / 200F, 0, 1);
         zoom = Mth.lerp(t * t * (3 - 2 * t), zoomFrom, targetZoom);
         var model = previews.computeIfAbsent(character, key -> PartyPortrait.preview(minecraft, key));
+        boolean showingWeapon = isWeaponTab();
+        PartyPortrait.showWeapon(model, showingWeapon);
+        var weapon = showingWeapon ? WeaponProgress.of(displayedWeapon()).definition() : null;
+        model.setItemSlot(EquipmentSlot.MAINHAND, weapon == null ? ItemStack.EMPTY : WeaponPreview.heldItem(weapon));
         model.setYRot(180);
         model.yHeadRot = model.yHeadRotO = model.yBodyRot = model.yBodyRotO = 180;
         var camera = new Quaternionf().rotateX(pitch * Mth.DEG_TO_RAD);
@@ -347,9 +416,215 @@ final class ActionCharacterScreen extends ActionFullScreen {
         try {
             InventoryScreen.renderEntityInInventory(graphics, (left + right) / 2, zoomedBase,
                     zoomedScale, pose, camera, model);
+            if (weapon != null && weapon.type() == WeaponDefinition.Type.CATALYST) {
+                float lifted = PartyPortrait.weaponLift(model);
+                int bookX = (left + right) / 2 - Math.round(zoomedScale * 0.65F);
+                int bookY = zoomedBase - Math.round(zoomedScale * (0.95F + 0.59F * lifted));
+                WeaponPreview.drawBook(graphics, bookX, bookY, zoomedScale * 0.58F);
+            }
         } finally {
             graphics.disableScissor();
         }
+    }
+
+    private boolean isWeaponTab() {
+        return view == View.ATTRIBUTES && tab == 1;
+    }
+
+    private ItemStack equippedWeapon() {
+        return party.configuration().weapons().weapon(character);
+    }
+
+    private ItemStack displayedWeapon() {
+        return choosingWeapon && !previewWeapon.isEmpty() ? previewWeapon : equippedWeapon();
+    }
+
+    private void switchWeapon() {
+        if (!choosingWeapon) {
+            choosingWeapon = true;
+            weaponScroll = 0;
+            rebuildWidgets();
+        } else if (pendingWeaponSince < 0 && validWeaponPreview()) {
+            pendingWeaponSince = Util.getMillis();
+            weaponRequestId = PartyNetwork.weaponAction(character, PartyNetwork.WeaponAction.EQUIP,
+                    previewWeaponSlot, 0, previewWeapon);
+            updateWeaponControls();
+        }
+    }
+
+    void receiveWeaponSwitch(int requestId, ItemStack result) {
+        if (pendingWeaponSince < 0 || requestId != weaponRequestId) {
+            return;
+        }
+        pendingWeaponSince = -1;
+        if (!result.isEmpty()) {
+            closeWeaponSelection();
+        }
+    }
+
+    private void enhanceWeapon() {
+        if (pendingWeaponSince >= 0 || !previewWeapon.isEmpty() && !validWeaponPreview()) {
+            return;
+        }
+        if (weaponList != null) {
+            weaponListScroll = weaponList.getScrollAmount();
+        }
+        ActionFullScreen.open(minecraft, new ActionWeaponScreen(this, party, character, previewWeaponSlot, displayedWeapon()));
+    }
+
+    void previewUpgraded(int slot, ItemStack oldWeapon, ItemStack upgraded) {
+        if (choosingWeapon && previewWeaponSlot == slot && CharacterWeapons.matches(previewWeapon, oldWeapon)) {
+            previewWeapon = upgraded;
+        }
+    }
+
+    private void selectWeaponPreview(int slot, ItemStack stack) {
+        if (previewWeaponSlot != slot || !CharacterWeapons.matches(previewWeapon, stack)) {
+            previewWeaponSlot = slot;
+            previewWeapon = stack;
+            weaponScroll = 0;
+            setPreviewPose(true);
+            updateWeaponControls();
+        }
+    }
+
+    private void setPreviewPose(boolean animate) {
+        if (character != null && minecraft.player != null && minecraft.level != null) {
+            PartyPortrait.setWeaponPose(previews.computeIfAbsent(character, key -> PartyPortrait.preview(minecraft, key)), animate);
+        }
+    }
+
+    private void closeWeaponSelection() {
+        resetWeaponSelection();
+        setPreviewPose(false);
+        rebuildWidgets();
+    }
+
+    private void resetWeaponSelection() {
+        choosingWeapon = false;
+        previewWeaponSlot = CharacterWeapons.EQUIPPED_SLOT;
+        previewWeapon = ItemStack.EMPTY;
+        pendingWeaponSince = -1;
+        weaponListScroll = 0;
+        weaponScroll = 0;
+    }
+
+    private boolean validWeaponPreview() {
+        return previewWeaponSlot != CharacterWeapons.EQUIPPED_SLOT && minecraft.player != null
+                && CharacterWeapons.matches(minecraft.player.getInventory().getItem(previewWeaponSlot), previewWeapon);
+    }
+
+    private void tickWeaponSelection(long now) {
+        if (weaponList == null || minecraft.player == null) {
+            return;
+        }
+        if (pendingWeaponSince >= 0 && now - pendingWeaponSince >= BALANCE_TIMEOUT) {
+            pendingWeaponSince = -1;
+        }
+        if (pendingWeaponSince < 0 && !previewWeapon.isEmpty() && !validWeaponPreview()) {
+            previewWeaponSlot = CharacterWeapons.EQUIPPED_SLOT;
+            previewWeapon = ItemStack.EMPTY;
+            weaponScroll = 0;
+            setPreviewPose(false);
+        }
+        weaponList.sync(previewWeaponSlot);
+        updateWeaponControls();
+    }
+
+    private void updateWeaponControls() {
+        if (switchWeapon != null) {
+            boolean waiting = pendingWeaponSince >= 0;
+            boolean valid = validWeaponPreview();
+            switchWeapon.active = !waiting && (!choosingWeapon || valid);
+            enhanceWeapon.active = !waiting && (previewWeapon.isEmpty() || valid);
+        }
+    }
+
+    private int weaponAttack() {
+        return WeaponProgress.of(equippedWeapon()).attack();
+    }
+
+    private void renderWeapon(GuiGraphics graphics) {
+        ItemStack stack = displayedWeapon();
+        var progress = WeaponProgress.of(stack);
+        int contentWidth = panelWidth - 9;
+        int top = HEADER + 8;
+        int bottom = height - 31;
+        var item = (WeaponItem) stack.getItem();
+        int right = panelX + contentWidth;
+        Component name = WeaponPreview.name(stack, progress.definition().rarity());
+        for (var line : font.split(name, contentWidth).stream().limit(2).toList()) {
+            graphics.drawString(font, line, panelX, top, INK, false);
+            top += 12;
+        }
+        if (!choosingWeapon) {
+            graphics.drawString(font, ActionWeaponScreen.typeName(progress.definition().type()), panelX, top, INK, false);
+            top += 12;
+        }
+        graphics.drawString(font, text("level", progress.level(), progress.cap()), panelX, top, INK, false);
+        alignRight(graphics, Component.literal("★".repeat(progress.definition().rarity())).withStyle(ChatFormatting.GOLD),
+                right, top, INK);
+        top += 12;
+        if (progress.ascension() > 0) {
+            graphics.drawString(font, Component.literal("✦".repeat(progress.ascension())).withStyle(ChatFormatting.DARK_PURPLE),
+                    panelX, top, INK, false);
+            top += 12;
+        }
+        graphics.fill(panelX, top, right, top + 1, 0x50362926);
+        top += 6;
+        drawWeaponStat(graphics, ActionWeaponScreen.text("base_attack"), Integer.toString(progress.attack()), right, top);
+        top += 13;
+        var secondary = progress.definition().secondary();
+        if (secondary != null) {
+            drawWeaponStat(graphics, Component.translatable("tooltip.giaction.weapon.stat." + secondary.stat()),
+                    secondary.displayAt(progress.level()), right, top);
+            top += 13;
+        }
+        top += 5;
+        if (top >= bottom) {
+            weaponScrollMax = weaponScroll = 0;
+            return;
+        }
+        var lines = new ArrayList<FormattedCharSequence>();
+        String skill = item.skill(stack);
+        String story = item.story(stack);
+        if (!skill.isBlank()) {
+            lines.addAll(font.split(Component.literal(skill), contentWidth));
+        }
+        if (!story.isBlank()) {
+            if (!lines.isEmpty()) {
+                lines.add(FormattedCharSequence.EMPTY);
+            }
+            lines.addAll(font.split(Component.literal(story), contentWidth));
+        }
+        weaponScrollMax = Math.max(0, lines.size() * 12 - (bottom - top));
+        weaponScroll = Mth.clamp(weaponScroll, 0, weaponScrollMax);
+        int y = top - weaponScroll;
+        graphics.enableScissor(panelX, top, panelX + panelWidth, bottom);
+        try {
+            for (var line : lines) {
+                if (y + 10 > top && y < bottom) {
+                    graphics.drawString(font, line, panelX, y, INK, false);
+                }
+                y += 12;
+            }
+        } finally {
+            graphics.disableScissor();
+        }
+        if (weaponScrollMax > 0) {
+            int length = bottom - top;
+            int thumb = Math.max(8, length * length / (length + weaponScrollMax));
+            int slider = top + (length - thumb) * weaponScroll / weaponScrollMax;
+            int x = panelX + panelWidth - 4;
+            graphics.fill(x, top, x + 4, bottom, 0x70372F43);
+            graphics.fill(x, slider, x + 4, slider + thumb, 0xFFE9D7F2);
+        }
+    }
+
+    private void drawWeaponStat(GuiGraphics graphics, Component label, String amount, int right, int y) {
+        Component value = Component.literal(amount).withStyle(ChatFormatting.BOLD);
+        graphics.drawString(font, fit(label, right - panelX - font.width(value) - 6), panelX, y, INK, false);
+        alignRight(graphics, value, right, y, INK);
     }
 
     private int detailsButtonY() {
@@ -398,7 +673,9 @@ final class ActionCharacterScreen extends ActionFullScreen {
         float slide = upgrading ? statSlide(now) : 0;
         drawStat(graphics, 0, upgrading ? "base_hp" : "hp", displayHealth(p),
                 projected == null ? null : displayHealth(projected), slide);
-        drawStat(graphics, 1, "attack", p.attack(), projected == null ? null : projected.attack(), slide);
+        int weaponAttack = weaponAttack();
+        drawStat(graphics, 1, "attack", p.attack() + weaponAttack,
+                projected == null ? null : projected.attack() + weaponAttack, slide);
         drawStat(graphics, 2, upgrading ? "base_defense" : "defense", p.defense(),
                 projected == null ? null : projected.defense(), slide);
         if (!upgrading) {
@@ -586,7 +863,7 @@ final class ActionCharacterScreen extends ActionFullScreen {
         rows.add(new Detail(text("base"), null, false, false));
         rows.add(new Detail(text("hp"), Component.literal(number(Math.round(HealthUnits.CHARACTER.display(
                 p.vanillaMaxHealth())))), true, false));
-        rows.add(new Detail(text("attack"), Component.literal(number(p.attack())), true, false));
+        rows.add(new Detail(text("attack"), Component.literal(number(p.attack() + weaponAttack())), true, false));
         rows.add(new Detail(text("defense"), Component.literal(number(p.defense())), true, false));
         rows.add(new Detail(text("mastery"), Component.literal("0"), false, true));
         rows.add(new Detail(text("advanced"), null, false, false));
@@ -797,6 +1074,10 @@ final class ActionCharacterScreen extends ActionFullScreen {
 
     @Override
     public boolean mouseScrolled(double x, double y, double delta) {
+        if (isWeaponTab() && x >= panelX && y >= HEADER && y < height - 29) {
+            weaponScroll = Mth.clamp(weaponScroll - (int) Math.round(delta * 18), 0, weaponScrollMax);
+            return true;
+        }
         if (view == View.DETAILS) {
             detailScroll = Mth.clamp(detailScroll - delta * detailsRow * 2,
                     0, Math.max(0, detailRows().size() * detailsRow - (detailsBottom - detailsTop)));

@@ -1,0 +1,9 @@
+{
+  "type": "giaction:enhancement_ore",
+  "material": {
+    "item": "minecraft:iron_ingot"
+  },
+  "result": {
+    "item": "giaction:fine_enhancement_ore"
+  }
+}

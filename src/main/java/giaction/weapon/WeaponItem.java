@@ -39,14 +39,14 @@ public final class WeaponItem extends Item implements StoryItem {
 
     public int ascension(ItemStack stack) {
         CompoundTag tag = stack.getTag();
-        return tag == null ? 0 : Mth.clamp(tag.getInt(ASCENSION_TAG), 0, MAX_ASCENSION);
+        return tag == null ? 0 : Mth.clamp(tag.getInt(ASCENSION_TAG), 0, definition.maxAscension());
     }
 
     @Override
     public void verifyTagAfterLoad(CompoundTag tag) {
         int level = tag.contains(LEVEL_TAG, Tag.TAG_ANY_NUMERIC) ? tag.getInt(LEVEL_TAG) : 1;
         tag.putInt(LEVEL_TAG, Mth.clamp(level, 1, definition.maxLevel()));
-        tag.putInt(ASCENSION_TAG, Mth.clamp(tag.getInt(ASCENSION_TAG), 0, MAX_ASCENSION));
+        tag.putInt(ASCENSION_TAG, Mth.clamp(tag.getInt(ASCENSION_TAG), 0, definition.maxAscension()));
     }
 
     @Override
@@ -71,6 +71,10 @@ public final class WeaponItem extends Item implements StoryItem {
         return localizedText(stack, "description");
     }
 
+    public String skill(ItemStack stack) {
+        return localizedText(stack, "skill");
+    }
+
     @Override
     public void appendHoverText(ItemStack stack, @Nullable Level world, List<Component> lines, TooltipFlag flag) {
         int level = level(stack);
@@ -91,7 +95,7 @@ public final class WeaponItem extends Item implements StoryItem {
                     secondary.displayAt(level)).withStyle(ChatFormatting.GRAY));
         }
 
-        String skill = localizedText(stack, "skill");
+        String skill = skill(stack);
         if (!skill.isEmpty()) {
             lines.add(Component.translatable("tooltip.giaction.weapon.skill").withStyle(ChatFormatting.AQUA));
             lines.add(Component.literal(skill).withStyle(ChatFormatting.GRAY));

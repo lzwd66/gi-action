@@ -11,7 +11,7 @@ record CharacterUpgradeAnimation(CharacterProgress start, long points, long star
     }
 
     Frame frame(long now) {
-        double traveled = points * Mth.clamp((now - startedAt) / (double) DURATION_MS, 0, 1);
+        double traveled = points * fraction(now, startedAt);
         long wholePoints = (long) traveled;
         CharacterProgress current = start.gain(wholePoints);
         int capacity = current.barCapacity();
@@ -21,6 +21,10 @@ record CharacterUpgradeAnimation(CharacterProgress start, long points, long star
         double earned = current.experience() + traveled - wholePoints;
         double preview = Math.min(capacity, current.experience() + points - wholePoints);
         return new Frame(current, earned, preview);
+    }
+
+    static double fraction(long now, long start) {
+        return Mth.clamp((now - start) / (double) DURATION_MS, 0, 1);
     }
 
     record Frame(CharacterProgress current, double earned, double preview) {}

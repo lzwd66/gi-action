@@ -4,6 +4,7 @@ import giaction.GIAction;
 import giaction.artifact.table.ArtifactBalance;
 import giaction.interaction.InteractionNetwork;
 import giaction.movement.ServerActionMotion;
+import giaction.weapon.WeaponProgress;
 import net.minecraft.Util;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
@@ -15,6 +16,7 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
 import net.minecraftforge.event.entity.player.PlayerEvent;
 import net.minecraftforge.event.entity.player.PlayerXpEvent;
 import net.minecraftforge.eventbus.api.EventPriority;
@@ -112,6 +114,69 @@ public final class ServerParty {
         PartyNetwork.sendCharacterBalance(player, ArtifactBalance.funds(player), VanillaExperience.available(player));
     }
 
+    static void weaponAction(ServerPlayer player, PartyCharacter character, PartyNetwork.WeaponAction action,
+                             int requestId, int slot, int value, ItemStack expected) {
+        Session session = session(player);
+        if (session == null) {
+            return;
+        }
+        ItemStack result = ItemStack.EMPTY;
+        if (player.isAlive() && !player.isSpectator() && session.party.levels().owns(character)
+                && action != PartyNetwork.WeaponAction.BALANCE) {
+            result = changeWeapon(player, session, character, action, slot, value, expected);
+        }
+        PartyNetwork.sendWeaponBalance(player, requestId, ArtifactBalance.ore(player), ArtifactBalance.funds(player), result);
+    }
+
+    private static ItemStack changeWeapon(ServerPlayer player, Session session, PartyCharacter character,
+                                          PartyNetwork.WeaponAction action, int slot, int value, ItemStack expected) {
+        var party = session.party;
+        var inventory = player.getInventory();
+        boolean equipped = slot == CharacterWeapons.EQUIPPED_SLOT;
+        if (slot < CharacterWeapons.EQUIPPED_SLOT || slot >= inventory.items.size()
+                || equipped && action == PartyNetwork.WeaponAction.EQUIP) {
+            return ItemStack.EMPTY;
+        }
+        ItemStack current = equipped ? party.weapons().weapon(character) : inventory.getItem(slot);
+        if (!CharacterWeapons.accepts(character, current) || !CharacterWeapons.matches(current, expected)) {
+            return ItemStack.EMPTY;
+        }
+        ItemStack replacement = current.copy();
+        if (action == PartyNetwork.WeaponAction.EQUIP) {
+            inventory.setItem(slot, party.weapons().weapon(character));
+        } else {
+            var progress = WeaponProgress.of(current);
+            WeaponProgress upgraded;
+            if (action == PartyNetwork.WeaponAction.ASCEND && progress.canAscend()) {
+                var costs = CharacterMaterials.weaponCosts(progress.definition().rarity(), progress.ascension());
+                if (costs.isEmpty() || costs.stream().anyMatch(cost -> cost.owned(inventory) < cost.amount())) {
+                    return ItemStack.EMPTY;
+                }
+                costs.forEach(cost -> cost.consume(inventory));
+                upgraded = progress.ascend();
+            } else if (action == PartyNetwork.WeaponAction.UPGRADE && value > 0 && value <= progress.availableLevels()) {
+                int ore = value * progress.experiencePerLevel();
+                if (!ArtifactBalance.spendWeaponUpgrade(player, ore, progress.fundsFor(ore))) {
+                    return ItemStack.EMPTY;
+                }
+                upgraded = progress.advance(value);
+            } else {
+                return ItemStack.EMPTY;
+            }
+            upgraded.write(replacement);
+            if (!equipped) {
+                inventory.setItem(slot, replacement);
+            }
+        }
+        inventory.setChanged();
+        player.inventoryMenu.broadcastChanges();
+        if (equipped || action == PartyNetwork.WeaponAction.EQUIP) {
+            update(player, session, new PartyConfiguration(party.members(), party.selected(), party.levels(),
+                    party.weapons().with(character, replacement)));
+        }
+        return replacement;
+    }
+
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void onPickupExperience(PlayerXpEvent.PickupXp event) {
         if (!(event.getEntity() instanceof ServerPlayer player)) {
@@ -136,7 +201,7 @@ public final class ServerParty {
         if (levels == party.levels()) {
             return;
         }
-        var next = new PartyConfiguration(party.members(), party.selected(), levels);
+        var next = new PartyConfiguration(party.members(), party.selected(), levels, party.weapons());
         if (session == null) {
             save(player, next);
             if (hasCharacterHealth(player) && levels.level(PartyCharacter.TRAVELER) != party.levels().level(PartyCharacter.TRAVELER)) {
@@ -248,6 +313,7 @@ public final class ServerParty {
     private static PartyConfiguration load(ServerPlayer player) {
         CompoundTag data = storedParty(player);
         CharacterLevels levels = CharacterLevels.load(data.getCompound("CharacterLevels"));
+        var weapons = new CharacterWeapons(data.getCompound("Weapons"));
         List<PartyCharacter> members = new ArrayList<>(PartyConfiguration.CAPACITY);
         ListTag stored = data.getList("Members", Tag.TAG_STRING);
         for (int i = 0; i < stored.size() && members.size() < PartyConfiguration.CAPACITY; i++) {
@@ -258,11 +324,11 @@ public final class ServerParty {
         }
         if (members.isEmpty()) {
             PartyCharacter first = levels.firstOwned();
-            return first == null ? new PartyConfiguration(List.of(), null, levels)
-                    : new PartyConfiguration(List.of(first), first, levels);
+            return first == null ? new PartyConfiguration(List.of(), null, levels, weapons)
+                    : new PartyConfiguration(List.of(first), first, levels, weapons);
         }
         PartyCharacter selected = PartyCharacter.fromId(data.getString("Selected"));
-        return new PartyConfiguration(members, members.contains(selected) ? selected : members.get(0), levels);
+        return new PartyConfiguration(members, members.contains(selected) ? selected : members.get(0), levels, weapons);
     }
 
     private static CompoundTag storedParty(ServerPlayer player) {
@@ -282,6 +348,7 @@ public final class ServerParty {
             data.putString("Selected", party.selected().id());
         }
         data.put("CharacterLevels", party.levels().save());
+        data.put("Weapons", party.weapons().save());
         persisted.put(DATA_KEY, data);
         forgeData.put(Player.PERSISTED_NBT_TAG, persisted);
     }

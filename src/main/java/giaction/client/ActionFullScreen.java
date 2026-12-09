@@ -31,7 +31,8 @@ abstract class ActionFullScreen extends Screen {
     }
 
     static void open(Minecraft minecraft, ActionFullScreen target) {
-        minecraft.setScreen(new FadeScreen(target));
+        ActionFullScreen source = minecraft.screen instanceof ActionFullScreen screen ? screen : null;
+        minecraft.setScreen(new FadeScreen(source, target));
     }
 
     @Override
@@ -61,7 +62,10 @@ abstract class ActionFullScreen extends Screen {
     @Override
     public void tick() {
         if (closingAt >= 0 && Util.getMillis() - closingAt >= FADE_MS && minecraft != null) {
-            minecraft.setScreen(returnScreen == null ? new FadeScreen(null) : returnScreen);
+            if (returnScreen instanceof ActionFullScreen target) {
+                target.openedAt = Util.getMillis();
+            }
+            minecraft.setScreen(returnScreen == null ? new FadeScreen(null, null) : returnScreen);
         }
     }
 
@@ -104,10 +108,12 @@ abstract class ActionFullScreen extends Screen {
 
     private static final class FadeScreen extends Screen {
         private final long startedAt = Util.getMillis();
+        private final ActionFullScreen source;
         private final ActionFullScreen target;
 
-        private FadeScreen(ActionFullScreen target) {
+        private FadeScreen(ActionFullScreen source, ActionFullScreen target) {
             super(target == null ? Component.empty() : target.getTitle());
+            this.source = source;
             this.target = target;
         }
 
@@ -124,6 +130,9 @@ abstract class ActionFullScreen extends Screen {
 
         @Override
         public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+            if (source != null) {
+                source.renderContents(graphics, mouseX, mouseY, partialTick);
+            }
             double progress = progress(Util.getMillis(), startedAt);
             shade(graphics, width, height, target == null ? 1 - progress : progress);
         }

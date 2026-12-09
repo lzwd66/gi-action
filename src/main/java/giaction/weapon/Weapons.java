@@ -6,6 +6,8 @@ import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraftforge.eventbus.api.IEventBus;
 import net.minecraftforge.registries.DeferredRegister;
 import net.minecraftforge.registries.ForgeRegistries;
@@ -26,6 +28,8 @@ public final class Weapons {
     private static final List<RegistryObject<WeaponItem>> REGISTERED = loadCatalog().stream()
             .map(definition -> ITEMS.register(definition.name(), () -> new WeaponItem(definition)))
             .toList();
+    public static final RegistryObject<Item> PREVIEW_SPEAR =
+            ITEMS.register("preview_spear", () -> new Item(new Item.Properties()));
 
     private Weapons() {}
 
@@ -45,6 +49,18 @@ public final class Weapons {
 
     public static List<RegistryObject<WeaponItem>> registered() {
         return REGISTERED;
+    }
+
+    public static ItemStack starter(WeaponDefinition.Type type) {
+        String id = switch (type) {
+            case SWORD -> "dull-blade";
+            case CLAYMORE -> "waster-greatsword";
+            case BOW -> "hunters-bow";
+            case CATALYST -> "apprentices-notes";
+            case POLEARM -> "beginners-protector";
+        };
+        return ForgeRegistries.ITEMS.getValue(ResourceLocation.fromNamespaceAndPath(GIAction.MOD_ID, id))
+                .getDefaultInstance();
     }
 
     private static List<WeaponDefinition> loadCatalog() {

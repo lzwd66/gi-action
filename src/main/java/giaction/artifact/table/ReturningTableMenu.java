@@ -137,7 +137,7 @@ public final class ReturningTableMenu extends AbstractContainerMenu {
                 || funds > ArtifactBalance.MAX_BALANCE - current.funds()) {
             return;
         }
-        balance.set(server, new ArtifactBalance.Amount(current.experience() + experience, current.funds() + funds));
+        balance.set(server, new ArtifactBalance.Amount(current.experience() + experience, current.funds() + funds, current.ore()));
         inputs.setItem(slot, ItemStack.EMPTY);
         updateBalance();
     }
@@ -231,7 +231,7 @@ public final class ReturningTableMenu extends AbstractContainerMenu {
         for (int level = data.level() + 1; level <= end; level++) {
             spent += ArtifactData.cost(level);
         }
-        balance.set(server, new ArtifactBalance.Amount(current.experience() - spent, current.funds() - spent));
+        balance.set(server, new ArtifactBalance.Amount(current.experience() - spent, current.funds() - spent, current.ore()));
         ArtifactData before = data;
         while (data.level() < end) {
             data = data.advance(server.getRandom());

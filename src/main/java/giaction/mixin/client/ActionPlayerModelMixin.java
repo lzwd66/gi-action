@@ -2,10 +2,12 @@ package giaction.mixin.client;
 
 import giaction.client.ActionPlayerAnimation;
 import giaction.client.ClientActionMotion;
+import giaction.client.PartyPortrait;
 import net.minecraft.client.model.PlayerModel;
 import net.minecraft.client.model.geom.ModelPart;
 import net.minecraft.client.model.geom.PartPose;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.player.Player;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
@@ -36,7 +38,12 @@ abstract class ActionPlayerModelMixin {
     @Inject(method = "setupAnim(Lnet/minecraft/world/entity/LivingEntity;FFFFF)V", at = @At("TAIL"))
     private void giaction$animate(LivingEntity entity, float stride, float strength, float age,
                                  float headYaw, float headPitch, CallbackInfo callback) {
-        if (entity instanceof Player player && ClientActionMotion.animates(player)) {
+        if (entity instanceof Player player) {
+            float lift = PartyPortrait.weaponLift(player);
+            boolean animate = ClientActionMotion.animates(player);
+            if (!animate && lift == 0) {
+                return;
+            }
             var model = (PlayerModel<?>) (Object) this;
             if (giaction$parts == null) {
                 giaction$parts = new ModelPart[]{model.head, model.body, model.rightArm, model.leftArm,
@@ -48,7 +55,16 @@ abstract class ActionPlayerModelMixin {
                 giaction$vanillaPose[index] = giaction$parts[index].storePose();
             }
             giaction$hasPose = true;
-            ActionPlayerAnimation.pose(model, player, stride, strength, age);
+            if (animate) {
+                ActionPlayerAnimation.pose(model, player, stride, strength, age);
+            } else {
+                boolean right = player.getMainArm() == HumanoidArm.RIGHT;
+                var arm = right ? model.rightArm : model.leftArm;
+                arm.xRot -= 1.15F * lift;
+                arm.yRot += (right ? 0.18F : -0.18F) * lift;
+                arm.zRot += (right ? 0.24F : -0.24F) * lift;
+                (right ? model.rightSleeve : model.leftSleeve).copyFrom(arm);
+            }
         }
     }
 }

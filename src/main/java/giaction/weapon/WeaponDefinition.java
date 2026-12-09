@@ -19,6 +19,10 @@ public record WeaponDefinition(String name, @SerializedName("source_id") int sou
         return LEVELS[Mth.clamp(ascension, 0, attack.length - 1) + 1];
     }
 
+    public int maxAscension() {
+        return attack.length - 1;
+    }
+
     public int baseAttack(int level, int ascension) {
         int validLevel = Mth.clamp(level, 1, maxLevel());
         int band = 0;

@@ -3,6 +3,7 @@ package giaction.client;
 import giaction.party.PartyCharacter;
 import giaction.party.PartyConfiguration;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.ItemStack;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -20,6 +21,15 @@ public final class ClientPartyState {
     public static void receiveCharacterBalance(int funds, int experience) {
         if (net.minecraft.client.Minecraft.getInstance().screen instanceof ActionCharacterScreen screen) {
             screen.receiveBalance(funds, experience);
+        }
+    }
+
+    public static void receiveWeaponBalance(int requestId, int ore, int funds, ItemStack result) {
+        var screen = net.minecraft.client.Minecraft.getInstance().screen;
+        if (screen instanceof ActionWeaponScreen weapon) {
+            weapon.receiveBalance(requestId, ore, funds, result);
+        } else if (screen instanceof ActionCharacterScreen character) {
+            character.receiveWeaponSwitch(requestId, result);
         }
     }
 
