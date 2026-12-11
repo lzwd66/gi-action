@@ -33,6 +33,12 @@ public final class ClientPartyState {
         }
     }
 
+    public static void receiveArtifactResult(int requestId, boolean success) {
+        if (net.minecraft.client.Minecraft.getInstance().screen instanceof ActionCharacterScreen screen) {
+            screen.receiveArtifactResult(requestId, success);
+        }
+    }
+
     public static void receiveAppearance(UUID player, PartyCharacter character) {
         ResourceLocation skin = character == null ? null : character.customSkin();
         if (skin == null) {

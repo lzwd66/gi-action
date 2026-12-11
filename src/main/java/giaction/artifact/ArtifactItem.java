@@ -38,6 +38,18 @@ public final class ArtifactItem extends Item implements StoryItem {
         return set.id();
     }
 
+    public Component setName() {
+        return Component.translatable("artifact.giaction." + set.name());
+    }
+
+    public List<Integer> setThresholds() {
+        return List.copyOf(set.bonuses());
+    }
+
+    public Component setEffect(int count) {
+        return Component.translatable("artifact.giaction." + set.name() + ".bonus." + count);
+    }
+
     public int rarity(ItemStack stack) {
         CompoundTag tag = stack.getTagElement("Artifact");
         if (tag == null || !tag.contains("Rarity", Tag.TAG_ANY_NUMERIC)) {
@@ -135,12 +147,11 @@ public final class ArtifactItem extends Item implements StoryItem {
                 }
             }
         }
-        String setKey = "artifact.giaction." + set.name();
         lines.add(Component.empty());
-        lines.add(Component.translatable(setKey).withStyle(ChatFormatting.GREEN));
+        lines.add(setName().copy().withStyle(ChatFormatting.GREEN));
         for (int count : set.bonuses()) {
             lines.add(Component.translatable("tooltip.giaction.artifact.set_bonus", count,
-                    Component.translatable(setKey + ".bonus." + count)).withStyle(ChatFormatting.GRAY));
+                    setEffect(count)).withStyle(ChatFormatting.GRAY));
         }
         if (!story(stack).isEmpty()) {
             lines.add(Component.translatable("tooltip.giaction.artifact.shift").withStyle(ChatFormatting.GRAY));

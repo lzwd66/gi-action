@@ -1,10 +1,12 @@
 package giaction.party;
 
+import giaction.weapon.WeaponProgress;
+
 import java.util.ArrayList;
 import java.util.List;
 
 public record PartyConfiguration(List<PartyCharacter> members, PartyCharacter selected, CharacterLevels levels,
-                                 CharacterWeapons weapons) {
+                                 CharacterWeapons weapons, CharacterArtifacts artifacts) {
     public static final int CAPACITY = 4;
     public static final long SWITCH_COOLDOWN_MS = 1000;
     public static final PartyConfiguration DEFAULT =
@@ -19,14 +21,24 @@ public record PartyConfiguration(List<PartyCharacter> members, PartyCharacter se
     }
 
     public PartyConfiguration(List<PartyCharacter> members, PartyCharacter selected, CharacterLevels levels) {
-        this(members, selected, levels, CharacterWeapons.DEFAULT);
+        this(members, selected, levels, CharacterWeapons.DEFAULT, CharacterArtifacts.EMPTY);
+    }
+
+    public PartyConfiguration(List<PartyCharacter> members, PartyCharacter selected, CharacterLevels levels,
+                              CharacterWeapons weapons) {
+        this(members, selected, levels, weapons, CharacterArtifacts.EMPTY);
+    }
+
+    public CharacterStats stats(PartyCharacter character) {
+        return new CharacterStats(levels.progress(character), WeaponProgress.of(weapons.weapon(character)),
+                artifacts.bonuses(character));
     }
 
     PartyConfiguration select(int slot) {
         if (slot < 0 || slot >= members.size() || selected == members.get(slot)) {
             return this;
         }
-        return new PartyConfiguration(members, members.get(slot), levels, weapons);
+        return new PartyConfiguration(members, members.get(slot), levels, weapons, artifacts);
     }
 
     PartyConfiguration edit(int slot, PartyCharacter choice) {
@@ -57,6 +69,6 @@ public record PartyConfiguration(List<PartyCharacter> members, PartyCharacter se
                 active = choice;
             }
         }
-        return new PartyConfiguration(updated, active, levels, weapons);
+        return new PartyConfiguration(updated, active, levels, weapons, artifacts);
     }
 }

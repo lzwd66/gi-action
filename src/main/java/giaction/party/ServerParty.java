@@ -1,10 +1,14 @@
 package giaction.party;
 
 import giaction.GIAction;
+import giaction.artifact.ArtifactItem;
+import giaction.artifact.ArtifactSlot;
+import giaction.artifact.ArtifactStat;
 import giaction.artifact.table.ArtifactBalance;
 import giaction.interaction.InteractionNetwork;
 import giaction.movement.ServerActionMotion;
 import giaction.weapon.WeaponProgress;
+import giaction.world.HealthUnits;
 import net.minecraft.Util;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
@@ -12,6 +16,8 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.StringTag;
 import net.minecraft.nbt.Tag;
+import net.minecraft.network.protocol.game.ClientboundSetHealthPacket;
+import net.minecraft.network.protocol.game.ClientboundUpdateAttributesPacket;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -55,7 +61,7 @@ public final class ServerParty {
         } else {
             Session session = SESSIONS.remove(player.getUUID());
             if (session != null) {
-                applyTravelerHealth(player, session.party.levels());
+                applyTravelerHealth(player, session.party);
                 PartyNetwork.broadcastAppearance(player, null);
             }
         }
@@ -128,6 +134,53 @@ public final class ServerParty {
         PartyNetwork.sendWeaponBalance(player, requestId, ArtifactBalance.ore(player), ArtifactBalance.funds(player), result);
     }
 
+    static void artifactAction(ServerPlayer player, int requestId, PartyCharacter character, ArtifactSlot slot,
+                               int inventorySlot, ItemStack expectedInventory, ItemStack expectedEquipped) {
+        Session session = session(player);
+        if (session == null) {
+            return;
+        }
+        boolean success = player.isAlive() && !player.isSpectator() && session.party.levels().owns(character)
+                && changeArtifact(player, session, character, slot, inventorySlot, expectedInventory, expectedEquipped);
+        PartyNetwork.sendArtifactResult(player, requestId, success);
+    }
+
+    private static boolean changeArtifact(ServerPlayer player, Session session, PartyCharacter character,
+                                          ArtifactSlot slot, int inventorySlot, ItemStack expectedInventory,
+                                          ItemStack expectedEquipped) {
+        var party = session.party;
+        var inventory = player.getInventory();
+        ItemStack equipped = party.artifacts().artifact(character, slot);
+        if (!ItemStack.matches(equipped, expectedEquipped)) {
+            return false;
+        }
+        ItemStack replacement;
+        if (inventorySlot == CharacterArtifacts.UNEQUIP) {
+            int freeSlot = inventory.getFreeSlot();
+            if (equipped.isEmpty() || freeSlot < 0) {
+                return false;
+            }
+            inventory.setItem(freeSlot, equipped);
+            replacement = ItemStack.EMPTY;
+        } else {
+            if (inventorySlot < 0 || inventorySlot >= inventory.items.size()) {
+                return false;
+            }
+            ItemStack candidate = inventory.getItem(inventorySlot);
+            if (!CharacterArtifacts.accepts(slot, candidate) || !ItemStack.matches(candidate, expectedInventory)) {
+                return false;
+            }
+            replacement = candidate.copy();
+            ((ArtifactItem) replacement.getItem()).initialize(replacement, ArtifactItem.CREATIVE_EXTRA_CHANCE,
+                    player.getRandom());
+            inventory.setItem(inventorySlot, equipped);
+        }
+        inventory.setChanged();
+        player.inventoryMenu.broadcastChanges();
+        return update(player, session, new PartyConfiguration(party.members(), party.selected(), party.levels(),
+                party.weapons(), party.artifacts().with(character, slot, replacement)));
+    }
+
     private static ItemStack changeWeapon(ServerPlayer player, Session session, PartyCharacter character,
                                           PartyNetwork.WeaponAction action, int slot, int value, ItemStack expected) {
         var party = session.party;
@@ -172,7 +225,7 @@ public final class ServerParty {
         player.inventoryMenu.broadcastChanges();
         if (equipped || action == PartyNetwork.WeaponAction.EQUIP) {
             update(player, session, new PartyConfiguration(party.members(), party.selected(), party.levels(),
-                    party.weapons().with(character, replacement)));
+                    party.weapons().with(character, replacement), party.artifacts()));
         }
         return replacement;
     }
@@ -201,11 +254,11 @@ public final class ServerParty {
         if (levels == party.levels()) {
             return;
         }
-        var next = new PartyConfiguration(party.members(), party.selected(), levels, party.weapons());
+        var next = new PartyConfiguration(party.members(), party.selected(), levels, party.weapons(), party.artifacts());
         if (session == null) {
             save(player, next);
             if (hasCharacterHealth(player) && levels.level(PartyCharacter.TRAVELER) != party.levels().level(PartyCharacter.TRAVELER)) {
-                applyTravelerHealth(player, levels);
+                applyTravelerHealth(player, next);
             }
         } else {
             update(player, session, next);
@@ -245,14 +298,14 @@ public final class ServerParty {
     public static void onClone(PlayerEvent.Clone event) {
         if (event.getEntity() instanceof ServerPlayer player && session(player) == null
                 && hasCharacterHealth(event.getOriginal())) {
-            applyTravelerHealth(player, load(player).levels());
+            applyTravelerHealth(player, load(player));
         }
     }
 
     @SubscribeEvent
     public static void onLogin(PlayerEvent.PlayerLoggedInEvent event) {
         if (event.getEntity() instanceof ServerPlayer player && hasCharacterHealth(player)) {
-            applyTravelerHealth(player, load(player).levels());
+            applyTravelerHealth(player, load(player));
         }
     }
 
@@ -262,36 +315,43 @@ public final class ServerParty {
     }
 
     private static void applyCharacterHealth(ServerPlayer player, PartyConfiguration party) {
-        PartyCharacter selected = party.selected();
-        applyCharacterHealth(player, selected == null ? null : party.levels().progress(selected));
+        applyCharacterHealth(player, party, party.selected());
     }
 
-    private static void applyTravelerHealth(ServerPlayer player, CharacterLevels levels) {
+    private static void applyTravelerHealth(ServerPlayer player, PartyConfiguration party) {
         PartyCharacter traveler = PartyCharacter.TRAVELER;
-        applyCharacterHealth(player, levels.owns(traveler) ? levels.progress(traveler) : null);
+        applyCharacterHealth(player, party, party.levels().owns(traveler) ? traveler : null);
     }
 
-    private static void applyCharacterHealth(ServerPlayer player, CharacterProgress progress) {
+    private static void applyCharacterHealth(ServerPlayer player, PartyConfiguration party, PartyCharacter character) {
         var attribute = player.getAttribute(Attributes.MAX_HEALTH);
         if (attribute == null) {
             return;
         }
         var previous = attribute.getModifier(CHARACTER_HEALTH);
-        if (progress == null && previous == null) {
+        if (character == null && previous == null) {
             return;
         }
-        double adjustment = progress == null ? 0 : progress.vanillaMaxHealth() - attribute.getBaseValue();
-        if (progress != null && previous != null && previous.getAmount() == adjustment) {
+        double adjustment = character == null ? 0
+                : HealthUnits.CHARACTER.vanilla(party.stats(character).total(ArtifactStat.HP)) - attribute.getBaseValue();
+        if (character != null && previous != null && previous.getAmount() == adjustment) {
             return;
         }
         float ratio = player.getHealth() / player.getMaxHealth();
         attribute.removeModifier(CHARACTER_HEALTH);
-        if (progress != null) {
+        if (character != null) {
             attribute.addPermanentModifier(new AttributeModifier(CHARACTER_HEALTH, "GI Action character health",
                     adjustment, AttributeModifier.Operation.ADDITION));
         }
         if (player.isAlive()) {
             player.setHealth(ratio * player.getMaxHealth());
+        }
+        if (player.connection != null) {
+            // The integrated server can be paused while equipment is changed from the character screen.
+            player.connection.send(new ClientboundUpdateAttributesPacket(player.getId(), List.of(attribute)));
+            var food = player.getFoodData();
+            player.connection.send(new ClientboundSetHealthPacket(player.getHealth(), food.getFoodLevel(),
+                    food.getSaturationLevel()));
         }
     }
 
@@ -314,6 +374,7 @@ public final class ServerParty {
         CompoundTag data = storedParty(player);
         CharacterLevels levels = CharacterLevels.load(data.getCompound("CharacterLevels"));
         var weapons = new CharacterWeapons(data.getCompound("Weapons"));
+        var artifacts = new CharacterArtifacts(data.getCompound("Artifacts"));
         List<PartyCharacter> members = new ArrayList<>(PartyConfiguration.CAPACITY);
         ListTag stored = data.getList("Members", Tag.TAG_STRING);
         for (int i = 0; i < stored.size() && members.size() < PartyConfiguration.CAPACITY; i++) {
@@ -324,11 +385,11 @@ public final class ServerParty {
         }
         if (members.isEmpty()) {
             PartyCharacter first = levels.firstOwned();
-            return first == null ? new PartyConfiguration(List.of(), null, levels, weapons)
-                    : new PartyConfiguration(List.of(first), first, levels, weapons);
+            return first == null ? new PartyConfiguration(List.of(), null, levels, weapons, artifacts)
+                    : new PartyConfiguration(List.of(first), first, levels, weapons, artifacts);
         }
         PartyCharacter selected = PartyCharacter.fromId(data.getString("Selected"));
-        return new PartyConfiguration(members, members.contains(selected) ? selected : members.get(0), levels, weapons);
+        return new PartyConfiguration(members, members.contains(selected) ? selected : members.get(0), levels, weapons, artifacts);
     }
 
     private static CompoundTag storedParty(ServerPlayer player) {
@@ -349,6 +410,7 @@ public final class ServerParty {
         }
         data.put("CharacterLevels", party.levels().save());
         data.put("Weapons", party.weapons().save());
+        data.put("Artifacts", party.artifacts().save());
         persisted.put(DATA_KEY, data);
         forgeData.put(Player.PERSISTED_NBT_TAG, persisted);
     }
