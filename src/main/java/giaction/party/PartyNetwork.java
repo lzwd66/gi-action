@@ -17,7 +17,9 @@ import net.minecraftforge.network.simple.SimpleChannel;
 import java.util.UUID;
 
 public final class PartyNetwork {
-    private static final String VERSION = "6";
+    private static final String VERSION = "8";
+    public static final int ARTIFACT_REJECTED = -2;
+    public static final int ARTIFACT_INVENTORY_FULL = -3;
     private static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             ResourceLocation.fromNamespaceAndPath(GIAction.MOD_ID, "party"), () -> VERSION,
             VERSION::equals, VERSION::equals);
@@ -135,11 +137,11 @@ public final class PartyNetwork {
         CHANNEL.messageBuilder(ArtifactResult.class, 10, NetworkDirection.PLAY_TO_CLIENT)
                 .encoder((message, buffer) -> {
                     buffer.writeVarInt(message.id);
-                    buffer.writeBoolean(message.success);
+                    buffer.writeVarInt(message.returnedSlot);
                 })
-                .decoder(buffer -> new ArtifactResult(buffer.readVarInt(), buffer.readBoolean()))
+                .decoder(buffer -> new ArtifactResult(buffer.readVarInt(), buffer.readVarInt()))
                 .consumerMainThread((message, context) -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT,
-                        () -> () -> ClientPartyState.receiveArtifactResult(message.id, message.success)))
+                        () -> () -> ClientPartyState.receiveArtifactResult(message.id, message.returnedSlot)))
                 .add();
     }
 
@@ -173,8 +175,8 @@ public final class PartyNetwork {
         return id;
     }
 
-    static void sendArtifactResult(ServerPlayer player, int id, boolean success) {
-        CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), new ArtifactResult(id, success));
+    static void sendArtifactResult(ServerPlayer player, int id, int returnedSlot) {
+        CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), new ArtifactResult(id, returnedSlot));
     }
 
     static void sendWeaponBalance(ServerPlayer player, int id, int ore, int funds, ItemStack weapon) {
@@ -209,5 +211,5 @@ public final class PartyNetwork {
     private record WeaponBalance(int id, int ore, int funds, ItemStack weapon) {}
     private record ArtifactRequest(int id, PartyCharacter character, ArtifactSlot slot, int inventorySlot,
                                    ItemStack inventoryItem, ItemStack equippedItem) {}
-    private record ArtifactResult(int id, boolean success) {}
+    private record ArtifactResult(int id, int returnedSlot) {}
 }

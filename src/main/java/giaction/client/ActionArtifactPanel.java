@@ -1,6 +1,7 @@
 package giaction.client;
 
 import com.mojang.blaze3d.systems.RenderSystem;
+import com.mojang.math.Axis;
 import giaction.artifact.ArtifactData;
 import giaction.artifact.ArtifactItem;
 import giaction.artifact.ArtifactSlot;
@@ -23,6 +24,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.item.ItemStack;
 
 import java.util.ArrayList;
+import java.util.EnumMap;
 import java.util.List;
 import java.util.Locale;
 
@@ -34,9 +36,14 @@ final class ActionArtifactPanel {
     private static final int GREEN = 0xFFABDD8A;
     private static final int GRAY = 0xFFA8A2AE;
     private static final long REQUEST_TIMEOUT = 2500;
+    private static final long NOTICE_OPEN_MS = 260;
+    private static final long NOTICE_HOLD_MS = 2000;
+    private static final long NOTICE_TEXT_FADE_MS = 160;
+    private static final long NOTICE_SPLIT_MS = 340;
     private final ActionCharacterScreen screen;
     private final ActionParty party;
     private final Minecraft minecraft = Minecraft.getInstance();
+    private final EnumMap<ArtifactSlot, InventoryEntry> removedArtifacts = new EnumMap<>(ArtifactSlot.class);
     private ArtifactSlot slot;
     private InventoryEntry preview;
     private PartyCharacter character;
@@ -49,6 +56,7 @@ final class ActionArtifactPanel {
     private int detailScrollMax;
     private int requestId;
     private long pendingAt = -1;
+    private long inventoryNoticeAt = -1;
     private int top;
     private int panelX;
     private int panelWidth;
@@ -116,8 +124,7 @@ final class ActionArtifactPanel {
             tabs.add(button);
         }
         slotButtons = List.copyOf(tabs);
-        equippedTile = screen.artifactWidget(new Tile(new InventoryEntry(CharacterArtifacts.UNEQUIP, equipped()),
-                cellStep - 4, 7, top + 33));
+        equippedTile = screen.artifactWidget(new Tile(firstEntry(), cellStep - 4, 7, top + 33));
         grid = screen.artifactWidget(new InventoryGrid(cellStep, top + 39 + cellStep));
         entries = List.of();
         refreshGrid();
@@ -140,7 +147,7 @@ final class ActionArtifactPanel {
             graphics.fill(drawer, top, drawer + 4, screen.height, color(0x36211D20));
             int divider = grid.getTop() - 3;
             graphics.fill(6, divider, drawer - 7, divider + 1, color(0xFF969696));
-            if (!equipped().isEmpty()) {
+            if (equippedTile.entry.index == CharacterArtifacts.UNEQUIP && !equippedTile.entry.stack.isEmpty()) {
                 graphics.drawString(minecraft.font, text("equipped"), equippedTile.getX() + equippedTile.getWidth() + 7,
                         equippedTile.getY() + (equippedTile.getHeight() - minecraft.font.lineHeight) / 2, color(0xFF35563D), false);
             }
@@ -430,9 +437,64 @@ final class ActionArtifactPanel {
         if (!choosing() || animating(now)) {
             return;
         }
-        ItemStack hovered = equippedTile.isMouseOver(x, y) ? equipped() : grid.hoveredStack(x, y);
+        ItemStack hovered = equippedTile.isMouseOver(x, y) ? equippedTile.entry.stack : grid.hoveredStack(x, y);
         if (!hovered.isEmpty()) {
             graphics.renderTooltip(minecraft.font, hovered, x, y);
+        }
+    }
+
+    void renderNotice(GuiGraphics graphics, long now) {
+        long elapsed = now - inventoryNoticeAt;
+        long holdEnd = NOTICE_OPEN_MS + NOTICE_HOLD_MS;
+        long splitAt = holdEnd + NOTICE_TEXT_FADE_MS;
+        if (inventoryNoticeAt < 0 || elapsed <= 0 || elapsed >= splitAt + NOTICE_SPLIT_MS) {
+            return;
+        }
+        Component message = text("inventory_full");
+        Font font = minecraft.font;
+        int center = screen.width / 2;
+        int half = font.width(message) / 2 + 10;
+        int fade = Mth.clamp(center - half - 4, 0, 60);
+        int y = screen.height / 3;
+        int height = font.lineHeight + 4;
+        float open = Mth.sin(Mth.clamp(elapsed / (float) NOTICE_OPEN_MS, 0, 1) * Mth.PI / 2);
+        float split = 1 - Mth.cos(Mth.clamp((elapsed - splitAt) / (float) NOTICE_SPLIT_MS, 0, 1) * Mth.PI / 2);
+        int gap = Math.round((half + fade) * split);
+        graphics.pose().pushPose();
+        graphics.pose().translate(center, y, 500);
+        try {
+            graphics.pose().scale(open, 1, 1);
+            drawNoticeBackground(graphics, half, fade, height, gap);
+            float textAlpha = 1 - Mth.clamp((elapsed - holdEnd) / (float) NOTICE_TEXT_FADE_MS, 0, 1);
+            if (elapsed >= NOTICE_OPEN_MS && textAlpha >= 0.02F) {
+                graphics.drawCenteredString(font, message, 0, 2, ArtifactAppearance.fadeColor(0xFFFFFFFF, textAlpha));
+            }
+        } finally {
+            graphics.pose().popPose();
+        }
+    }
+
+    private void drawNoticeBackground(GuiGraphics graphics, int half, int fade, int height, int gap) {
+        int gray = 0xDC454545;
+        if (gap == 0) {
+            graphics.fill(-half, 0, half, height, gray);
+        } else if (gap < half) {
+            graphics.fill(-half, 0, -gap, height, gray);
+            graphics.fill(gap, 0, half, height, gray);
+        }
+        int end = half + fade;
+        int start = Math.max(half, gap);
+        if (start < end) {
+            int edge = ArtifactAppearance.fadeColor(gray, (end - start) / (float) fade);
+            graphics.pose().pushPose();
+            try {
+                graphics.pose().translate(0, height, 0);
+                graphics.pose().mulPose(Axis.ZP.rotationDegrees(-90));
+                graphics.fillGradient(0, -end, height, -start, gray & 0xFFFFFF, edge);
+                graphics.fillGradient(0, start, height, end, edge, gray & 0xFFFFFF);
+            } finally {
+                graphics.pose().popPose();
+            }
         }
     }
 
@@ -452,10 +514,8 @@ final class ActionArtifactPanel {
             preview = null;
             detailScroll = 0;
         }
-        equippedTile.updateCurrent(equipped());
-        refreshGrid();
+        refreshItems();
         gridScroll = grid.getScrollAmount();
-        refreshControls();
     }
 
     private void changeSlot(ArtifactSlot next) {
@@ -466,7 +526,7 @@ final class ActionArtifactPanel {
             if (from == null) {
                 screen.beginModelMove(now);
             }
-            reset();
+            resetSelection();
             slot = next;
             motion = new OrbMotion(from, outgoing, now);
             screen.refreshArtifactWidgets();
@@ -478,8 +538,14 @@ final class ActionArtifactPanel {
     }
 
     void reset() {
+        removedArtifacts.clear();
+        resetSelection();
+    }
+
+    private void resetSelection() {
         finishAnimation();
         closeQueued = false;
+        inventoryNoticeAt = -1;
         slot = null;
         preview = null;
         pendingAt = -1;
@@ -518,22 +584,37 @@ final class ActionArtifactPanel {
         if (!canSubmit(worn)) {
             return;
         }
+        if (preview == null && minecraft.player.getInventory().getFreeSlot() < 0) {
+            inventoryNoticeAt = Util.getMillis();
+            return;
+        }
+        inventoryNoticeAt = -1;
         pendingAt = Util.getMillis();
         requestId = PartyNetwork.artifactAction(character, slot,
                 preview == null ? CharacterArtifacts.UNEQUIP : preview.index, preview == null ? ItemStack.EMPTY : preview.stack, worn);
         refreshControls();
     }
 
-    void receive(int id, boolean success) {
+    void receive(int id, int returnedSlot) {
         if (!choosing() || pendingAt < 0 || requestId != id) {
             return;
         }
         pendingAt = -1;
-        if (success) {
-            close();
-        } else {
-            refreshControls();
+        if (returnedSlot == PartyNetwork.ARTIFACT_INVENTORY_FULL) {
+            inventoryNoticeAt = Util.getMillis();
+        } else if (returnedSlot != PartyNetwork.ARTIFACT_REJECTED) {
+            preview = null;
+            detailScroll = 0;
+            if (returnedSlot >= 0) {
+                ItemStack removed = minecraft.player.getInventory().getItem(returnedSlot);
+                if (CharacterArtifacts.accepts(slot, removed)) {
+                    removedArtifacts.put(slot, new InventoryEntry(returnedSlot, removed.copy()));
+                }
+            } else {
+                removedArtifacts.remove(slot);
+            }
         }
+        refreshItems();
     }
 
     private boolean validPreview() {
@@ -543,7 +624,7 @@ final class ActionArtifactPanel {
 
     private boolean canSubmit(ItemStack worn) {
         return pendingAt < 0 && minecraft.player != null && (preview == null
-                ? !worn.isEmpty() && minecraft.player.getInventory().getFreeSlot() >= 0 : validPreview());
+                ? !worn.isEmpty() : validPreview());
     }
 
     private void refreshControls() {
@@ -552,7 +633,7 @@ final class ActionArtifactPanel {
         action.active = canSubmit(worn);
         boolean enabled = pendingAt < 0;
         slotButtons.forEach(button -> button.active = enabled);
-        equippedTile.active = enabled;
+        equippedTile.active = enabled && !equippedTile.entry.stack.isEmpty();
         grid.children().forEach(row -> row.tiles.forEach(tile -> tile.active = enabled));
     }
 
@@ -564,12 +645,30 @@ final class ActionArtifactPanel {
         return preview == null ? equipped() : preview.stack;
     }
 
+    private InventoryEntry firstEntry() {
+        ItemStack worn = equipped();
+        if (worn.isEmpty()) {
+            InventoryEntry removed = removedArtifacts.get(slot);
+            if (removed != null && ItemStack.matches(minecraft.player.getInventory().getItem(removed.index), removed.stack)) {
+                return removed;
+            }
+            removedArtifacts.remove(slot);
+        }
+        return new InventoryEntry(CharacterArtifacts.UNEQUIP, worn);
+    }
+
+    private void refreshItems() {
+        equippedTile.updateCurrent(firstEntry());
+        refreshGrid();
+        refreshControls();
+    }
+
     private void refreshGrid() {
         var current = new ArrayList<InventoryEntry>();
         var items = minecraft.player.getInventory().items;
         for (int index = 0; index < items.size(); index++) {
             ItemStack stack = items.get(index);
-            if (CharacterArtifacts.accepts(slot, stack)) {
+            if (index != equippedTile.entry.index && CharacterArtifacts.accepts(slot, stack)) {
                 current.add(new InventoryEntry(index, stack));
             }
         }
@@ -628,10 +727,10 @@ final class ActionArtifactPanel {
             this.entry = entry;
         }
 
-        private void updateCurrent(ItemStack stack) {
-            if (!ItemStack.matches(entry.stack, stack)) {
-                entry = new InventoryEntry(CharacterArtifacts.UNEQUIP, stack);
-                setMessage(stack.isEmpty() ? slotName(slot) : stack.getHoverName());
+        private void updateCurrent(InventoryEntry current) {
+            if (entry.index != current.index || !ItemStack.matches(entry.stack, current.stack)) {
+                entry = current;
+                setMessage(entry.stack.isEmpty() ? slotName(slot) : entry.stack.getHoverName());
             }
         }
 

@@ -14,6 +14,12 @@ GI Action 是一个面向 Minecraft Java 版 1.20.1 的 Forge 模组。当前版
 
 在 macOS 或 Linux 上使用 `./gradlew` 执行相同的任务。开发客户端和服务端的运行文件位于 `run/`。
 
+## 角色动作
+
+安装模组时，客户端和服务端均需安装 Minecraft 1.20.1 Forge 版 GeckoLib 4.8.5。联机时双方使用同一版 GI Action。
+
+所有队伍角色共用第三人称移动动画。GeckoLib 播放 `assets/giaction/animations/player/common.animation.json` 中的片段，按 `assets/giaction/geo/player/common.geo.json` 中的骨骼层级计算姿势，然后应用到原版玩家模型。编辑片段时，关键帧时间使用秒，旋转使用度，位移使用模型像素。骨骼名称需与两份 JSON 对应。角色的队伍皮肤和原版装备层继续由玩家渲染器绘制。
+
 ## 导入武器
 
 使用 Python 3.9 或更高版本和 Pillow。在仓库目录运行 `python tools/import_weapons.py`，从同级的 `materials/weapons/` 生成武器表、中英文文本和物品模型。素材位于其他位置时可传入 `--source <目录>`。用 `--check` 验证生成资源是否与源文件一致。

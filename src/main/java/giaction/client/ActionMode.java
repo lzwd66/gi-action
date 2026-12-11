@@ -91,6 +91,10 @@ public final class ActionMode {
         return INTERACTIONS;
     }
 
+    public static void receiveInteractionResult(int requestId, boolean completed) {
+        INTERACTIONS.receiveUse(requestId, completed);
+    }
+
     static void updateParty(PartyConfiguration configuration) {
         if (party != null) {
             party.update(configuration, Util.getMillis());

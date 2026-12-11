@@ -9,6 +9,7 @@
     "client.ActionTravelMixin",
     "client.ActionPlayerModelMixin",
     "client.ActionPlayerRendererMixin",
+    "client.ActionSwimRendererMixin",
     "client.DashFovMixin"
   ],
   "mixins": [

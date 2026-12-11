@@ -138,6 +138,7 @@
   "gui.giaction.weapon.upgrade": "Enhance",
   "gui.giaction.weapon.ascend": "Ascend",
   "gui.giaction.weapon.maxed": "MAX",
+  "gui.giaction.weapon.equipped": "Equipped",
   "gui.giaction.weapon.levels": "Levels to add",
   "gui.giaction.weapon.level_cap": "Exceeds Current Level Cap",
   "gui.giaction.weapon.not_enough_ore": "Not Enough Weapon EXP",

@@ -1,5 +1,6 @@
 package giaction.client;
 
+import com.mojang.blaze3d.vertex.BufferBuilder;
 import giaction.GIAction;
 import giaction.world.HealthUnits;
 import giaction.world.MobStats;
@@ -16,7 +17,7 @@ import net.minecraft.world.entity.LivingEntity;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.client.event.ClientPlayerNetworkEvent;
 import net.minecraftforge.client.event.CustomizeGuiOverlayEvent;
-import net.minecraftforge.client.event.RenderLivingEvent;
+import net.minecraftforge.client.event.RenderLevelStageEvent;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
 import org.joml.Matrix4f;
@@ -32,49 +33,61 @@ public final class MobHealthHud {
     private static final int NEAR_DISTANCE = 16;
     private static final int LEVEL_DISTANCE = 32;
     private static final int ACTION_MODE_BOSS_OFFSET = 52;
+    private static final MultiBufferSource.BufferSource WORLD_BARS = MultiBufferSource.immediate(new BufferBuilder(256));
     private static final Map<LivingEntity, HealthBar> ENTITY_BARS = new WeakHashMap<>();
     private static final Map<LerpingBossEvent, HealthBar> GENERIC_BOSSES = new WeakHashMap<>();
 
     private MobHealthHud() {}
 
     @SubscribeEvent
-    public static void onLivingRender(RenderLivingEvent.Post<?, ?> event) {
+    public static void onWorldRender(RenderLevelStageEvent event) {
+        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_ENTITIES) {
+            return;
+        }
         Minecraft mc = Minecraft.getInstance();
-        LivingEntity entity = event.getEntity();
-        if (!HealthBarSettings.visible() || mc.options.hideGui || mc.player == null || entity.level() != mc.level
-                || !entity.isAlive() || !MobStats.appliesTo(entity) || HealthBarSettings.excluded(entity)
-                || entity.isInvisibleTo(mc.player)) {
+        if (!HealthBarSettings.visible() || mc.options.hideGui || mc.player == null || mc.level == null) {
             return;
         }
+        long now = Util.getMillis();
+        for (Entity entity : mc.level.entitiesForRendering()) {
+            if (entity instanceof LivingEntity living && MobStats.appliesTo(living) && living.isAlive()) {
+                drawEntityBar(mc, event, living, now);
+            }
+        }
+        WORLD_BARS.endBatch();
+    }
+
+    private static void drawEntityBar(Minecraft mc, RenderLevelStageEvent event, LivingEntity entity, long now) {
         var stats = MobStats.of(entity);
-        if (stats.giaction$bossEvent().isPresent()) {
-            return;
-        }
         double distance = mc.player.distanceToSqr(entity);
         boolean targeted = stats.giaction$targetPlayer().filter(mc.player.getUUID()::equals).isPresent();
-        if (distance > LEVEL_DISTANCE * LEVEL_DISTANCE && !targeted) {
+        if ((distance > LEVEL_DISTANCE * LEVEL_DISTANCE && !targeted) || stats.giaction$bossEvent().isPresent()
+                || HealthBarSettings.excluded(entity) || entity.isInvisibleTo(mc.player)
+                || !event.getFrustum().isVisible(entity.getBoundingBoxForCulling().inflate(0.35).expandTowards(0, 0.85, 0))) {
             return;
         }
         boolean showBar = distance <= NEAR_DISTANCE * NEAR_DISTANCE || targeted;
+        var offset = entity.getPosition(event.getPartialTick()).subtract(event.getCamera().getPosition());
         var pose = event.getPoseStack();
         pose.pushPose();
-        pose.translate(0, entity.getBbHeight() + (entity.hasCustomName() ? 0.72 : 0.42), 0);
-        pose.mulPose(mc.getEntityRenderDispatcher().cameraOrientation());
-        pose.scale(-0.025F, -0.025F, 0.025F);
-        Matrix4f matrix = pose.last().pose();
-        MultiBufferSource buffers = event.getMultiBufferSource();
-        long now = Util.getMillis();
-        if (showBar) {
-            float max = entity.getMaxHealth();
-            float ratio = entity.getHealth() / max;
-            HealthBar bar = entityBar(entity, ratio, max, now);
-            bar.draw((x1, y1, x2, y2, color) -> fill(buffers, matrix, x1, y1, x2, y2, color),
-                    -37, 2, 74, 5, HealthBar.DARK_RED, HealthBar.RED, now);
-            drawLabel(mc.font, matrix, buffers, vitals(entity), -9);
-        } else {
-            drawLabel(mc.font, matrix, buffers, Component.translatable("gui.giaction.mob_level", stats.giaction$level()), 0);
+        try {
+            pose.translate(offset.x, offset.y + entity.getBbHeight() + (entity.hasCustomName() ? 0.72 : 0.42), offset.z);
+            pose.mulPose(mc.getEntityRenderDispatcher().cameraOrientation());
+            pose.scale(-0.025F, -0.025F, 0.025F);
+            Matrix4f matrix = pose.last().pose();
+            if (showBar) {
+                float max = entity.getMaxHealth();
+                HealthBar bar = entityBar(entity, entity.getHealth() / max, max, now);
+                bar.draw((x1, y1, x2, y2, color) -> fill(WORLD_BARS, matrix, x1, y1, x2, y2, color),
+                        -37, 2, 74, 5, HealthBar.DARK_RED, HealthBar.RED, now);
+                drawLabel(mc.font, matrix, WORLD_BARS, vitals(entity), -9);
+            } else {
+                drawLabel(mc.font, matrix, WORLD_BARS,
+                        Component.translatable("gui.giaction.mob_level", stats.giaction$level()), 0);
+            }
+        } finally {
+            pose.popPose();
         }
-        pose.popPose();
     }
 
     @SubscribeEvent

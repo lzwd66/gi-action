@@ -41,7 +41,7 @@ public final class ServerActionMotion {
         }
         motion.giaction$setActive(active);
         if (active) {
-            motion.giaction$setFacing(player.getYRot());
+            motion.giaction$setFacing(player.yBodyRot);
         } else {
             motion.giaction$setWall(null);
             motion.giaction$setMantle(null);
@@ -60,11 +60,18 @@ public final class ServerActionMotion {
         if (player == null || !input.valid() || !ActionMotion.of(player).giaction$active()) {
             return;
         }
+        var motion = ActionMotion.of(player);
         var session = SESSIONS.computeIfAbsent(player, ignored -> new Session());
+        int now = player.server.getTickCount();
         session.input = input;
-        session.lastInputTick = player.server.getTickCount();
+        session.lastInputTick = now;
         if (input.dash()) {
             session.dashRequest = input;
+        }
+        if (input.climbJump() && motion.giaction$wall() != null && !motion.giaction$mantling()
+                && player.isAlive() && !player.isSpectator() && now >= session.nextClimbJumpSignal) {
+            motion.giaction$signalClimbJump();
+            session.nextClimbJumpSignal = now + ActionMotion.CLIMB_JUMP_TICKS - 1;
         }
     }
 
@@ -254,6 +261,7 @@ public final class ServerActionMotion {
         private MotionNetwork.Input dashRequest;
         private int lastInputTick;
         private int nextDash;
+        private int nextClimbJumpSignal;
         private int dashUntil;
         private int holdStarted;
         private Direction candidate;

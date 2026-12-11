@@ -1,0 +1,22 @@
+{
+  "format_version": "1.12.0",
+  "minecraft:geometry": [
+    {
+      "description": {
+        "identifier": "geometry.giaction.player.common",
+        "texture_width": 64,
+        "texture_height": 64
+      },
+      "bones": [
+        { "name": "root", "pivot": [0, 12, 0] },
+        { "name": "torso", "parent": "root", "pivot": [0, 12, 0] },
+        { "name": "body", "parent": "torso", "pivot": [0, 24, 0] },
+        { "name": "head", "parent": "torso", "pivot": [0, 24, 0] },
+        { "name": "right_arm", "parent": "torso", "pivot": [-5, 22, 0] },
+        { "name": "left_arm", "parent": "torso", "pivot": [5, 22, 0] },
+        { "name": "right_leg", "parent": "root", "pivot": [-1.9, 12, 0] },
+        { "name": "left_leg", "parent": "root", "pivot": [1.9, 12, 0] }
+      ]
+    }
+  ]
+}

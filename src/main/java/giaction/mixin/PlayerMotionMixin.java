@@ -30,6 +30,8 @@ abstract class PlayerMotionMixin implements ActionMotion {
             SynchedEntityData.defineId(Player.class, EntityDataSerializers.BOOLEAN);
     @Unique private static final EntityDataAccessor<CompoundTag> giaction$mantle =
             SynchedEntityData.defineId(Player.class, EntityDataSerializers.COMPOUND_TAG);
+    @Unique private static final EntityDataAccessor<Integer> giaction$climbJump =
+            SynchedEntityData.defineId(Player.class, EntityDataSerializers.INT);
 
     @Inject(method = "defineSynchedData", at = @At("TAIL"))
     private void giaction$defineMotion(CallbackInfo callback) {
@@ -39,6 +41,7 @@ abstract class PlayerMotionMixin implements ActionMotion {
         data.define(giaction$wall, (byte) -1);
         data.define(giaction$dash, false);
         data.define(giaction$mantle, new CompoundTag());
+        data.define(giaction$climbJump, 0);
     }
 
     @Inject(method = "travel", at = @At("HEAD"), cancellable = true)
@@ -120,6 +123,16 @@ abstract class PlayerMotionMixin implements ActionMotion {
                     SynchedEntityData.DataValue.create(giaction$facing, data.get(giaction$facing)),
                     SynchedEntityData.DataValue.create(giaction$mantle, data.get(giaction$mantle)))));
         }
+    }
+
+    @Override
+    public int giaction$climbJumpSequence() {
+        return giaction$data().get(giaction$climbJump);
+    }
+
+    @Override
+    public void giaction$signalClimbJump() {
+        giaction$data().set(giaction$climbJump, giaction$climbJumpSequence() + 1);
     }
 
     @Unique

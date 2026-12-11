@@ -2,6 +2,10 @@ package giaction.artifact.table;
 
 import giaction.artifact.ArtifactData;
 import giaction.artifact.ArtifactItem;
+import giaction.artifact.ArtifactSlot;
+import giaction.party.CharacterArtifacts;
+import giaction.party.PartyCharacter;
+import giaction.party.ServerParty;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.SimpleContainer;
 import net.minecraft.world.entity.player.Inventory;
@@ -13,20 +17,28 @@ import net.minecraft.world.inventory.Slot;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
+import java.util.EnumMap;
+
 public final class ReturningTableMenu extends AbstractContainerMenu {
     public static final int TOGGLE_STAGE = 0;
     public static final int ENHANCE = 1;
     public static final int CONFIRM_SALVAGE = 2;
+    private static final int DRAG_MOVE_START = 3;
+    private static final ArtifactSlot[] ARTIFACT_SLOTS = ArtifactSlot.values();
     private static final int TARGET = 0;
     private static final int EXPERIENCE = 1;
     private static final int FUNDS = 2;
     private static final int PLAYER_START = 3;
     private static final int HOTBAR_START = 30;
     private static final int PLAYER_END = 39;
+    public static final int EQUIPMENT_X = -22;
+    public static final int EQUIPMENT_Y = 7;
     private static final int SUBSTAT_MASK = 0x0f;
 
     private final ContainerLevelAccess access;
     private final SimpleContainer inputs = new SimpleContainer(3);
+    private final SimpleContainer equipment = new SimpleContainer(ARTIFACT_SLOTS.length);
+    private final DataSlot equipmentAvailable = DataSlot.standalone();
     private final DataSlot experienceLow = DataSlot.standalone();
     private final DataSlot experienceHigh = DataSlot.standalone();
     private final DataSlot fundsLow = DataSlot.standalone();
@@ -64,13 +76,34 @@ public final class ReturningTableMenu extends AbstractContainerMenu {
         for (int column = 0; column < 9; column++) {
             addSlot(new Slot(inventory, column, 44 + column * 18, 221));
         }
+        for (ArtifactSlot part : ARTIFACT_SLOTS) {
+            int row = part.ordinal();
+            addSlot(new Slot(equipment, row, EQUIPMENT_X, EQUIPMENT_Y + row * 18) {
+                @Override public boolean mayPlace(ItemStack stack) {
+                    return isActive() && CharacterArtifacts.accepts(part, stack);
+                }
+                @Override public boolean mayPickup(Player player) { return isActive(); }
+                @Override public boolean isActive() { return equipmentAvailable.get() != 0; }
+                @Override public int getMaxStackSize() { return 1; }
+            });
+        }
         addDataSlot(experienceLow);
         addDataSlot(experienceHigh);
         addDataSlot(fundsLow);
         addDataSlot(fundsHigh);
         addDataSlot(stage);
         addDataSlot(enhancement);
+        addDataSlot(equipmentAvailable);
         if (server != null) {
+            var worn = ServerParty.returningEquipment(server);
+            PartyCharacter owner = worn.character();
+            if (owner != null) {
+                for (ArtifactSlot part : ARTIFACT_SLOTS) {
+                    equipment.setItem(part.ordinal(), worn.artifacts().artifact(owner, part));
+                }
+                equipmentAvailable.set(1);
+                equipment.addListener(ignored -> saveEquipment(owner));
+            }
             inputs.addListener(ignored -> settleInputs());
             updateBalance();
         }
@@ -89,9 +122,24 @@ public final class ReturningTableMenu extends AbstractContainerMenu {
         return 0;
     }
 
-    public boolean isMaterialQuickMoveSlot(Slot slot) {
-        return slot.index >= PLAYER_START && slot.index < PLAYER_END
-                && (experienceUnits(slot.getItem()) > 0 || fundUnits(slot.getItem()) > 0);
+    public Slot equipmentSlot(ArtifactSlot part) {
+        return getSlot(PLAYER_END + part.ordinal());
+    }
+
+    public static int dragMoveButton(Slot slot) {
+        return DRAG_MOVE_START + slot.index;
+    }
+
+    private void saveEquipment(PartyCharacter owner) {
+        var contents = new EnumMap<ArtifactSlot, ItemStack>(ArtifactSlot.class);
+        for (ArtifactSlot part : ARTIFACT_SLOTS) {
+            ItemStack stack = equipment.getItem(part.ordinal());
+            if (stack.getItem() instanceof ArtifactItem artifact) {
+                artifact.initialize(stack, ArtifactItem.CREATIVE_EXTRA_CHANCE, server.getRandom());
+            }
+            contents.put(part, stack);
+        }
+        ServerParty.saveReturningEquipment(server, owner, contents);
     }
 
     public int enhancementRevision() {
@@ -198,6 +246,13 @@ public final class ReturningTableMenu extends AbstractContainerMenu {
         if (server == null || player != server || !stillValid(player)) {
             return false;
         }
+        if (id >= DRAG_MOVE_START && id - DRAG_MOVE_START < slots.size()) {
+            if (quickMoveStack(player, id - DRAG_MOVE_START, true).isEmpty()) {
+                return false;
+            }
+            broadcastChanges();
+            return true;
+        }
         switch (id) {
             case TOGGLE_STAGE -> stage.set(nextStage() ? 0 : 1);
             case ENHANCE -> enhance();
@@ -270,24 +325,30 @@ public final class ReturningTableMenu extends AbstractContainerMenu {
 
     @Override
     public ItemStack quickMoveStack(Player player, int index) {
+        return quickMoveStack(player, index, false);
+    }
+
+    private ItemStack quickMoveStack(Player player, int index, boolean dragging) {
         Slot slot = slots.get(index);
-        if (!slot.hasItem()) {
-            return ItemStack.EMPTY;
-        }
-        if (server == null && isMaterialQuickMoveSlot(slot)) {
-            // The server immediately converts these stacks to balances. Don't predict a stack in the input slot.
+        if (!slot.hasItem() || !slot.mayPickup(player)) {
             return ItemStack.EMPTY;
         }
         ItemStack stack = slot.getItem();
         ItemStack original = stack.copy();
         if (index < PLAYER_START) {
             if (!moveItemStackTo(stack, PLAYER_START, PLAYER_END, true)) return ItemStack.EMPTY;
-        } else if (experienceUnits(stack) > 0) {
-            if (!moveItemStackTo(stack, EXPERIENCE, EXPERIENCE + 1, false)) return ItemStack.EMPTY;
-        } else if (fundUnits(stack) > 0) {
-            if (!moveItemStackTo(stack, FUNDS, FUNDS + 1, false)) return ItemStack.EMPTY;
-        } else if (stack.getItem() instanceof ArtifactItem) {
+        } else if (index >= PLAYER_END) {
             if (!moveItemStackTo(stack, TARGET, TARGET + 1, false)) return ItemStack.EMPTY;
+        } else if (experienceUnits(stack) > 0) {
+            if (!depositQuickMove(stack, EXPERIENCE)) return ItemStack.EMPTY;
+        } else if (fundUnits(stack) > 0) {
+            if (!depositQuickMove(stack, FUNDS)) return ItemStack.EMPTY;
+        } else if (stack.getItem() instanceof ArtifactItem artifact) {
+            if (!getSlot(TARGET).hasItem()) {
+                if (!moveItemStackTo(stack, TARGET, TARGET + 1, false)) return ItemStack.EMPTY;
+            } else if ((dragging && artifact.rarity(stack) >= 4) || !depositQuickMove(stack, EXPERIENCE)) {
+                return ItemStack.EMPTY;
+            }
         } else if (index < HOTBAR_START) {
             if (!moveItemStackTo(stack, HOTBAR_START, PLAYER_END, false)) return ItemStack.EMPTY;
         } else if (!moveItemStackTo(stack, PLAYER_START, HOTBAR_START, false)) {
@@ -297,5 +358,10 @@ public final class ReturningTableMenu extends AbstractContainerMenu {
         else slot.setChanged();
         slot.onTake(player, stack);
         return original;
+    }
+
+    private boolean depositQuickMove(ItemStack stack, int destination) {
+        // These items may become balances immediately. The server resolves the resulting input slot.
+        return server != null && moveItemStackTo(stack, destination, destination + 1, false);
     }
 }

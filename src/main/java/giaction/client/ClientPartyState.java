@@ -33,9 +33,9 @@ public final class ClientPartyState {
         }
     }
 
-    public static void receiveArtifactResult(int requestId, boolean success) {
+    public static void receiveArtifactResult(int requestId, int returnedSlot) {
         if (net.minecraft.client.Minecraft.getInstance().screen instanceof ActionCharacterScreen screen) {
-            screen.receiveArtifactResult(requestId, success);
+            screen.receiveArtifactResult(requestId, returnedSlot);
         }
     }
 

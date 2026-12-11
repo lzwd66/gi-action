@@ -25,6 +25,8 @@ final class ActionInteractionList {
     private static final long ANIMATION_MS = 180;
     private final Map<Object, Row> rows = new LinkedHashMap<>();
     private final List<Object> order = new ArrayList<>();
+    private final Map<Integer, Object> pendingUses = new HashMap<>();
+    private int nextUse;
     private int selected;
     private int pageStart;
 
@@ -88,19 +90,38 @@ final class ActionInteractionList {
     }
 
     void use() {
-        var target = selected();
-        if (target != null) {
-            if (target.entity() == null) {
-                InteractionNetwork.use(target.pos());
-            } else {
-                InteractionNetwork.use(target.entity().getId());
-            }
+        Object key = selectedKey();
+        Row row = rows.get(key);
+        if (row == null || pendingUses.containsValue(key)) {
+            return;
+        }
+        int id = ++nextUse;
+        pendingUses.put(id, key);
+        Target target = row.target;
+        if (target.entity() == null) {
+            InteractionNetwork.use(id, target.pos());
+        } else {
+            InteractionNetwork.use(id, target.entity().getId());
+        }
+    }
+
+    void receiveUse(int requestId, boolean completed) {
+        Object used = pendingUses.remove(requestId);
+        if (!completed || used == null) {
+            return;
+        }
+        Object keep = selectedKey();
+        if (order.remove(used)) {
+            order.add(used);
+            selected = used.equals(keep) ? Math.min(selected, order.size() - 1) : order.indexOf(keep);
+            updateRows(Util.getMillis());
         }
     }
 
     void clear() {
         order.clear();
         rows.clear();
+        pendingUses.clear();
         selected = 0;
         pageStart = 0;
     }

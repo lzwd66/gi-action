@@ -57,6 +57,8 @@ final class ActionCharacterScreen extends ActionFullScreen {
     private static final int XP_EARNED = 0xFF2ACCE9;
     private static final int XP_TRACK = 0xFF0E3D6F;
     private static final int XP_PREVIEW = 0xFF1C85AC;
+    private static final int WEAPON_STORY = 0xFF625D58;
+    private static final float STORY_SCALE = 0.8F;
     private static final int STAT_PREVIEW = 0xFFE6CC8E;
     private static final int LEVEL_PREVIEW = 0xFFFFDC62;
     private static final long LEVEL_BOUNCE_MS = 135;
@@ -107,6 +109,9 @@ final class ActionCharacterScreen extends ActionFullScreen {
     private int previewWeaponSlot = CharacterWeapons.EQUIPPED_SLOT;
     private ItemStack previewWeapon = ItemStack.EMPTY;
     private WeaponInventoryList weaponList;
+    private WeaponInventoryList exitingWeaponList;
+    private long weaponDrawerChangedAt = -1;
+    private float weaponDrawerFrom;
     private double weaponListScroll;
     private Button switchWeapon;
     private Button enhanceWeapon;
@@ -123,6 +128,7 @@ final class ActionCharacterScreen extends ActionFullScreen {
     private int previousTab;
     private long modelMovedAt = -1;
     private ModelLayout modelFrom;
+    private ModelCamera cameraFrom = ModelCamera.DEFAULT;
 
     ActionCharacterScreen(ActionParty party) {
         super(text("title"));
@@ -179,9 +185,9 @@ final class ActionCharacterScreen extends ActionFullScreen {
 
     private void initAttributes() {
         if (choosingWeapon && character != null) {
-            weaponList = addRenderableWidget(new WeaponInventoryList(minecraft, character, weaponDrawerWidth, height, HEADER,
+            weaponList = addWidget(new WeaponInventoryList(minecraft, character, weaponDrawerWidth, height, HEADER,
                     () -> pendingWeaponSince < 0, this::selectWeaponPreview));
-            weaponList.sync(previewWeaponSlot);
+            weaponList.sync(previewWeaponSlot, equippedWeapon());
             weaponList.setScrollAmount(weaponListScroll);
         } else if (!artifactPanel.choosing()) {
             int step = Mth.clamp((height - HEADER - 14) / 6, 18, 26);
@@ -230,8 +236,8 @@ final class ActionCharacterScreen extends ActionFullScreen {
         rebuildWidgets();
     }
 
-    void receiveArtifactResult(int requestId, boolean success) {
-        artifactPanel.receive(requestId, success);
+    void receiveArtifactResult(int requestId, int returnedSlot) {
+        artifactPanel.receive(requestId, returnedSlot);
     }
 
     private void initUpgrade(String oldAmount) {
@@ -270,6 +276,7 @@ final class ActionCharacterScreen extends ActionFullScreen {
         if (tab != next && !panelBusy(now)) {
             if (tab <= 2 || next <= 2) {
                 beginModelMove(now);
+                cameraFrom = modelCamera(now);
                 previousTab = tab;
                 tabChangedAt = now;
             }
@@ -338,6 +345,9 @@ final class ActionCharacterScreen extends ActionFullScreen {
         super.tick();
         if (minecraft != null && minecraft.screen == this) {
             long now = Util.getMillis();
+            if (exitingWeaponList != null && panelProgress(now, weaponDrawerChangedAt) >= 1) {
+                exitingWeaponList = null;
+            }
             if (upgradeAnimation != null && upgradeAnimation.finished(now)) {
                 upgradeAnimation = null;
                 if (amount != null) {
@@ -369,9 +379,6 @@ final class ActionCharacterScreen extends ActionFullScreen {
         drawBackdrop(graphics);
         if (view != View.DETAILS) {
             drawHeader(graphics);
-        }
-        if (choosingWeapon) {
-            drawWeaponDrawer(graphics);
         }
         if (character != null) {
             drawModel(graphics, now);
@@ -407,16 +414,41 @@ final class ActionCharacterScreen extends ActionFullScreen {
                 int y = HEADER + 16 + Math.round(Mth.lerp(panelProgress(now, tabChangedAt), previousTab, tab) * step);
                 graphics.fill(10, y + 3, 12, y + step - 5, tint());
             }
+            if (isWeaponTab()) {
+                drawWeaponDrawer(graphics, mouseX, mouseY, partialTick, now);
+            }
+            if (isArtifactTab()) {
+                artifactPanel.renderNotice(graphics, now);
+            }
         }
     }
 
-    private void drawWeaponDrawer(GuiGraphics graphics) {
-        graphics.fill(0, HEADER, weaponDrawerWidth, height, 0xFF242424);
-        graphics.fill(0, HEADER + 1, weaponDrawerWidth - 1, height - 1, 0xFFC6C6C6);
-        graphics.fill(0, HEADER + 1, weaponDrawerWidth - 1, HEADER + 2, 0xFFF3F3F3);
-        graphics.fill(weaponDrawerWidth - 2, HEADER + 2, weaponDrawerWidth - 1, height - 1, 0xFF777777);
-        graphics.fill(weaponDrawerWidth, HEADER, weaponDrawerWidth + 4, height, 0x40211E22);
-        graphics.fill(weaponDrawerWidth + 4, HEADER, weaponDrawerWidth + 6, height, 0x20211E22);
+    private float weaponDrawerProgress(long now) {
+        return Mth.lerp(panelProgress(now, weaponDrawerChangedAt), weaponDrawerFrom, choosingWeapon ? 1 : 0);
+    }
+
+    private void drawWeaponDrawer(GuiGraphics graphics, int mouseX, int mouseY, float partialTick, long now) {
+        var list = choosingWeapon ? weaponList : exitingWeaponList;
+        float progress = weaponDrawerProgress(now);
+        if (list == null || progress <= 0) {
+            return;
+        }
+        int left = Math.round((weaponDrawerWidth + 6) * (progress - 1));
+        int right = left + weaponDrawerWidth;
+        graphics.pose().pushPose();
+        graphics.pose().translate(0, 0, 200);
+        try {
+            graphics.fill(left, HEADER, right, height, 0xFF242424);
+            graphics.fill(left, HEADER + 1, right - 1, height - 1, 0xFFC6C6C6);
+            graphics.fill(left, HEADER + 1, right - 1, HEADER + 2, 0xFFF3F3F3);
+            graphics.fill(right - 2, HEADER + 2, right - 1, height - 1, 0xFF777777);
+            graphics.fill(right, HEADER, right + 4, height, 0x40211E22);
+            graphics.fill(right + 4, HEADER, right + 6, height, 0x20211E22);
+            list.setLeftPos(left);
+            list.render(graphics, progress == 1 ? mouseX : -1, progress == 1 ? mouseY : -1, partialTick);
+        } finally {
+            graphics.pose().popPose();
+        }
     }
 
     private void drawBackdrop(GuiGraphics graphics) {
@@ -475,12 +507,16 @@ final class ActionCharacterScreen extends ActionFullScreen {
     @Override
     public void resize(Minecraft minecraft, int width, int height) {
         modelFrom = null;
+        tabChangedAt = -1;
+        weaponDrawerChangedAt = -1;
+        exitingWeaponList = null;
         artifactPanel.finishAnimation();
         super.resize(minecraft, width, height);
     }
 
     private boolean panelBusy(long now) {
-        return panelProgress(now, tabChangedAt) < 1 || artifactPanel.animating(now);
+        return panelProgress(now, tabChangedAt) < 1 || panelProgress(now, weaponDrawerChangedAt) < 1
+                || artifactPanel.animating(now);
     }
 
     static float panelProgress(long now, long startedAt) {
@@ -494,8 +530,7 @@ final class ActionCharacterScreen extends ActionFullScreen {
         }
         ModelLayout layout = modelFrame(now);
         float x = (layout.left + layout.right) / 2;
-        float t = Mth.clamp((now - zoomAt) / 200F, 0, 1);
-        zoom = Mth.lerp(t * t * (3 - 2 * t), zoomFrom, targetZoom);
+        ModelCamera framing = modelCamera(now);
         var model = previews.computeIfAbsent(character, key -> PartyPortrait.preview(minecraft, key));
         boolean showingWeapon = isWeaponTab();
         PartyPortrait.showWeapon(model, showingWeapon);
@@ -503,9 +538,9 @@ final class ActionCharacterScreen extends ActionFullScreen {
         model.setItemSlot(EquipmentSlot.MAINHAND, weapon == null ? ItemStack.EMPTY : WeaponPreview.heldItem(weapon));
         model.setYRot(180);
         model.yHeadRot = model.yHeadRotO = model.yBodyRot = model.yBodyRotO = 180;
-        var camera = new Quaternionf().rotateX(pitch * Mth.DEG_TO_RAD);
-        var pose = new Quaternionf().rotateZ(Mth.PI).mul(camera).rotateY(yaw * Mth.DEG_TO_RAD);
-        int zoomedScale = Math.round(layout.scale * zoom);
+        var camera = new Quaternionf().rotateX(framing.pitch * Mth.DEG_TO_RAD);
+        var pose = new Quaternionf().rotateZ(Mth.PI).mul(camera).rotateY(framing.yaw * Mth.DEG_TO_RAD);
+        int zoomedScale = Math.round(layout.scale * framing.zoom);
         float zoomedBase = layout.base + (zoomedScale - layout.scale) * MODEL_PIVOT;
         int left = Math.round(layout.left);
         graphics.enableScissor(left, HEADER, Math.max(left + 1, Math.round(layout.right)), height);
@@ -531,6 +566,17 @@ final class ActionCharacterScreen extends ActionFullScreen {
         }
     }
 
+    private ModelCamera modelCamera(long now) {
+        ModelCamera target = ModelCamera.DEFAULT;
+        if (modelControls()) {
+            float t = Mth.clamp((now - zoomAt) / 200F, 0, 1);
+            zoom = Mth.lerp(t * t * (3 - 2 * t), zoomFrom, targetZoom);
+            target = new ModelCamera(yaw, pitch, zoom);
+        }
+        float slide = panelProgress(now, tabChangedAt);
+        return slide >= 1 ? target : cameraFrom.slideTo(target, slide);
+    }
+
     private boolean isWeaponTab() {
         return view == View.ATTRIBUTES && tab == 1;
     }
@@ -549,6 +595,10 @@ final class ActionCharacterScreen extends ActionFullScreen {
 
     private void switchWeapon() {
         if (!choosingWeapon) {
+            long now = Util.getMillis();
+            beginModelMove(now);
+            weaponDrawerFrom = 0;
+            weaponDrawerChangedAt = now;
             choosingWeapon = true;
             weaponScroll = 0;
             rebuildWidgets();
@@ -566,8 +616,11 @@ final class ActionCharacterScreen extends ActionFullScreen {
         }
         pendingWeaponSince = -1;
         if (!result.isEmpty()) {
-            closeWeaponSelection();
+            previewWeaponSlot = CharacterWeapons.EQUIPPED_SLOT;
+            previewWeapon = ItemStack.EMPTY;
+            weaponList.sync(previewWeaponSlot, equippedWeapon());
         }
+        updateWeaponControls();
     }
 
     private void enhanceWeapon() {
@@ -587,11 +640,12 @@ final class ActionCharacterScreen extends ActionFullScreen {
     }
 
     private void selectWeaponPreview(int slot, ItemStack stack) {
-        if (previewWeaponSlot != slot || !CharacterWeapons.matches(previewWeapon, stack)) {
+        ItemStack next = slot == CharacterWeapons.EQUIPPED_SLOT ? ItemStack.EMPTY : stack;
+        if (previewWeaponSlot != slot || !next.isEmpty() && !CharacterWeapons.matches(previewWeapon, next)) {
             previewWeaponSlot = slot;
-            previewWeapon = stack;
+            previewWeapon = next;
             weaponScroll = 0;
-            setPreviewPose(true);
+            setPreviewPose(!next.isEmpty());
             updateWeaponControls();
         }
     }
@@ -603,13 +657,22 @@ final class ActionCharacterScreen extends ActionFullScreen {
     }
 
     private void closeWeaponSelection() {
+        long now = Util.getMillis();
+        float progress = weaponDrawerProgress(now);
+        var oldList = weaponList;
+        beginModelMove(now);
         resetWeaponSelection();
+        exitingWeaponList = oldList;
+        weaponDrawerFrom = progress;
+        weaponDrawerChangedAt = now;
         setPreviewPose(false);
         rebuildWidgets();
     }
 
     private void resetWeaponSelection() {
         choosingWeapon = false;
+        exitingWeaponList = null;
+        weaponDrawerChangedAt = -1;
         previewWeaponSlot = CharacterWeapons.EQUIPPED_SLOT;
         previewWeapon = ItemStack.EMPTY;
         pendingWeaponSince = -1;
@@ -635,7 +698,7 @@ final class ActionCharacterScreen extends ActionFullScreen {
             weaponScroll = 0;
             setPreviewPose(false);
         }
-        weaponList.sync(previewWeaponSlot);
+        weaponList.sync(previewWeaponSlot, equippedWeapon());
         updateWeaponControls();
     }
 
@@ -689,28 +752,34 @@ final class ActionCharacterScreen extends ActionFullScreen {
             weaponScrollMax = weaponScroll = 0;
             return;
         }
-        var lines = new ArrayList<FormattedCharSequence>();
         String skill = item.skill(stack);
         String story = item.story(stack);
-        if (!skill.isBlank()) {
-            lines.addAll(font.split(Component.literal(skill), contentWidth));
-        }
-        if (!story.isBlank()) {
-            if (!lines.isEmpty()) {
-                lines.add(FormattedCharSequence.EMPTY);
-            }
-            lines.addAll(font.split(Component.literal(story), contentWidth));
-        }
-        weaponScrollMax = Math.max(0, lines.size() * 12 - (bottom - top));
+        List<FormattedCharSequence> skillLines = skill.isBlank() ? List.of() : font.split(Component.literal(skill), contentWidth);
+        List<FormattedCharSequence> storyLines = story.isBlank() ? List.of()
+                : font.split(Component.literal(story), (int) (contentWidth / STORY_SCALE));
+        int gap = skillLines.isEmpty() || storyLines.isEmpty() ? 0 : 12;
+        int storyStep = 10;
+        weaponScrollMax = Math.max(0, skillLines.size() * 12 + gap + storyLines.size() * storyStep - (bottom - top));
         weaponScroll = Mth.clamp(weaponScroll, 0, weaponScrollMax);
         int y = top - weaponScroll;
         graphics.enableScissor(panelX, top, panelX + panelWidth, bottom);
         try {
-            for (var line : lines) {
+            for (var line : skillLines) {
                 if (y + 10 > top && y < bottom) {
                     graphics.drawString(font, line, panelX, y, INK, false);
                 }
                 y += 12;
+            }
+            y += gap;
+            for (var line : storyLines) {
+                if (y + storyStep > top && y < bottom) {
+                    graphics.pose().pushPose();
+                    graphics.pose().translate(panelX, y, 0);
+                    graphics.pose().scale(STORY_SCALE, STORY_SCALE, 1);
+                    graphics.drawString(font, line, 0, 0, WEAPON_STORY, false);
+                    graphics.pose().popPose();
+                }
+                y += storyStep;
             }
         } finally {
             graphics.disableScissor();
@@ -1269,6 +1338,15 @@ final class ActionCharacterScreen extends ActionFullScreen {
         ModelLayout slideTo(ModelLayout target, float slide) {
             return new ModelLayout(Mth.lerp(slide, left, target.left), Mth.lerp(slide, right, target.right),
                     Mth.lerp(slide, base, target.base), Mth.lerp(slide, scale, target.scale));
+        }
+    }
+
+    private record ModelCamera(float yaw, float pitch, float zoom) {
+        private static final ModelCamera DEFAULT = new ModelCamera(0, 0, 1);
+
+        ModelCamera slideTo(ModelCamera target, float slide) {
+            return new ModelCamera(Mth.rotLerp(slide, yaw, target.yaw), Mth.lerp(slide, pitch, target.pitch),
+                    Mth.lerp(slide, zoom, target.zoom));
         }
     }
 

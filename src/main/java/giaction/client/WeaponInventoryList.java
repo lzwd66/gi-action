@@ -19,10 +19,16 @@ final class WeaponInventoryList extends ObjectSelectionList<WeaponInventoryList.
     private final PartyCharacter character;
     private final BooleanSupplier inputAllowed;
     private final BiConsumer<Integer, ItemStack> preview;
+    private Entry equipped;
 
     WeaponInventoryList(Minecraft minecraft, PartyCharacter character, int width, int height, int top,
                         BooleanSupplier inputAllowed, BiConsumer<Integer, ItemStack> preview) {
-        super(minecraft, width, height, top + 5, height - 8, Mth.clamp(height * 14 / 100, 35, 58));
+        this(minecraft, character, width, height, top, inputAllowed, preview, Mth.clamp(height * 14 / 100, 35, 58));
+    }
+
+    private WeaponInventoryList(Minecraft minecraft, PartyCharacter character, int width, int height, int top,
+                                BooleanSupplier inputAllowed, BiConsumer<Integer, ItemStack> preview, int rowHeight) {
+        super(minecraft, width, height, top + rowHeight + 21, height - 8, rowHeight);
         this.character = character;
         this.inputAllowed = inputAllowed;
         this.preview = preview;
@@ -32,7 +38,10 @@ final class WeaponInventoryList extends ObjectSelectionList<WeaponInventoryList.
         centerListVertically = false;
     }
 
-    void sync(int selectedSlot) {
+    void sync(int selectedSlot, ItemStack worn) {
+        if (equipped == null || !CharacterWeapons.matches(worn, equipped.stack)) {
+            equipped = new Entry(CharacterWeapons.EQUIPPED_SLOT, worn);
+        }
         var items = minecraft.player.getInventory().items;
         int index = 0;
         for (int slot = 0; slot < items.size(); slot++) {
@@ -90,11 +99,47 @@ final class WeaponInventoryList extends ObjectSelectionList<WeaponInventoryList.
 
     @Override public int getRowWidth() { return width - 22; }
 
-    @Override protected int getScrollbarPosition() { return width - 8; }
+    @Override protected int getScrollbarPosition() { return getRight() - 8; }
+
+    private int equippedY() {
+        return getTop() - itemHeight - 16;
+    }
+
+    private boolean overEquipped(double x, double y) {
+        return equipped != null && x >= getRowLeft() && x < getRowLeft() + getRowWidth()
+                && y >= equippedY() && y < getTop() - 4;
+    }
+
+    @Override
+    public boolean mouseClicked(double x, double y, int button) {
+        if (button == GLFW.GLFW_MOUSE_BUTTON_LEFT && overEquipped(x, y)) {
+            if (inputAllowed.getAsBoolean()) {
+                super.setSelected(null);
+                preview.accept(equipped.slot, equipped.stack);
+                return true;
+            }
+            return false;
+        }
+        return super.mouseClicked(x, y, button);
+    }
+
+    @Override
+    public boolean isMouseOver(double x, double y) {
+        return overEquipped(x, y) || super.isMouseOver(x, y);
+    }
+
+    @Override
+    public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
+        if (equipped != null) {
+            equipped.render(graphics, -1, equippedY(), getRowLeft(), getRowWidth(), itemHeight + 12,
+                    mouseX, mouseY, overEquipped(mouseX, mouseY), partialTick);
+        }
+        super.render(graphics, mouseX, mouseY, partialTick);
+    }
 
     @Override
     protected void renderDecorations(GuiGraphics graphics, int mouseX, int mouseY) {
-        var row = getHovered();
+        var row = overEquipped(mouseX, mouseY) ? equipped : getHovered();
         if (row != null && minecraft.font.split(row.name, nameWidth()).size() > 2) {
             graphics.renderTooltip(minecraft.font, row.name, mouseX, mouseY);
         }
@@ -137,7 +182,8 @@ final class WeaponInventoryList extends ObjectSelectionList<WeaponInventoryList.
         @Override
         public void render(GuiGraphics graphics, int index, int y, int x, int rowWidth, int rowHeight,
                            int mouseX, int mouseY, boolean hovered, float partialTick) {
-            boolean selected = getSelected() == this;
+            boolean worn = slot == CharacterWeapons.EQUIPPED_SLOT;
+            boolean selected = worn ? getSelected() == null : getSelected() == this;
             int right = x + rowWidth;
             int bottom = y + rowHeight;
             graphics.fill(x, y, right, bottom, selected ? 0xFF262626 : 0xFF858585);
@@ -155,12 +201,16 @@ final class WeaponInventoryList extends ObjectSelectionList<WeaponInventoryList.
             int textX = iconX + slotSize + 5;
             var lines = font.split(name, nameWidth());
             int lineCount = Math.min(2, lines.size());
-            int textY = y + (rowHeight - (lineCount + 1) * 10) / 2;
+            int textY = y + (rowHeight - (lineCount + (worn ? 2 : 1)) * 10) / 2;
             for (int line = 0; line < lineCount; line++) {
                 graphics.drawString(font, lines.get(line), textX, textY + line * 10, 0xFF272321, false);
             }
             graphics.drawString(font, font.width(level) <= nameWidth() ? level : compactLevel,
                     textX, textY + lineCount * 10 + 1, 0xFF424242, false);
+            if (worn) {
+                graphics.drawString(font, ActionWeaponScreen.text("equipped"), textX, textY + (lineCount + 1) * 10 + 1,
+                        0xFF35563D, false);
+            }
         }
     }
 }

@@ -18,7 +18,7 @@ import net.minecraftforge.fml.common.Mod;
 @Mod.EventBusSubscriber(modid = GIAction.MOD_ID, value = Dist.CLIENT)
 public final class ClientActionMotion {
     private static final double CLIMB_SPEED = 0.12;
-    static final int CLIMB_JUMP_TICKS = 10;
+    private static final int CLIMB_JUMP_TICKS = ActionMotion.CLIMB_JUMP_TICKS;
     private static final int CLIMB_JUMP_RISE_TICKS = 7;
     private static final double CLIMB_JUMP_HEIGHT = CLIMB_SPEED * CLIMB_JUMP_TICKS * 2;
 
@@ -50,10 +50,12 @@ public final class ClientActionMotion {
         strafe = gameplay ? Integer.signum((input.left ? 1 : 0) - (input.right ? 1 : 0)) : 0;
         forward = gameplay ? Integer.signum((input.up ? 1 : 0) - (input.down ? 1 : 0)) : 0;
         var motion = ActionMotion.of(local);
+        boolean climbJump = false;
         if (motion.giaction$wall() != null) {
             facing = motion.giaction$facing();
             if (gameplay && !motion.giaction$mantling() && input.jumping && !lastJump && jumpTicks == 0) {
                 jumpTicks = CLIMB_JUMP_TICKS;
+                climbJump = true;
             }
         } else {
             jumpTicks = 0;
@@ -75,8 +77,8 @@ public final class ClientActionMotion {
         boolean hidden = ActionMode.canDash();
         boolean directionChanged = (strafe != 0 || forward != 0) && Math.abs(yaw - sentYaw) >= 0.25F;
         if (local.tickCount - sentAt >= 5 || strafe != sentStrafe || forward != sentForward
-                || hidden != sentHidden || directionChanged) {
-            MotionNetwork.send(strafe, forward, yaw, hidden, false);
+                || hidden != sentHidden || directionChanged || climbJump) {
+            MotionNetwork.send(strafe, forward, yaw, hidden, false, climbJump);
             sentAt = local.tickCount;
             sentStrafe = strafe;
             sentForward = forward;
@@ -94,7 +96,7 @@ public final class ClientActionMotion {
         var options = minecraft.options;
         int currentStrafe = (options.keyLeft.isDown() ? 1 : 0) - (options.keyRight.isDown() ? 1 : 0);
         int currentForward = (options.keyUp.isDown() ? 1 : 0) - (options.keyDown.isDown() ? 1 : 0);
-        MotionNetwork.send(currentStrafe, currentForward, local.getYRot(), true, true);
+        MotionNetwork.send(currentStrafe, currentForward, local.getYRot(), true, true, false);
     }
 
     public static boolean climb(Player entity) {
@@ -149,11 +151,8 @@ public final class ClientActionMotion {
         return CLIMB_JUMP_HEIGHT * (before * before - after * after);
     }
 
-    static float mantleAnimationTime(Player entity, float fallback, float partialTick) {
-        if (entity != player) {
-            return fallback;
-        }
-        return mantle == null ? 0 : Math.max(0, mantleTick - 1 + partialTick);
+    public static boolean isClimbJumping(Player entity) {
+        return entity == player && jumpTicks > 0;
     }
 
     public static Vec3 dashInput(Player entity, Vec3 input) {
@@ -201,7 +200,7 @@ public final class ClientActionMotion {
     private static void ensurePlayer(LocalPlayer local) {
         if (player != local) {
             player = local;
-            facing = local.getYRot();
+            facing = local.yBodyRot;
             lastJump = false;
             jumpTicks = 0;
             mantle = null;

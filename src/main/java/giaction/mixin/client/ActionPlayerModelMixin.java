@@ -1,7 +1,6 @@
 package giaction.mixin.client;
 
-import giaction.client.ActionPlayerAnimation;
-import giaction.client.ClientActionMotion;
+import giaction.client.CommonPlayerRig;
 import giaction.client.PartyPortrait;
 import net.minecraft.client.model.PlayerModel;
 import net.minecraft.client.model.geom.ModelPart;
@@ -40,7 +39,7 @@ abstract class ActionPlayerModelMixin {
                                  float headYaw, float headPitch, CallbackInfo callback) {
         if (entity instanceof Player player) {
             float lift = PartyPortrait.weaponLift(player);
-            boolean animate = ClientActionMotion.animates(player);
+            boolean animate = CommonPlayerRig.animates(player);
             if (!animate && lift == 0) {
                 return;
             }
@@ -56,7 +55,7 @@ abstract class ActionPlayerModelMixin {
             }
             giaction$hasPose = true;
             if (animate) {
-                ActionPlayerAnimation.pose(model, player, stride, strength, age);
+                CommonPlayerRig.apply(model, player, stride, strength, age);
             } else {
                 boolean right = player.getMainArm() == HumanoidArm.RIGHT;
                 var arm = right ? model.rightArm : model.leftArm;

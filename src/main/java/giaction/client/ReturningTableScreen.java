@@ -4,6 +4,7 @@ import com.mojang.math.Axis;
 import giaction.GIAction;
 import giaction.artifact.ArtifactData;
 import giaction.artifact.ArtifactItem;
+import giaction.artifact.ArtifactSlot;
 import giaction.artifact.table.ReturningTableMenu;
 import net.minecraft.Util;
 import net.minecraft.client.gui.GuiGraphics;
@@ -20,6 +21,7 @@ import org.lwjgl.glfw.GLFW;
 
 import java.util.Arrays;
 import java.util.BitSet;
+import java.util.Locale;
 import java.util.Objects;
 
 public final class ReturningTableScreen extends AbstractContainerScreen<ReturningTableMenu> {
@@ -34,10 +36,18 @@ public final class ReturningTableScreen extends AbstractContainerScreen<Returnin
     private static final long TEXT_FADE_MS = 800;
     private static final long LIGHT_SWEEP_MS = 1200;
     private static final String KEY = "gui.giaction.returning_table.";
+    private static final ArtifactSlot[] ARTIFACT_SLOTS = ArtifactSlot.values();
+    private static final int EQUIPMENT_LEFT = ReturningTableMenu.EQUIPMENT_X - 4;
+    private static final int EQUIPMENT_RIGHT = ReturningTableMenu.EQUIPMENT_X + 20;
+    private static final int EQUIPMENT_TOP = ReturningTableMenu.EQUIPMENT_Y - 4;
+    private static final int EQUIPMENT_BOTTOM = EQUIPMENT_TOP + ARTIFACT_SLOTS.length * 18 + 6;
 
     private final long[] rowAnimationStarts = {-1, -1, -1, -1};
-    private final BitSet movedMaterialSlots = new BitSet();
-    private boolean movingMaterials;
+    private final BitSet movedSlots = new BitSet();
+    private Slot quickMoveStart;
+    private double pressX;
+    private double pressY;
+    private boolean sweeping;
     private int enhancementRevision;
     private long enhancementStart = -1;
     private ArtifactData previousData;
@@ -58,6 +68,16 @@ public final class ReturningTableScreen extends AbstractContainerScreen<Returnin
         renderBackground(graphics);
         super.render(graphics, mouseX, mouseY, partialTick);
         renderTooltip(graphics, mouseX, mouseY);
+        if (menu.getCarried().isEmpty()) {
+            for (ArtifactSlot part : ARTIFACT_SLOTS) {
+                Slot slot = menu.equipmentSlot(part);
+                if (!slot.hasItem() && isHovering(slot.x, slot.y, 16, 16, mouseX, mouseY)) {
+                    graphics.renderTooltip(font, Component.translatable("gui.giaction.artifact.slot."
+                            + part.name().toLowerCase(Locale.ROOT)), mouseX, mouseY);
+                    break;
+                }
+            }
+        }
         if (isHovering(193, 130, 47, 17, mouseX, mouseY) && menu.needsSalvageConfirmation()) {
             graphics.renderTooltip(font, Component.translatable(KEY + "salvage_warning"), mouseX, mouseY);
         }
@@ -66,6 +86,33 @@ public final class ReturningTableScreen extends AbstractContainerScreen<Returnin
     @Override
     protected void renderBg(GuiGraphics graphics, float partialTick, int mouseX, int mouseY) {
         graphics.blit(TEXTURE, leftPos, topPos, 0, 0, imageWidth, imageHeight);
+        int left = leftPos + EQUIPMENT_LEFT;
+        int right = leftPos + EQUIPMENT_RIGHT;
+        int top = topPos + EQUIPMENT_TOP;
+        int bottom = topPos + EQUIPMENT_BOTTOM;
+        graphics.fill(left, top, right, bottom, 0xFF242424);
+        graphics.fill(left + 1, top + 1, right - 2, bottom - 2, 0xFFF7F7F7);
+        graphics.fill(left + 2, top + 2, right - 2, bottom - 2, 0xFFC6C6C6);
+        for (ArtifactSlot part : ARTIFACT_SLOTS) {
+            Slot slot = menu.equipmentSlot(part);
+            int x = leftPos + slot.x;
+            int y = topPos + slot.y;
+            graphics.fill(x - 1, y - 1, x + 17, y + 17, 0xFFFFFFFF);
+            graphics.fill(x - 1, y - 1, x + 16, y + 16, 0xFF373737);
+            graphics.fill(x, y, x + 16, y + 16, 0xFF8B8B8B);
+            if (!slot.hasItem()) {
+                ArtifactAppearance.drawSlot(graphics, part, x + 8, y + 8, 14, 0x454545, 0.72F);
+            }
+        }
+    }
+
+    @Override
+    protected boolean hasClickedOutside(double x, double y, int left, int top, int button) {
+        if (x >= left + EQUIPMENT_LEFT && x < left + EQUIPMENT_RIGHT
+                && y >= top + EQUIPMENT_TOP && y < top + EQUIPMENT_BOTTOM) {
+            return false;
+        }
+        return super.hasClickedOutside(x, y, left, top, button);
     }
 
     @Override
@@ -217,7 +264,7 @@ public final class ReturningTableScreen extends AbstractContainerScreen<Returnin
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
         if (button == GLFW.GLFW_MOUSE_BUTTON_LEFT && minecraft != null && minecraft.gameMode != null) {
-            movingMaterials = false;
+            quickMoveStart = null;
             if (isHovering(103, 130, 86, 17, mouseX, mouseY)) {
                 click(ReturningTableMenu.TOGGLE_STAGE);
                 return true;
@@ -235,11 +282,13 @@ public final class ReturningTableScreen extends AbstractContainerScreen<Returnin
                 return true;
             }
             if (hasShiftDown() && menu.getCarried().isEmpty() && !minecraft.options.touchscreen().get()) {
-                Slot slot = materialSlotAt(mouseX, mouseY);
-                if (slot != null) {
-                    movingMaterials = true;
-                    movedMaterialSlots.clear();
-                    movedMaterialSlots.set(slot.index);
+                quickMoveStart = slotAt(mouseX, mouseY);
+                if (quickMoveStart != null) {
+                    pressX = mouseX;
+                    pressY = mouseY;
+                    sweeping = false;
+                    movedSlots.clear();
+                    return true;
                 }
             }
         }
@@ -248,18 +297,18 @@ public final class ReturningTableScreen extends AbstractContainerScreen<Returnin
 
     @Override
     public boolean mouseDragged(double x, double y, int button, double dx, double dy) {
-        if (movingMaterials && button == GLFW.GLFW_MOUSE_BUTTON_LEFT) {
-            if (!hasShiftDown() || !menu.getCarried().isEmpty()) {
-                movingMaterials = false;
-            } else {
+        if (quickMoveStart != null && button == GLFW.GLFW_MOUSE_BUTTON_LEFT) {
+            if (!sweeping && Math.max(Math.abs(x - pressX), Math.abs(y - pressY)) >= 2) {
+                sweeping = true;
+                if (hasShiftDown() && menu.getCarried().isEmpty()) {
+                    dragMove(quickMoveStart);
+                }
+            }
+            if (sweeping && hasShiftDown() && menu.getCarried().isEmpty()) {
                 int steps = Mth.clamp((int) Math.ceil(Math.max(Math.abs(dx), Math.abs(dy)) / 8), 1, 64);
                 for (int step = 1; step <= steps; step++) {
                     double remaining = 1 - step / (double) steps;
-                    Slot slot = materialSlotAt(x - dx * remaining, y - dy * remaining);
-                    if (slot != null && !movedMaterialSlots.get(slot.index)) {
-                        movedMaterialSlots.set(slot.index);
-                        slotClicked(slot, slot.index, button, ClickType.QUICK_MOVE);
-                    }
+                    dragMove(slotAt(x - dx * remaining, y - dy * remaining));
                 }
             }
             return true;
@@ -269,16 +318,27 @@ public final class ReturningTableScreen extends AbstractContainerScreen<Returnin
 
     @Override
     public boolean mouseReleased(double x, double y, int button) {
-        if (button == GLFW.GLFW_MOUSE_BUTTON_LEFT) {
-            movingMaterials = false;
+        if (quickMoveStart != null && button == GLFW.GLFW_MOUSE_BUTTON_LEFT) {
+            Slot start = quickMoveStart;
+            quickMoveStart = null;
+            if (!sweeping && menu.getCarried().isEmpty()) {
+                slotClicked(start, start.index, button, ClickType.QUICK_MOVE);
+            }
+            return true;
         }
         return super.mouseReleased(x, y, button);
     }
 
-    private Slot materialSlotAt(double x, double y) {
+    private void dragMove(Slot slot) {
+        if (slot != null && slot.hasItem() && !movedSlots.get(slot.index)) {
+            movedSlots.set(slot.index);
+            minecraft.gameMode.handleInventoryButtonClick(menu.containerId, ReturningTableMenu.dragMoveButton(slot));
+        }
+    }
+
+    private Slot slotAt(double x, double y) {
         for (Slot slot : menu.slots) {
-            if (slot.isActive() && isHovering(slot.x, slot.y, 16, 16, x, y)
-                    && menu.isMaterialQuickMoveSlot(slot)) {
+            if (slot.isActive() && isHovering(slot.x, slot.y, 16, 16, x, y)) {
                 return slot;
             }
         }

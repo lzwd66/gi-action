@@ -19,6 +19,7 @@
   "gui.giaction.artifact.switch": "更换",
   "gui.giaction.artifact.remove": "卸下",
   "gui.giaction.artifact.equipped": "已装备",
+  "gui.giaction.artifact.inventory_full": "背包空间不足",
   "gui.giaction.artifact.set_count": "%s(%s)",
   "artifact.giaction.stat.hp": "生命值",
   "artifact.giaction.stat.atk": "攻击力",

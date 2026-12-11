@@ -1,6 +1,7 @@
 package giaction.interaction;
 
 import giaction.GIAction;
+import giaction.client.ActionMode;
 import giaction.movement.ActionMotion;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -12,8 +13,11 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.fml.DistExecutor;
 import net.minecraftforge.network.NetworkDirection;
 import net.minecraftforge.network.NetworkRegistry;
+import net.minecraftforge.network.PacketDistributor;
 import net.minecraftforge.network.simple.SimpleChannel;
 
 import java.util.Map;
@@ -21,7 +25,7 @@ import java.util.WeakHashMap;
 import java.util.function.Supplier;
 
 public final class InteractionNetwork {
-    private static final String VERSION = "1";
+    private static final String VERSION = "2";
     private static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             ResourceLocation.fromNamespaceAndPath(GIAction.MOD_ID, "interaction"),
             () -> VERSION, VERSION::equals, VERSION::equals);
@@ -41,25 +45,53 @@ public final class InteractionNetwork {
                     }
                 }).add();
         CHANNEL.messageBuilder(UseBlock.class, 1, NetworkDirection.PLAY_TO_SERVER)
-                .encoder((message, buf) -> buf.writeBlockPos(message.pos()))
-                .decoder(buf -> new UseBlock(buf.readBlockPos()))
-                .consumerMainThread((message, ctx) -> useBlock(ctx.get().getSender(), message.pos())).add();
+                .encoder((message, buf) -> {
+                    buf.writeVarInt(message.requestId());
+                    buf.writeBlockPos(message.pos());
+                })
+                .decoder(buf -> new UseBlock(buf.readVarInt(), buf.readBlockPos()))
+                .consumerMainThread((message, ctx) -> {
+                    ServerPlayer player = ctx.get().getSender();
+                    if (player != null) {
+                        sendResult(player, message.requestId(), useBlock(player, message.pos()));
+                    }
+                }).add();
         CHANNEL.messageBuilder(UseEntity.class, 2, NetworkDirection.PLAY_TO_SERVER)
-                .encoder((message, buf) -> buf.writeVarInt(message.id()))
-                .decoder(buf -> new UseEntity(buf.readVarInt()))
-                .consumerMainThread((message, ctx) -> useEntity(ctx.get().getSender(), message.id())).add();
+                .encoder((message, buf) -> {
+                    buf.writeVarInt(message.requestId());
+                    buf.writeVarInt(message.entityId());
+                })
+                .decoder(buf -> new UseEntity(buf.readVarInt(), buf.readVarInt()))
+                .consumerMainThread((message, ctx) -> {
+                    ServerPlayer player = ctx.get().getSender();
+                    if (player != null) {
+                        sendResult(player, message.requestId(), useEntity(player, message.entityId()));
+                    }
+                }).add();
+        CHANNEL.messageBuilder(UseResult.class, 3, NetworkDirection.PLAY_TO_CLIENT)
+                .encoder((message, buf) -> {
+                    buf.writeVarInt(message.requestId());
+                    buf.writeBoolean(message.completed());
+                })
+                .decoder(buf -> new UseResult(buf.readVarInt(), buf.readBoolean()))
+                .consumerMainThread((message, ctx) -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT,
+                        () -> () -> ActionMode.receiveInteractionResult(message.requestId(), message.completed()))).add();
     }
 
     public static void hotbar(boolean visible) {
         CHANNEL.sendToServer(new Hotbar(visible));
     }
 
-    public static void use(BlockPos pos) {
-        CHANNEL.sendToServer(new UseBlock(pos));
+    public static void use(int requestId, BlockPos pos) {
+        CHANNEL.sendToServer(new UseBlock(requestId, pos));
     }
 
-    public static void use(int entityId) {
-        CHANNEL.sendToServer(new UseEntity(entityId));
+    public static void use(int requestId, int entityId) {
+        CHANNEL.sendToServer(new UseEntity(requestId, entityId));
+    }
+
+    private static void sendResult(ServerPlayer player, int requestId, boolean completed) {
+        CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), new UseResult(requestId, completed));
     }
 
     public static void clear(ServerPlayer player) {
@@ -70,13 +102,13 @@ public final class InteractionNetwork {
         return EMPTY_HAND.get() == player;
     }
 
-    private static void useBlock(ServerPlayer player, BlockPos pos) {
+    private static boolean useBlock(ServerPlayer player, BlockPos pos) {
         if (!canUse(player) || !InteractionTargets.contains(player, pos)) {
-            return;
+            return false;
         }
         var level = player.serverLevel();
         if (!InteractionTargets.block(level, pos) || !level.mayInteract(player, pos)) {
-            return;
+            return false;
         }
         Vec3 center = Vec3.atCenterOf(pos);
         Vec3 eye = player.getEyePosition();
@@ -87,18 +119,17 @@ public final class InteractionNetwork {
             hit = new BlockHitResult(center, face, pos, false);
         }
         BlockHitResult target = hit;
-        perform(player, () -> player.gameMode.useItemOn(player, level, ItemStack.EMPTY,
+        return perform(player, () -> player.gameMode.useItemOn(player, level, ItemStack.EMPTY,
                 InteractionHand.MAIN_HAND, target));
     }
 
-    private static void useEntity(ServerPlayer player, int id) {
+    private static boolean useEntity(ServerPlayer player, int id) {
         if (!canUse(player)) {
-            return;
+            return false;
         }
         var target = player.serverLevel().getEntity(id);
-        if (target != null && InteractionTargets.entity(player, target)) {
-            perform(player, () -> player.interactOn(target, InteractionHand.MAIN_HAND));
-        }
+        return target != null && InteractionTargets.entity(player, target)
+                && perform(player, () -> player.interactOn(target, InteractionHand.MAIN_HAND));
     }
 
     private static boolean canUse(ServerPlayer player) {
@@ -107,7 +138,7 @@ public final class InteractionNetwork {
                 && !session(player).hotbarVisible && player.server.getTickCount() >= session(player).nextUse;
     }
 
-    private static void perform(ServerPlayer player, Supplier<InteractionResult> action) {
+    private static boolean perform(ServerPlayer player, Supplier<InteractionResult> action) {
         session(player).nextUse = player.server.getTickCount() + 2;
         player.resetLastActionTime();
         Player previous = EMPTY_HAND.get();
@@ -126,6 +157,7 @@ public final class InteractionNetwork {
         if (result.shouldSwing()) {
             player.swing(InteractionHand.MAIN_HAND, true);
         }
+        return result.consumesAction();
     }
 
     private static Session session(ServerPlayer player) {
@@ -138,6 +170,7 @@ public final class InteractionNetwork {
     }
 
     private record Hotbar(boolean visible) {}
-    private record UseBlock(BlockPos pos) {}
-    private record UseEntity(int id) {}
+    private record UseBlock(int requestId, BlockPos pos) {}
+    private record UseEntity(int requestId, int entityId) {}
+    private record UseResult(int requestId, boolean completed) {}
 }

@@ -14,12 +14,14 @@ import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.fml.DistExecutor;
 import net.minecraftforge.fml.common.Mod;
 import net.minecraftforge.fml.javafmlmod.FMLJavaModLoadingContext;
+import software.bernie.geckolib.GeckoLib;
 
 @Mod(GIAction.MOD_ID)
 public final class GIAction {
     public static final String MOD_ID = "giaction";
 
     public GIAction(FMLJavaModLoadingContext context) {
+        GeckoLib.initialize();
         Weapons.register(context.getModEventBus());
         Artifacts.register(context.getModEventBus());
         ReturningTable.register(context.getModEventBus());

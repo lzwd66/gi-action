@@ -140,35 +140,79 @@ public final class ServerParty {
         if (session == null) {
             return;
         }
-        boolean success = player.isAlive() && !player.isSpectator() && session.party.levels().owns(character)
-                && changeArtifact(player, session, character, slot, inventorySlot, expectedInventory, expectedEquipped);
-        PartyNetwork.sendArtifactResult(player, requestId, success);
+        int returnedSlot = player.isAlive() && !player.isSpectator() && player.containerMenu == player.inventoryMenu
+                && session.party.levels().owns(character)
+                ? changeArtifact(player, session, character, slot, inventorySlot, expectedInventory, expectedEquipped)
+                : PartyNetwork.ARTIFACT_REJECTED;
+        PartyNetwork.sendArtifactResult(player, requestId, returnedSlot);
     }
 
-    private static boolean changeArtifact(ServerPlayer player, Session session, PartyCharacter character,
-                                          ArtifactSlot slot, int inventorySlot, ItemStack expectedInventory,
-                                          ItemStack expectedEquipped) {
+    public static ReturningEquipment returningEquipment(ServerPlayer player) {
+        Session session = session(player);
+        PartyConfiguration party = session == null ? load(player) : session.party;
+        PartyCharacter owner = session == null ? PartyCharacter.TRAVELER : party.selected();
+        return new ReturningEquipment(owner != null && party.levels().owns(owner) ? owner : null, party.artifacts());
+    }
+
+    public static void saveReturningEquipment(ServerPlayer player, PartyCharacter owner, Map<ArtifactSlot, ItemStack> slots) {
+        Session session = session(player);
+        PartyConfiguration party = session == null ? load(player) : session.party;
+        if (!party.levels().owns(owner)) {
+            return;
+        }
+        CharacterArtifacts artifacts = party.artifacts();
+        for (var entry : slots.entrySet()) {
+            ArtifactSlot slot = entry.getKey();
+            ItemStack stack = entry.getValue();
+            if (!ItemStack.matches(artifacts.artifact(owner, slot), stack)
+                    && (stack.isEmpty() || CharacterArtifacts.accepts(slot, stack))) {
+                artifacts = artifacts.with(owner, slot, stack);
+            }
+        }
+        if (artifacts == party.artifacts()) {
+            return;
+        }
+        var next = new PartyConfiguration(party.members(), party.selected(), party.levels(), party.weapons(), artifacts);
+        if (session != null) {
+            update(player, session, next);
+        } else {
+            save(player, next);
+            if (hasCharacterHealth(player)) {
+                applyTravelerHealth(player, next);
+            }
+        }
+    }
+
+    public record ReturningEquipment(PartyCharacter character, CharacterArtifacts artifacts) {}
+
+    private static int changeArtifact(ServerPlayer player, Session session, PartyCharacter character,
+                                      ArtifactSlot slot, int inventorySlot, ItemStack expectedInventory,
+                                      ItemStack expectedEquipped) {
         var party = session.party;
         var inventory = player.getInventory();
         ItemStack equipped = party.artifacts().artifact(character, slot);
         if (!ItemStack.matches(equipped, expectedEquipped)) {
-            return false;
+            return PartyNetwork.ARTIFACT_REJECTED;
         }
         ItemStack replacement;
+        int returnedSlot = -1;
         if (inventorySlot == CharacterArtifacts.UNEQUIP) {
-            int freeSlot = inventory.getFreeSlot();
-            if (equipped.isEmpty() || freeSlot < 0) {
-                return false;
+            if (equipped.isEmpty()) {
+                return PartyNetwork.ARTIFACT_REJECTED;
             }
-            inventory.setItem(freeSlot, equipped);
+            returnedSlot = inventory.getFreeSlot();
+            if (returnedSlot < 0) {
+                return PartyNetwork.ARTIFACT_INVENTORY_FULL;
+            }
+            inventory.setItem(returnedSlot, equipped);
             replacement = ItemStack.EMPTY;
         } else {
             if (inventorySlot < 0 || inventorySlot >= inventory.items.size()) {
-                return false;
+                return PartyNetwork.ARTIFACT_REJECTED;
             }
             ItemStack candidate = inventory.getItem(inventorySlot);
             if (!CharacterArtifacts.accepts(slot, candidate) || !ItemStack.matches(candidate, expectedInventory)) {
-                return false;
+                return PartyNetwork.ARTIFACT_REJECTED;
             }
             replacement = candidate.copy();
             ((ArtifactItem) replacement.getItem()).initialize(replacement, ArtifactItem.CREATIVE_EXTRA_CHANCE,
@@ -177,8 +221,9 @@ public final class ServerParty {
         }
         inventory.setChanged();
         player.inventoryMenu.broadcastChanges();
-        return update(player, session, new PartyConfiguration(party.members(), party.selected(), party.levels(),
+        update(player, session, new PartyConfiguration(party.members(), party.selected(), party.levels(),
                 party.weapons(), party.artifacts().with(character, slot, replacement)));
+        return returnedSlot;
     }
 
     private static ItemStack changeWeapon(ServerPlayer player, Session session, PartyCharacter character,

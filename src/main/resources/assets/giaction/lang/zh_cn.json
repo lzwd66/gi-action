@@ -138,6 +138,7 @@
   "gui.giaction.weapon.upgrade": "强化",
   "gui.giaction.weapon.ascend": "突破",
   "gui.giaction.weapon.maxed": "MAX",
+  "gui.giaction.weapon.equipped": "已装备",
   "gui.giaction.weapon.levels": "提升等级",
   "gui.giaction.weapon.level_cap": "超出当前等级上限",
   "gui.giaction.weapon.not_enough_ore": "武器经验不足",

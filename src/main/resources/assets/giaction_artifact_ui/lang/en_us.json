@@ -19,6 +19,7 @@
   "gui.giaction.artifact.switch": "Switch",
   "gui.giaction.artifact.remove": "Remove",
   "gui.giaction.artifact.equipped": "Equipped",
+  "gui.giaction.artifact.inventory_full": "Not enough inventory space",
   "gui.giaction.artifact.set_count": "%s (%s)",
   "artifact.giaction.stat.hp": "HP",
   "artifact.giaction.stat.atk": "ATK",

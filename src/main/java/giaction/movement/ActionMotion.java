@@ -6,6 +6,8 @@ import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 
 public interface ActionMotion {
+    int CLIMB_JUMP_TICKS = 10;
+
     static ActionMotion of(Player player) {
         return (ActionMotion) player;
     }
@@ -44,6 +46,10 @@ public interface ActionMotion {
     void giaction$setMantle(Mantle mantle);
 
     void giaction$syncClimb();
+
+    int giaction$climbJumpSequence();
+
+    void giaction$signalClimbJump();
 
     boolean giaction$dashing();
 
