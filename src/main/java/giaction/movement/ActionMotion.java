@@ -3,10 +3,13 @@ package giaction.movement;
 import net.minecraft.core.Direction;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 
 public interface ActionMotion {
     int CLIMB_JUMP_TICKS = 10;
+    double GLIDE_HORIZONTAL_STEP = 5.6 / 20;
+    double GLIDE_DESCENT_STEP = 1.0 / 20;
 
     static ActionMotion of(Player player) {
         return (ActionMotion) player;
@@ -27,9 +30,34 @@ public interface ActionMotion {
         return (float) (Math.atan2(-direction.x, direction.z) * Mth.RAD_TO_DEG);
     }
 
+    static boolean canGlide(Player player, boolean opening) {
+        var motion = of(player);
+        return motion.giaction$active() && motion.giaction$wall() == null && !motion.giaction$mantling()
+                && player.isAlive() && !player.isSpectator() && !player.isPassenger() && !player.isSleeping()
+                && !player.onGround() && !player.isInWater() && !player.isInLava() && !player.onClimbable()
+                && !player.getAbilities().flying && !player.isFallFlying() && clearsGround(player, opening ? 3 : 1);
+    }
+
+    private static boolean clearsGround(Player player, double clearance) {
+        var feet = player.getBoundingBox().deflate(1.0e-5, 0, 1.0e-5);
+        var below = new AABB(feet.minX, feet.minY - clearance, feet.minZ, feet.maxX, feet.minY, feet.maxZ);
+        for (var shape : player.level().getBlockCollisions(player, below)) {
+            for (var part : shape.toAabbs()) {
+                if (part.maxY <= feet.minY + 1.0e-5 && part.intersects(below)) {
+                    return false;
+                }
+            }
+        }
+        return true;
+    }
+
     boolean giaction$active();
 
     void giaction$setActive(boolean active);
+
+    int giaction$stamina();
+
+    void giaction$setStamina(int stamina);
 
     float giaction$facing();
 
@@ -54,6 +82,10 @@ public interface ActionMotion {
     boolean giaction$dashing();
 
     void giaction$setDashing(boolean dashing);
+
+    boolean giaction$gliding();
+
+    void giaction$setGliding(boolean gliding);
 
     record Mantle(Vec3 start, Vec3 landing) {
         public static final int LIFT_TICKS = 9;

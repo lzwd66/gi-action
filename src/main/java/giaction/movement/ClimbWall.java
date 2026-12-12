@@ -1,21 +1,28 @@
 package giaction.movement;
 
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.Mth;
 import net.minecraft.world.effect.MobEffects;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.BlockGetter;
 import net.minecraft.world.level.ClipContext;
+import net.minecraft.world.level.block.LadderBlock;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
+import net.minecraft.world.phys.shapes.VoxelShape;
 
 import java.util.function.Predicate;
 
 public final class ClimbWall {
     private static final double ENTRY_DOT = Math.cos(Math.toRadians(5));
     private static final double CORNER_DOT = Math.sin(Math.toRadians(5));
-    private static final double GRAB_MARGIN = 0.18;
+    // Reach the supporting face after moving off a ladder's 3/16-block projection.
+    private static final double GRAB_MARGIN = 0.23;
     private static final double MANTLE_REACH = 2;
     private static final double CLEARANCE = 0.002;
     private static final double[] LATERAL_SAMPLES = {0, -0.64, 0.64};
@@ -65,6 +72,9 @@ public final class ClimbWall {
 
     private static boolean grabbable(Player player, Direction face, Predicate<ResourceLocation> excluded,
                                      double jumpHeight) {
+        if (onLadder(player, face, excluded)) {
+            return true;
+        }
         if (contact(player, face, excluded) == null) {
             return false;
         }
@@ -137,15 +147,27 @@ public final class ClimbWall {
         return contact(player, wall, player.position(), excluded);
     }
 
+    public static boolean onLadder(Player player, Direction wall, Predicate<ResourceLocation> excluded) {
+        return wall != null && contact(player, wall, player.position(), excluded, true) != null;
+    }
+
     private static BlockHitResult contact(Player player, Direction wall, Vec3 position,
                                           Predicate<ResourceLocation> excluded) {
+        return contact(player, wall, position, excluded, false);
+    }
+
+    private static BlockHitResult contact(Player player, Direction wall, Vec3 position,
+                                          Predicate<ResourceLocation> excluded, boolean ladderOnly) {
         // Sample through the body to cover slabs and walls made from a mixture of block types.
         Vec3 sideways = Vec3.atLowerCornerOf(wall.getClockWise().getNormal());
-        for (double height = 0.12; height < player.getBbHeight(); height += 0.24) {
+        double top = player.getBbHeight() - 0.04;
+        int segments = Math.max(1, Mth.ceil(top / 0.24));
+        for (int sample = 0; sample <= segments; sample++) {
+            double height = Mth.lerp(sample / (double) segments, 0.04, top);
             for (double side : LATERAL_SAMPLES) {
                 Vec3 origin = position.add(sideways.scale(side * player.getBbWidth() / 2));
                 var hit = wallAt(player, wall, origin, height, excluded);
-                if (hit != null) {
+                if (hit != null && (!ladderOnly || player.level().getBlockState(hit.getBlockPos()).getBlock() instanceof LadderBlock)) {
                     return hit;
                 }
             }
@@ -196,11 +218,24 @@ public final class ClimbWall {
         double reach = player.getBbWidth() / 2 + GRAB_MARGIN;
         Vec3 to = from.add(wall.getStepX() * reach, 0, wall.getStepZ() * reach);
         BlockHitResult hit = player.level().clip(new ClipContext(from, to,
-                ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player));
-        if (hit.getType() == HitResult.Type.MISS || hit.isInside() || hit.getDirection() != wall.getOpposite()) {
+                ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, player) {
+            @Override
+            public VoxelShape getBlockShape(BlockState state, BlockGetter level, BlockPos pos) {
+                if (state.getBlock() instanceof LadderBlock && state.getValue(LadderBlock.FACING) == wall.getOpposite()) {
+                    return state.getShape(level, pos);
+                }
+                return super.getBlockShape(state, level, pos);
+            }
+        });
+        if (hit.getType() == HitResult.Type.MISS) {
             return null;
         }
-        ResourceLocation id = BuiltInRegistries.BLOCK.getKey(player.level().getBlockState(hit.getBlockPos()).getBlock());
+        var state = player.level().getBlockState(hit.getBlockPos());
+        boolean ladder = state.getBlock() instanceof LadderBlock && state.getValue(LadderBlock.FACING) == wall.getOpposite();
+        if (!ladder && (hit.isInside() || hit.getDirection() != wall.getOpposite())) {
+            return null;
+        }
+        ResourceLocation id = BuiltInRegistries.BLOCK.getKey(state.getBlock());
         return excluded.test(id) ? null : hit;
     }
 }

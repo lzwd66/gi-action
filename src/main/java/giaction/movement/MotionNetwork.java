@@ -7,7 +7,7 @@ import net.minecraftforge.network.NetworkRegistry;
 import net.minecraftforge.network.simple.SimpleChannel;
 
 public final class MotionNetwork {
-    private static final String VERSION = "3";
+    private static final String VERSION = "5";
     private static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             ResourceLocation.fromNamespaceAndPath(GIAction.MOD_ID, "motion"),
             () -> VERSION, VERSION::equals, VERSION::equals);
@@ -23,18 +23,25 @@ public final class MotionNetwork {
                     buffer.writeBoolean(input.hotbarHidden);
                     buffer.writeBoolean(input.dash);
                     buffer.writeBoolean(input.climbJump);
+                    buffer.writeBoolean(input.glideToggle);
+                    buffer.writeEnum(input.climbRelease);
                 })
                 .decoder(buffer -> new Input(buffer.readByte(), buffer.readByte(), buffer.readFloat(),
-                        buffer.readBoolean(), buffer.readBoolean(), buffer.readBoolean()))
+                        buffer.readBoolean(), buffer.readBoolean(), buffer.readBoolean(), buffer.readBoolean(),
+                        buffer.readEnum(ClimbRelease.class)))
                 .consumerMainThread((input, context) -> ServerActionMotion.receive(context.get().getSender(), input))
                 .add();
     }
 
-    public static void send(int strafe, int forward, float yaw, boolean hotbarHidden, boolean dash, boolean climbJump) {
-        CHANNEL.sendToServer(new Input(strafe, forward, yaw, hotbarHidden, dash, climbJump));
+    public static void send(int strafe, int forward, float yaw, boolean hotbarHidden,
+                            boolean dash, boolean climbJump, boolean glideToggle, ClimbRelease climbRelease) {
+        CHANNEL.sendToServer(new Input(strafe, forward, yaw, hotbarHidden, dash, climbJump, glideToggle, climbRelease));
     }
 
-    record Input(int strafe, int forward, float yaw, boolean hotbarHidden, boolean dash, boolean climbJump) {
+    public enum ClimbRelease { NONE, DROP, GLIDE }
+
+    record Input(int strafe, int forward, float yaw, boolean hotbarHidden,
+                 boolean dash, boolean climbJump, boolean glideToggle, ClimbRelease climbRelease) {
         boolean valid() {
             return Math.abs(strafe) <= 1 && Math.abs(forward) <= 1 && Float.isFinite(yaw);
         }

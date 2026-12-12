@@ -1,6 +1,7 @@
 package giaction.mixin;
 
 import giaction.movement.ActionMotion;
+import giaction.movement.ActionStamina;
 import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.protocol.game.ClientboundSetEntityDataPacket;
@@ -15,6 +16,7 @@ import org.spongepowered.asm.mixin.Unique;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
 import java.util.List;
 
@@ -32,6 +34,10 @@ abstract class PlayerMotionMixin implements ActionMotion {
             SynchedEntityData.defineId(Player.class, EntityDataSerializers.COMPOUND_TAG);
     @Unique private static final EntityDataAccessor<Integer> giaction$climbJump =
             SynchedEntityData.defineId(Player.class, EntityDataSerializers.INT);
+    @Unique private static final EntityDataAccessor<Integer> giaction$stamina =
+            SynchedEntityData.defineId(Player.class, EntityDataSerializers.INT);
+    @Unique private static final EntityDataAccessor<Boolean> giaction$glide =
+            SynchedEntityData.defineId(Player.class, EntityDataSerializers.BOOLEAN);
 
     @Inject(method = "defineSynchedData", at = @At("TAIL"))
     private void giaction$defineMotion(CallbackInfo callback) {
@@ -42,20 +48,39 @@ abstract class PlayerMotionMixin implements ActionMotion {
         data.define(giaction$dash, false);
         data.define(giaction$mantle, new CompoundTag());
         data.define(giaction$climbJump, 0);
+        data.define(giaction$stamina, ActionStamina.MAX);
+        data.define(giaction$glide, false);
     }
 
     @Inject(method = "travel", at = @At("HEAD"), cancellable = true)
-    private void giaction$holdServerClimb(Vec3 input, CallbackInfo callback) {
-        if ((Object) this instanceof ServerPlayer player && giaction$wall() != null) {
-            // The client sends climbing positions. Do not integrate vanilla gravity between movement packets.
+    private void giaction$holdServerTraversal(Vec3 input, CallbackInfo callback) {
+        if ((Object) this instanceof ServerPlayer player && (giaction$wall() != null
+                || giaction$gliding() && ActionMotion.canGlide(player, false))) {
+            // The owner sends the resulting positions. Avoid integrating gravity twice.
             player.setDeltaMovement(Vec3.ZERO);
             player.resetFallDistance();
             callback.cancel();
         }
     }
 
+    @Inject(method = "tryToStartFallFlying", at = @At("HEAD"), cancellable = true)
+    private void giaction$blockElytraAttempt(CallbackInfoReturnable<Boolean> callback) {
+        if (giaction$active()) {
+            callback.setReturnValue(false);
+        }
+    }
+
+    @Inject(method = "startFallFlying", at = @At("HEAD"), cancellable = true)
+    private void giaction$blockElytraStart(CallbackInfo callback) {
+        if (giaction$active()) {
+            callback.cancel();
+        }
+    }
+
     @Override public boolean giaction$active() { return giaction$data().get(giaction$active); }
     @Override public void giaction$setActive(boolean active) { giaction$data().set(giaction$active, active); }
+    @Override public int giaction$stamina() { return giaction$data().get(giaction$stamina); }
+    @Override public void giaction$setStamina(int stamina) { giaction$data().set(giaction$stamina, stamina); }
     @Override public float giaction$facing() { return giaction$data().get(giaction$facing); }
     @Override public void giaction$setFacing(float yaw) { giaction$data().set(giaction$facing, yaw); }
     @Override public boolean giaction$dashing() { return giaction$data().get(giaction$dash); }
@@ -132,7 +157,31 @@ abstract class PlayerMotionMixin implements ActionMotion {
 
     @Override
     public void giaction$signalClimbJump() {
-        giaction$data().set(giaction$climbJump, giaction$climbJumpSequence() + 1);
+        int sequence = giaction$climbJumpSequence() + 1;
+        giaction$data().set(giaction$climbJump, sequence);
+        if ((Object) this instanceof ServerPlayer player && player.connection != null) {
+            player.connection.send(new ClientboundSetEntityDataPacket(player.getId(), List.of(
+                    SynchedEntityData.DataValue.create(giaction$climbJump, sequence),
+                    SynchedEntityData.DataValue.create(giaction$stamina, giaction$stamina()))));
+        }
+    }
+
+    @Override
+    public boolean giaction$gliding() {
+        return giaction$data().get(giaction$glide);
+    }
+
+    @Override
+    public void giaction$setGliding(boolean gliding) {
+        if (giaction$gliding() == gliding) {
+            return;
+        }
+        giaction$data().set(giaction$glide, gliding);
+        if ((Object) this instanceof ServerPlayer player && player.connection != null) {
+            player.connection.send(new ClientboundSetEntityDataPacket(player.getId(), List.of(
+                    SynchedEntityData.DataValue.create(giaction$glide, gliding),
+                    SynchedEntityData.DataValue.create(giaction$stamina, giaction$stamina()))));
+        }
     }
 
     @Unique

@@ -97,7 +97,18 @@ public final class ActionMode {
 
     static void updateParty(PartyConfiguration configuration) {
         if (party != null) {
+            var before = party.configuration().selected();
             party.update(configuration, Util.getMillis());
+            var player = Minecraft.getInstance().player;
+            if (player != null && before != configuration.selected()) {
+                resetHealthBar(player);
+            }
+        }
+    }
+
+    static void resetHealthBar(LocalPlayer player) {
+        if (hud != null) {
+            hud.resetHealth(player, Util.getMillis());
         }
     }
 

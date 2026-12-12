@@ -25,6 +25,8 @@ import java.util.WeakHashMap;
 public final class CommonPlayerMotion implements GeoAnimatable {
     private static final int CORNER_TICKS = 7;
     private static final int LAND_TICKS = 5;
+    private static final int GLIDE_CLOSE_TICKS = 6;
+    private static final String ANIMATION_PREFIX = "animation.player.common.";
     private static final Map<Player, CommonPlayerMotion> PLAYERS = new WeakHashMap<>();
     private static long nextInstance;
 
@@ -43,6 +45,9 @@ public final class CommonPlayerMotion implements GeoAnimatable {
     private boolean nextPlantRight = true;
     private boolean dashRight;
     private boolean wasDashing;
+    private boolean wasGliding;
+    private boolean gliderUnfolding;
+    private int glideCloseUntil;
     private boolean airborne;
     private int landUntil;
     private int tick;
@@ -108,16 +113,27 @@ public final class CommonPlayerMotion implements GeoAnimatable {
         updateFacing(player);
 
         boolean inWater = player.isInWater();
+        boolean flying = player.getAbilities().flying;
+        boolean gliding = motion.giaction$gliding() && !player.onGround() && !inWater && !flying;
+        if (gliding) {
+            if (!wasGliding && previous != Clip.GLIDE_CLOSE) {
+                gliderUnfolding = false;
+            }
+            glideCloseUntil = tick;
+        } else if (wasGliding) {
+            glideCloseUntil = tick + GLIDE_CLOSE_TICKS;
+        }
+        wasGliding = gliding;
         boolean dashing = motion.giaction$dashing();
         if (dashing && !wasDashing && !inWater) {
             dashRight = nextPlantRight;
             nextPlantRight = !dashRight;
         }
         wasDashing = dashing;
-        boolean inAir = !player.onGround() && wall == null && !inWater;
-        if (airborne && player.onGround() && wall == null && !inWater) {
-            landUntil = tick + LAND_TICKS;
-        } else if (inAir || inWater || wall != null) {
+        boolean inAir = !player.onGround() && wall == null && !inWater && !flying;
+        if (airborne && player.onGround() && wall == null && !inWater && !flying) {
+            landUntil = Math.max(tick, glideCloseUntil) + LAND_TICKS;
+        } else if (inAir || inWater || flying || wall != null) {
             landUntil = tick;
         }
         airborne = inAir;
@@ -131,6 +147,12 @@ public final class CommonPlayerMotion implements GeoAnimatable {
     }
 
     private Clip select(Player player, Vec3 step, boolean mantling, boolean climbJump, boolean dashing) {
+        if (wasGliding) {
+            return Clip.GLIDE;
+        }
+        if (tick < glideCloseUntil) {
+            return Clip.GLIDE_CLOSE;
+        }
         if (mantling) {
             return Clip.MANTLE;
         }
@@ -198,6 +220,19 @@ public final class CommonPlayerMotion implements GeoAnimatable {
         return PLAYERS.get(player);
     }
 
+    static boolean finishingGlide(Player player) {
+        var motion = get(player);
+        return motion != null && motion.displaysGlider();
+    }
+
+    boolean displaysGlider() {
+        return clip == Clip.GLIDE || clip == Clip.GLIDE_CLOSE;
+    }
+
+    boolean gliderUnfolding() {
+        return gliderUnfolding;
+    }
+
     long instance() {
         return instance;
     }
@@ -224,6 +259,7 @@ public final class CommonPlayerMotion implements GeoAnimatable {
             switch (event.getKeyframeData().getInstructions()) {
                 case "next_plant_left" -> nextPlantRight = false;
                 case "next_plant_right" -> nextPlantRight = true;
+                case "glider_unfolding" -> gliderUnfolding = true;
             }
         }));
     }
@@ -258,16 +294,22 @@ public final class CommonPlayerMotion implements GeoAnimatable {
         CORNER_LEFT("corner_left", 1, false, false),
         CORNER_RIGHT("corner_right", 1, false, false),
         CLIMB_JUMP("climb_jump", 1, false, false),
-        MANTLE("mantle", 1, false, false);
+        MANTLE("mantle", 1, false, false),
+        GLIDE(RawAnimation.begin().thenPlay(ANIMATION_PREFIX + "glide_open")
+                .thenLoop(ANIMATION_PREFIX + "glide"), 1, false),
+        GLIDE_CLOSE("glide_close", 1, false, false);
 
         private final RawAnimation animation;
         private final int transition;
         private final boolean allowsVanillaPose;
 
         Clip(String name, int transition, boolean loop, boolean allowsVanillaPose) {
-            String id = "animation.player.common." + name;
-            RawAnimation start = RawAnimation.begin();
-            this.animation = loop ? start.thenLoop(id) : start.thenPlayAndHold(id);
+            this(loop ? RawAnimation.begin().thenLoop(ANIMATION_PREFIX + name)
+                    : RawAnimation.begin().thenPlayAndHold(ANIMATION_PREFIX + name), transition, allowsVanillaPose);
+        }
+
+        Clip(RawAnimation animation, int transition, boolean allowsVanillaPose) {
+            this.animation = animation;
             this.transition = transition;
             this.allowsVanillaPose = allowsVanillaPose;
         }

@@ -1,6 +1,7 @@
 package giaction.mixin.client;
 
 import giaction.client.CommonPlayerRig;
+import giaction.client.GliderKnee;
 import giaction.client.PartyPortrait;
 import net.minecraft.client.model.PlayerModel;
 import net.minecraft.client.model.geom.ModelPart;
@@ -29,6 +30,7 @@ abstract class ActionPlayerModelMixin {
                 var pose = giaction$vanillaPose[index];
                 part.setPos(pose.x, pose.y, pose.z);
                 part.setRotation(pose.xRot, pose.yRot, pose.zRot);
+                GliderKnee.setBend(part, 0);
             }
             giaction$hasPose = false;
         }

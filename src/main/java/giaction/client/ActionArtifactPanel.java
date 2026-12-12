@@ -330,9 +330,7 @@ final class ActionArtifactPanel {
         }
         int y0 = top + 7;
         int bottom = screen.height - 31;
-        graphics.fill(panelX, y0, panelX + panelWidth, bottom, color(0xFF141019));
-        graphics.fill(panelX + 1, y0 + 1, panelX + panelWidth - 1, bottom - 1, color(0xFF756485));
-        graphics.fill(panelX + 2, y0 + 2, panelX + panelWidth - 2, bottom - 2, color(0xFF2A2333));
+        graphics.fill(panelX, y0, panelX + panelWidth, bottom, color(0xDF2A2333));
         int contentY = y0 + 7;
         int y = contentY - detailScroll;
         graphics.enableScissor(panelX + 3 + offset, contentY, panelX + panelWidth - 3 + offset, bottom - 4);
@@ -346,7 +344,7 @@ final class ActionArtifactPanel {
             y = stat(graphics, slotName(slot), level, y, SUBTLE) + 5;
             if (data != null) {
                 y = stat(graphics, data.main().label().copy().withStyle(ChatFormatting.BOLD),
-                        data.main().display(data.mainValue()), y, WHITE, 0xFF17131E) + 6;
+                        data.main().display(data.mainValue()), y, WHITE) + 6;
                 for (int index = 0; index < data.substats().size(); index++) {
                     var stat = data.substats().get(index);
                     if (index < data.unlocked()) {
@@ -396,10 +394,6 @@ final class ActionArtifactPanel {
     }
 
     private int stat(GuiGraphics graphics, Component label, String value, int y, int ink) {
-        return stat(graphics, label, value, y, ink, 0);
-    }
-
-    private int stat(GuiGraphics graphics, Component label, String value, int y, int ink, int background) {
         Font font = minecraft.font;
         int x = panelX + 7;
         int right = panelX + panelWidth - 9;
@@ -407,9 +401,6 @@ final class ActionArtifactPanel {
         int edge = right - font.width(amount);
         var lines = font.split(label, Math.max(8, edge - x - 4));
         int height = Math.max(1, lines.size()) * 11;
-        if (background != 0) {
-            graphics.fill(panelX + 4, y - 3, panelX + panelWidth - 5, y + height, color(background));
-        }
         for (int i = 0; i < lines.size(); i++) {
             graphics.drawString(font, lines.get(i), x, y + i * 11, color(ink), false);
         }

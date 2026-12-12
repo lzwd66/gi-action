@@ -5,7 +5,9 @@ import giaction.interaction.InteractionTargets;
 import net.minecraft.Util;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.Nameable;
 import net.minecraft.world.entity.Entity;
@@ -25,7 +27,7 @@ final class ActionInteractionList {
     private static final long ANIMATION_MS = 180;
     private final Map<Object, Row> rows = new LinkedHashMap<>();
     private final List<Object> order = new ArrayList<>();
-    private final Map<Integer, Object> pendingUses = new HashMap<>();
+    private final Map<Integer, PendingUse> pendingUses = new HashMap<>();
     private int nextUse;
     private int selected;
     private int pageStart;
@@ -49,14 +51,15 @@ final class ActionInteractionList {
                         ? named.getDisplayName()
                         : parts.size() == 2 && block instanceof ChestBlock
                                 ? Component.translatable("container.chestDouble") : block.getName();
-                found.put(key, new Target(pos, parts, null, name, new ItemStack(block)));
+                found.put(key, new Target(pos, parts, null, name, new ItemStack(block),
+                        BuiltInRegistries.BLOCK.getKey(block)));
             }
         }
         for (Entity entity : level.getEntities(player, InteractionTargets.area(player),
                 entity -> InteractionTargets.entity(player, entity))) {
             ItemStack icon = entity.getPickResult();
             found.put(entity.getUUID(), new Target(null, List.of(), entity, entity.getDisplayName(),
-                    icon == null ? ItemStack.EMPTY : icon));
+                    icon == null ? ItemStack.EMPTY : icon, null));
         }
         Object keep = selectedKey();
         order.removeIf(key -> !found.containsKey(key));
@@ -92,12 +95,12 @@ final class ActionInteractionList {
     void use() {
         Object key = selectedKey();
         Row row = rows.get(key);
-        if (row == null || pendingUses.containsValue(key)) {
+        if (row == null || pendingUses.values().stream().anyMatch(request -> request.key().equals(key))) {
             return;
         }
         int id = ++nextUse;
-        pendingUses.put(id, key);
         Target target = row.target;
+        pendingUses.put(id, new PendingUse(key, ClientSettings.keepInteractionOrder(target.blockId())));
         if (target.entity() == null) {
             InteractionNetwork.use(id, target.pos());
         } else {
@@ -106,10 +109,11 @@ final class ActionInteractionList {
     }
 
     void receiveUse(int requestId, boolean completed) {
-        Object used = pendingUses.remove(requestId);
-        if (!completed || used == null) {
+        PendingUse request = pendingUses.remove(requestId);
+        if (!completed || request == null || request.keepOrder()) {
             return;
         }
+        Object used = request.key();
         Object keep = selectedKey();
         if (order.remove(used)) {
             order.add(used);
@@ -163,7 +167,10 @@ final class ActionInteractionList {
         return player.distanceToSqr(Vec3.atCenterOf(pos));
     }
 
-    record Target(BlockPos pos, List<BlockPos> parts, Entity entity, Component name, ItemStack icon) {
+    private record PendingUse(Object key, boolean keepOrder) {}
+
+    record Target(BlockPos pos, List<BlockPos> parts, Entity entity, Component name, ItemStack icon,
+                  ResourceLocation blockId) {
         double distance(LocalPlayer player) {
             return entity == null ? ActionInteractionList.distance(player, pos) : player.distanceToSqr(entity);
         }

@@ -12,8 +12,8 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(Player.class)
 abstract class ActionTravelMixin {
     @Inject(method = "travel", at = @At("HEAD"), cancellable = true)
-    private void giaction$climb(Vec3 input, CallbackInfo callback) {
-        if (ClientActionMotion.climb((Player) (Object) this)) {
+    private void giaction$travel(Vec3 input, CallbackInfo callback) {
+        if (ClientActionMotion.travel((Player) (Object) this)) {
             callback.cancel();
         }
     }

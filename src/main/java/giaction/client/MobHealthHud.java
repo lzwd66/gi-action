@@ -45,7 +45,7 @@ public final class MobHealthHud {
             return;
         }
         Minecraft mc = Minecraft.getInstance();
-        if (!HealthBarSettings.visible() || mc.options.hideGui || mc.player == null || mc.level == null) {
+        if (!ClientSettings.HEALTH_BARS.visible() || mc.options.hideGui || mc.player == null || mc.level == null) {
             return;
         }
         long now = Util.getMillis();
@@ -62,7 +62,7 @@ public final class MobHealthHud {
         double distance = mc.player.distanceToSqr(entity);
         boolean targeted = stats.giaction$targetPlayer().filter(mc.player.getUUID()::equals).isPresent();
         if ((distance > LEVEL_DISTANCE * LEVEL_DISTANCE && !targeted) || stats.giaction$bossEvent().isPresent()
-                || HealthBarSettings.excluded(entity) || entity.isInvisibleTo(mc.player)
+                || ClientSettings.HEALTH_BARS.excluded(entity) || entity.isInvisibleTo(mc.player)
                 || !event.getFrustum().isVisible(entity.getBoundingBoxForCulling().inflate(0.35).expandTowards(0, 0.85, 0))) {
             return;
         }
@@ -93,13 +93,13 @@ public final class MobHealthHud {
     @SubscribeEvent
     public static void onBossBar(CustomizeGuiOverlayEvent.BossEventProgress event) {
         Minecraft mc = Minecraft.getInstance();
-        if (!HealthBarSettings.visible() || mc.level == null) {
+        if (!ClientSettings.HEALTH_BARS.visible() || mc.level == null) {
             return;
         }
         var boss = event.getBossEvent();
         LivingEntity entity = findBoss(mc, boss.getId());
         event.setCanceled(true);
-        if (entity != null && HealthBarSettings.excluded(entity)) {
+        if (entity != null && ClientSettings.HEALTH_BARS.excluded(entity)) {
             event.setIncrement(0);
             return;
         }

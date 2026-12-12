@@ -16,7 +16,6 @@ import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.StringTag;
 import net.minecraft.nbt.Tag;
-import net.minecraft.network.protocol.game.ClientboundSetHealthPacket;
 import net.minecraft.network.protocol.game.ClientboundUpdateAttributesPacket;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
@@ -394,9 +393,7 @@ public final class ServerParty {
         if (player.connection != null) {
             // The integrated server can be paused while equipment is changed from the character screen.
             player.connection.send(new ClientboundUpdateAttributesPacket(player.getId(), List.of(attribute)));
-            var food = player.getFoodData();
-            player.connection.send(new ClientboundSetHealthPacket(player.getHealth(), food.getFoodLevel(),
-                    food.getSaturationLevel()));
+            PartyNetwork.sendCharacterVitals(player);
         }
     }
 

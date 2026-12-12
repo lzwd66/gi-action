@@ -28,6 +28,7 @@ final class ActionKeys {
     static final KeyMapping TOGGLE = key("toggle", KeyConflictContext.IN_GAME, GLFW.GLFW_KEY_G);
     static final KeyMapping CURSOR = key("cursor", MODE, GLFW.GLFW_KEY_UNKNOWN);
     static final KeyMapping PARTY_SETUP = key("party_setup", MODE, GLFW.GLFW_KEY_L);
+    static final KeyMapping RELEASE_WALL = key("release_wall", MODE, GLFW.GLFW_KEY_X);
     static final KeyMapping INTERACT = key("interact", new IKeyConflictContext() {
         @Override
         public boolean isActive() {
@@ -90,6 +91,7 @@ final class ActionKeys {
         keys.add(CURSOR);
         keys.add(PARTY_SETUP);
         keys.add(INTERACT);
+        keys.add(RELEASE_WALL);
         for (Action action : Action.values()) {
             if (action.key != null) {
                 keys.add(action.key);

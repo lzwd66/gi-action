@@ -10,48 +10,43 @@ import java.util.Locale;
 
 final class HealthBarSettings {
     static final String DEFAULT_EXCLUDED = "minecraft:villager";
-    static final ForgeConfigSpec SPEC;
-    private static final ForgeConfigSpec.EnumValue<Visibility> VISIBILITY;
-    private static final ForgeConfigSpec.ConfigValue<List<? extends String>> EXCLUDED;
+    private final ForgeConfigSpec.EnumValue<Visibility> visibility;
+    private final ForgeConfigSpec.ConfigValue<List<? extends String>> excluded;
 
-    static {
-        var builder = new ForgeConfigSpec.Builder();
+    HealthBarSettings(ForgeConfigSpec.Builder builder) {
         builder.push("healthBars");
-        VISIBILITY = builder.defineEnum("visibility", Visibility.ACTION_MODE);
-        EXCLUDED = builder.defineListAllowEmpty("excluded", List.of(DEFAULT_EXCLUDED),
+        visibility = builder.defineEnum("visibility", Visibility.ACTION_MODE);
+        excluded = builder.defineListAllowEmpty("excluded", List.of(DEFAULT_EXCLUDED),
                 value -> value instanceof String id && ResourceLocation.tryParse(id) != null);
         builder.pop();
-        SPEC = builder.build();
     }
 
-    private HealthBarSettings() {}
-
-    static Visibility visibility() {
-        return VISIBILITY.get();
+    Visibility visibility() {
+        return visibility.get();
     }
 
-    static void visibility(Visibility value) {
-        VISIBILITY.set(value);
-        SPEC.save();
+    void visibility(Visibility value) {
+        visibility.set(value);
+        ClientSettings.save();
     }
 
-    static boolean visible() {
+    boolean visible() {
         return visibility() == Visibility.ALWAYS
                 || visibility() == Visibility.ACTION_MODE && ActionMode.isActive();
     }
 
-    static boolean excluded(Entity entity) {
+    boolean excluded(Entity entity) {
         var key = ForgeRegistries.ENTITY_TYPES.getKey(entity.getType());
-        return key != null && EXCLUDED.get().contains(key.toString());
+        return key != null && excluded.get().contains(key.toString());
     }
 
-    static List<String> exclusions() {
-        return List.copyOf(EXCLUDED.get());
+    List<String> exclusions() {
+        return List.copyOf(excluded.get());
     }
 
-    static void exclusions(List<String> ids) {
-        EXCLUDED.set(ids);
-        SPEC.save();
+    void exclusions(List<String> ids) {
+        excluded.set(ids);
+        ClientSettings.save();
     }
 
     enum Visibility {

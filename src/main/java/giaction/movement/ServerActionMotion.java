@@ -24,6 +24,7 @@ import java.util.WeakHashMap;
 @Mod.EventBusSubscriber(modid = GIAction.MOD_ID)
 public final class ServerActionMotion {
     private static final int CLIMB_HOLD_TICKS = 6;
+    private static final int GLIDE_CLIMB_HOLD_TICKS = 2;
     private static final int DASH_TICKS = 8;
     private static final int DASH_COOLDOWN_TICKS = 12;
     private static final int DASH_WINDOW_TICKS = 40;
@@ -42,15 +43,22 @@ public final class ServerActionMotion {
         motion.giaction$setActive(active);
         if (active) {
             motion.giaction$setFacing(player.yBodyRot);
+            if (player.isFallFlying()) {
+                player.stopFallFlying();
+            }
         } else {
             motion.giaction$setWall(null);
             motion.giaction$setMantle(null);
             motion.giaction$setDashing(false);
+            motion.giaction$setGliding(false);
             Session session = SESSIONS.get(player);
             if (session != null) {
                 session.input = null;
                 session.dashRequest = null;
                 session.mantle = null;
+                session.climbPosition = null;
+                session.climbJumpUntil = 0;
+                session.resetAirborneClimb();
                 session.resetHold();
             }
         }
@@ -65,13 +73,45 @@ public final class ServerActionMotion {
         int now = player.server.getTickCount();
         session.input = input;
         session.lastInputTick = now;
-        if (input.dash()) {
+        if (input.dash() && motion.giaction$stamina() > 0) {
             session.dashRequest = input;
         }
-        if (input.climbJump() && motion.giaction$wall() != null && !motion.giaction$mantling()
-                && player.isAlive() && !player.isSpectator() && now >= session.nextClimbJumpSignal) {
+        Direction wall = motion.giaction$wall();
+        if (input.climbRelease() != MotionNetwork.ClimbRelease.NONE && wall != null) {
+            stopClimb(motion, session);
+            session.releasedWall = wall;
+            session.releasedStrafe = input.strafe();
+            session.releasedForward = input.forward();
+            session.instantRegrab = input.climbRelease() == MotionNetwork.ClimbRelease.DROP;
+            if (input.climbRelease() == MotionNetwork.ClimbRelease.GLIDE) {
+                tryGlide(player, motion, session);
+            }
+            return;
+        }
+        if (input.climbJump() && wall != null && !motion.giaction$mantling()
+                && player.isAlive() && !player.isSpectator() && !player.isPassenger() && !player.getAbilities().flying
+                && !player.isInWater() && !player.isInLava() && now >= session.climbJumpUntil
+                && (onLadder(player, wall) || spendStamina(motion, session, ActionStamina.CLIMB_JUMP_COST, now))) {
+            session.climbJumpUntil = now + ActionMotion.CLIMB_JUMP_TICKS;
+            session.climbPosition = player.position();
             motion.giaction$signalClimbJump();
-            session.nextClimbJumpSignal = now + ActionMotion.CLIMB_JUMP_TICKS - 1;
+        }
+        if (input.glideToggle()) {
+            if (motion.giaction$gliding()) {
+                motion.giaction$setGliding(false);
+            } else {
+                tryGlide(player, motion, session);
+            }
+        }
+    }
+
+    private static void tryGlide(ServerPlayer player, ActionMotion motion, Session session) {
+        if (motion.giaction$stamina() > 0 && ActionMotion.canGlide(player, true)) {
+            motion.giaction$setDashing(false);
+            motion.giaction$setGliding(true);
+            session.fastClimb = true;
+            session.resetHold();
+            player.resetFallDistance();
         }
     }
 
@@ -86,6 +126,21 @@ public final class ServerActionMotion {
         }
         var session = SESSIONS.computeIfAbsent(player, ignored -> new Session());
         int now = player.server.getTickCount();
+        tickMotion(player, motion, session, now);
+        int stamina = motion.giaction$stamina();
+        if (stamina < ActionStamina.MAX && player.isAlive() && now >= session.recoverAt && !motion.giaction$gliding()
+                && (motion.giaction$wall() == null || onLadder(player, motion.giaction$wall()))) {
+            motion.giaction$setStamina(Math.min(ActionStamina.MAX, stamina + ActionStamina.RECOVERY_PER_TICK));
+        }
+    }
+
+    private static void tickMotion(ServerPlayer player, ActionMotion motion, Session session, int now) {
+        if (player.onGround() || player.isInWater() || player.isInLava()) {
+            session.resetAirborneClimb();
+        }
+        if (motion.giaction$gliding() && !ActionMotion.canGlide(player, false)) {
+            motion.giaction$setGliding(false);
+        }
         if (!player.isAlive() || player.isSpectator() || player.isPassenger() || player.getAbilities().flying
                 || player.isFallFlying() || player.isSleeping()) {
             stopClimb(motion, session);
@@ -102,6 +157,20 @@ public final class ServerActionMotion {
                 : ActionMotion.worldDirection(input.strafe(), input.forward(), Mth.wrapDegrees(input.yaw()));
         if (motion.giaction$wall() == null && !motion.giaction$dashing() && movement.lengthSqr() > 1.0e-6) {
             motion.giaction$setFacing(ActionMotion.facing(movement));
+        }
+        if (motion.giaction$gliding()) {
+            session.dashRequest = null;
+            updateClimb(player, motion, session, movement, input, now);
+            if (!motion.giaction$gliding()) {
+                return;
+            }
+            int remaining = Math.max(0, motion.giaction$stamina() - ActionStamina.GLIDE_PER_TICK);
+            applyStaminaCost(motion, session, remaining, now);
+            if (remaining == 0) {
+                motion.giaction$setGliding(false);
+            }
+            player.resetFallDistance();
+            return;
         }
         if (session.dashRequest != null) {
             MotionNetwork.Input request = session.dashRequest;
@@ -126,7 +195,8 @@ public final class ServerActionMotion {
         while (!session.dashStarts.isEmpty() && now - session.dashStarts.getFirst() >= DASH_WINDOW_TICKS) {
             session.dashStarts.removeFirst();
         }
-        if (session.dashStarts.size() >= 2 || now < session.nextDash) {
+        if (session.dashStarts.size() >= 2 || now < session.nextDash
+                || !spendStamina(motion, session, ActionStamina.DASH_COST, now)) {
             return;
         }
         session.dashStarts.addLast(now);
@@ -139,6 +209,26 @@ public final class ServerActionMotion {
         motion.giaction$setDashing(true);
         session.resetHold();
         player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, DASH_TICKS, 2, false, false, true));
+    }
+
+    private static boolean spendStamina(ActionMotion motion, Session session, int cost, int now) {
+        int stamina = motion.giaction$stamina();
+        if (stamina <= 0) {
+            return false;
+        }
+        applyStaminaCost(motion, session, stamina - cost, now);
+        return true;
+    }
+
+    private static void applyStaminaCost(ActionMotion motion, Session session, int remaining, int now) {
+        if (remaining < motion.giaction$stamina()) {
+            motion.giaction$setStamina(remaining);
+            session.recoverAt = now + ActionStamina.RECOVERY_DELAY_TICKS;
+        }
+    }
+
+    private static boolean onLadder(ServerPlayer player, Direction wall) {
+        return ClimbWall.onLadder(player, wall, WorldLevel.get(player.server)::isUnclimbable);
     }
 
     private static void updateClimb(ServerPlayer player, ActionMotion motion, Session session, Vec3 movement,
@@ -156,6 +246,10 @@ public final class ServerActionMotion {
         WorldLevel settings = WorldLevel.get(player.server);
         Direction wall = motion.giaction$wall();
         if (wall != null) {
+            if (climbExhausted(player, motion, session, wall, now)) {
+                stopClimb(motion, session);
+                return;
+            }
             if (input != null && input.forward() < 0 && player.onGround()) {
                 stopClimb(motion, session);
                 return;
@@ -166,6 +260,7 @@ public final class ServerActionMotion {
                 if (corner.position() != null) {
                     Vec3 p = corner.position();
                     player.connection.teleport(p.x, p.y, p.z, player.getYRot(), player.getXRot());
+                    session.climbPosition = p;
                 }
                 motion.giaction$setWall(corner.face());
                 motion.giaction$setFacing(corner.face().toYRot());
@@ -178,22 +273,52 @@ public final class ServerActionMotion {
             }
             return;
         }
+        // A movement key held during release cannot grab the same wall until the input changes.
+        if (input == null || input.strafe() != session.releasedStrafe || input.forward() != session.releasedForward) {
+            session.releasedWall = null;
+        }
         Direction candidate = ClimbWall.entry(player, movement, settings::isUnclimbable);
-        if (candidate != session.candidate || candidate == null) {
-            session.candidate = candidate;
-            session.holdStarted = now;
+        boolean ladder = ClimbWall.onLadder(player, candidate, settings::isUnclimbable);
+        if (candidate == null || candidate == session.releasedWall || !ladder && motion.giaction$stamina() <= 0) {
+            session.resetHold();
             return;
         }
-        if (now - session.holdStarted >= CLIMB_HOLD_TICKS) {
+        if (candidate != session.candidate) {
+            session.candidate = candidate;
+            session.holdStarted = now;
+        }
+        int holdTicks = ladder || session.instantRegrab ? 0 : session.fastClimb ? GLIDE_CLIMB_HOLD_TICKS : CLIMB_HOLD_TICKS;
+        if (now - session.holdStarted >= holdTicks) {
+            motion.giaction$setGliding(false);
             motion.giaction$setWall(candidate);
             motion.giaction$setFacing(candidate.toYRot());
+            session.climbPosition = player.position();
             player.resetFallDistance();
+            session.resetAirborneClimb();
             session.resetHold();
             var contact = ClimbWall.contact(player, candidate, settings::isUnclimbable);
             if (!tryMantle(player, motion, session, candidate, contact, settings, now)) {
                 motion.giaction$syncClimb();
             }
         }
+    }
+
+    private static boolean climbExhausted(ServerPlayer player, ActionMotion motion, Session session, Direction wall, int now) {
+        Vec3 previous = session.climbPosition;
+        Vec3 position = player.position();
+        session.climbPosition = position;
+        if (now < session.climbJumpUntil || onLadder(player, wall)) {
+            return false;
+        }
+        if (previous != null && motion.giaction$stamina() > 0) {
+            Direction side = wall.getCounterClockWise();
+            Vec3 travel = position.subtract(previous);
+            double lateral = travel.x * side.getStepX() + travel.z * side.getStepZ();
+            double distance = Math.hypot(lateral, travel.y);
+            long cost = Math.round(distance * ActionStamina.CLIMB_PER_BLOCK);
+            applyStaminaCost(motion, session, (int) Math.max(0, motion.giaction$stamina() - cost), now);
+        }
+        return motion.giaction$stamina() <= 0;
     }
 
     private static boolean tryMantle(ServerPlayer player, ActionMotion motion, Session session,
@@ -212,6 +337,8 @@ public final class ServerActionMotion {
 
     private static void stopClimb(ActionMotion motion, Session session) {
         session.resetHold();
+        session.climbPosition = null;
+        session.climbJumpUntil = 0;
         if (motion.giaction$wall() != null || session.mantle != null) {
             session.mantle = null;
             motion.giaction$setWall(null);
@@ -236,12 +363,17 @@ public final class ServerActionMotion {
     @SubscribeEvent
     public static void onClone(PlayerEvent.Clone event) {
         if (event.getOriginal() instanceof ServerPlayer old && event.getEntity() instanceof ServerPlayer player) {
-            setActive(player, ActionMotion.of(old).giaction$active());
+            var previous = ActionMotion.of(old);
+            setActive(player, previous.giaction$active());
+            ActionMotion.of(player).giaction$setStamina(previous.giaction$stamina());
             Session session = SESSIONS.remove(old);
             if (session != null) {
                 session.input = null;
                 session.dashRequest = null;
                 session.mantle = null;
+                session.climbPosition = null;
+                session.climbJumpUntil = 0;
+                session.resetAirborneClimb();
                 session.resetHold();
                 SESSIONS.put(player, session);
             }
@@ -261,15 +393,28 @@ public final class ServerActionMotion {
         private MotionNetwork.Input dashRequest;
         private int lastInputTick;
         private int nextDash;
-        private int nextClimbJumpSignal;
+        private int recoverAt;
+        private int climbJumpUntil;
+        private Vec3 climbPosition;
         private int dashUntil;
         private int holdStarted;
         private Direction candidate;
+        private Direction releasedWall;
+        private int releasedStrafe;
+        private int releasedForward;
+        private boolean instantRegrab;
+        private boolean fastClimb;
         private ActionMotion.Mantle mantle;
         private int mantleStarted;
 
         private void resetHold() {
             candidate = null;
+        }
+
+        private void resetAirborneClimb() {
+            releasedWall = null;
+            instantRegrab = false;
+            fastClimb = false;
         }
     }
 }

@@ -1,9 +1,11 @@
 package giaction.client;
 
+import com.mojang.blaze3d.platform.InputConstants;
 import giaction.GIAction;
 import giaction.movement.ActionMotion;
 import giaction.movement.ClimbWall;
 import giaction.movement.MotionNetwork;
+import giaction.movement.MotionNetwork.ClimbRelease;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.Direction;
@@ -11,9 +13,12 @@ import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.client.event.InputEvent;
 import net.minecraftforge.client.event.MovementInputUpdateEvent;
+import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
 import net.minecraftforge.fml.common.Mod;
+import org.lwjgl.glfw.GLFW;
 
 @Mod.EventBusSubscriber(modid = GIAction.MOD_ID, value = Dist.CLIENT)
 public final class ClientActionMotion {
@@ -26,7 +31,12 @@ public final class ClientActionMotion {
     private static int strafe;
     private static int forward;
     private static boolean lastJump;
+    private static boolean lastBackJump;
+    private static boolean jumpPressedBetweenTicks;
+    private static boolean dropPressedBetweenTicks;
     private static int jumpTicks;
+    private static int climbJumpSequence;
+    private static boolean glideToggle;
     private static ActionMotion.Mantle mantle;
     private static int mantleTick;
     private static float facing;
@@ -37,6 +47,51 @@ public final class ClientActionMotion {
     private static boolean sentHidden;
 
     private ClientActionMotion() {}
+
+    @SubscribeEvent
+    public static void onKey(InputEvent.Key event) {
+        var minecraft = Minecraft.getInstance();
+        if (event.getAction() == GLFW.GLFW_PRESS) {
+            if (minecraft.options.keyJump.matches(event.getKey(), event.getScanCode())) {
+                queueJump(minecraft);
+            }
+            queueDrop(minecraft, InputConstants.getKey(event.getKey(), event.getScanCode()));
+        }
+    }
+
+    @SubscribeEvent(priority = EventPriority.HIGHEST)
+    public static void onDropMouseButton(InputEvent.MouseButton.Pre event) {
+        if (event.getAction() == GLFW.GLFW_PRESS
+                && queueDrop(Minecraft.getInstance(), InputConstants.Type.MOUSE.getOrCreate(event.getButton()))) {
+            event.setCanceled(true);
+        }
+    }
+
+    @SubscribeEvent
+    public static void onMouseButton(InputEvent.MouseButton.Post event) {
+        var minecraft = Minecraft.getInstance();
+        if (event.getAction() == GLFW.GLFW_PRESS && minecraft.options.keyJump.matchesMouse(event.getButton())) {
+            queueJump(minecraft);
+        }
+    }
+
+    private static void queueJump(Minecraft minecraft) {
+        if (ActionMode.isActive() && minecraft.player != null && minecraft.screen == null && minecraft.getOverlay() == null) {
+            ensurePlayer(minecraft.player);
+            jumpPressedBetweenTicks = true;
+        }
+    }
+
+    private static boolean queueDrop(Minecraft minecraft, InputConstants.Key key) {
+        var local = minecraft.player;
+        if (local == null || minecraft.screen != null || minecraft.getOverlay() != null
+                || !ActionKeys.RELEASE_WALL.isActiveAndMatches(key) || ActionMotion.of(local).giaction$wall() == null) {
+            return false;
+        }
+        ensurePlayer(local);
+        dropPressedBetweenTicks = true;
+        return true;
+    }
 
     @SubscribeEvent
     public static void onInput(MovementInputUpdateEvent event) {
@@ -50,35 +105,60 @@ public final class ClientActionMotion {
         strafe = gameplay ? Integer.signum((input.left ? 1 : 0) - (input.right ? 1 : 0)) : 0;
         forward = gameplay ? Integer.signum((input.up ? 1 : 0) - (input.down ? 1 : 0)) : 0;
         var motion = ActionMotion.of(local);
+        boolean pressedJump = gameplay && (jumpPressedBetweenTicks || input.jumping && !lastJump);
+        boolean backJump = gameplay && input.down && (input.jumping || jumpPressedBetweenTicks);
+        if (local.getAbilities().mayfly && pressedJump) {
+            input.jumping = true;
+        }
+        jumpPressedBetweenTicks = false;
+        ClimbRelease release = ClimbRelease.NONE;
         boolean climbJump = false;
-        if (motion.giaction$wall() != null) {
+        glideToggle = false;
+        Direction wall = motion.giaction$wall();
+        if (wall != null) {
             facing = motion.giaction$facing();
-            if (gameplay && !motion.giaction$mantling() && input.jumping && !lastJump && jumpTicks == 0) {
+            if (!motion.giaction$mantling() && motion.giaction$climbJumpSequence() != climbJumpSequence) {
                 jumpTicks = CLIMB_JUMP_TICKS;
-                climbJump = true;
+            }
+            if (gameplay && dropPressedBetweenTicks) {
+                release = ClimbRelease.DROP;
+            } else if (backJump && !lastBackJump) {
+                release = ClimbRelease.GLIDE;
+            } else {
+                climbJump = pressedJump && !backJump && !motion.giaction$mantling() && jumpTicks == 0
+                        && (motion.giaction$stamina() > 0 || ClimbWall.onLadder(local, wall, ClientWorldLevel.unclimbable()::contains));
             }
         } else {
             jumpTicks = 0;
+            glideToggle = pressedJump && (motion.giaction$gliding()
+                    || ActionMotion.canGlide(local, true) && motion.giaction$stamina() > 0);
             if (!motion.giaction$dashing() && (strafe != 0 || forward != 0)) {
                 facing = ActionMotion.facing(ActionMotion.worldDirection(strafe, forward, local.getYRot()));
             }
         }
+        lastBackJump = backJump;
+        dropPressedBetweenTicks = false;
+        climbJumpSequence = motion.giaction$climbJumpSequence();
         lastJump = input.jumping;
         if (motion.giaction$wall() != null) {
-            input.jumping = false;
+            if (!local.getAbilities().mayfly) {
+                input.jumping = false;
+            }
             input.shiftKeyDown = false;
             input.leftImpulse = 0;
             input.forwardImpulse = 0;
         } else if (motion.giaction$dashing() && local.isSwimming()) {
             // Keep vanilla's swim sprint active while travel applies the locked direction.
             input.forwardImpulse = 1;
+        } else if (!local.getAbilities().mayfly && !local.onGround() && (glideToggle || motion.giaction$gliding())) {
+            input.jumping = false;
         }
         float yaw = local.getYRot();
         boolean hidden = ActionMode.canDash();
         boolean directionChanged = (strafe != 0 || forward != 0) && Math.abs(yaw - sentYaw) >= 0.25F;
         if (local.tickCount - sentAt >= 5 || strafe != sentStrafe || forward != sentForward
-                || hidden != sentHidden || directionChanged || climbJump) {
-            MotionNetwork.send(strafe, forward, yaw, hidden, false, climbJump);
+                || hidden != sentHidden || directionChanged || climbJump || release != ClimbRelease.NONE) {
+            MotionNetwork.send(strafe, forward, yaw, hidden, false, climbJump, false, release);
             sentAt = local.tickCount;
             sentStrafe = strafe;
             sentForward = forward;
@@ -89,20 +169,29 @@ public final class ClientActionMotion {
 
     static void requestDash(Minecraft minecraft) {
         LocalPlayer local = minecraft.player;
-        if (local == null || !ActionMode.canDash()) {
+        if (local == null || !ActionMode.canDash() || ActionMotion.of(local).giaction$stamina() <= 0) {
             return;
         }
         ensurePlayer(local);
         var options = minecraft.options;
         int currentStrafe = (options.keyLeft.isDown() ? 1 : 0) - (options.keyRight.isDown() ? 1 : 0);
         int currentForward = (options.keyUp.isDown() ? 1 : 0) - (options.keyDown.isDown() ? 1 : 0);
-        MotionNetwork.send(currentStrafe, currentForward, local.getYRot(), true, true, false);
+        MotionNetwork.send(currentStrafe, currentForward, local.getYRot(), true, true, false, false, ClimbRelease.NONE);
     }
 
-    public static boolean climb(Player entity) {
-        if (entity != player || !ActionMode.isActive()) {
+    public static boolean travel(Player entity) {
+        if (entity != player || !ActionMode.isActive() || entity.getAbilities().flying || entity.isFallFlying()) {
             return false;
         }
+        if (glideToggle) {
+            glideToggle = false;
+            // Vanilla decides whether a creative double-tap starts flight before calling travel.
+            MotionNetwork.send(strafe, forward, entity.getYRot(), ActionMode.canDash(), false, false, true, ClimbRelease.NONE);
+        }
+        return climb(entity) || glide(entity);
+    }
+
+    private static boolean climb(Player entity) {
         var motion = ActionMotion.of(entity);
         Direction wall = motion.giaction$wall();
         if (motion.giaction$mantling()) {
@@ -135,6 +224,19 @@ public final class ClientActionMotion {
             step = Vec3.ZERO;
         }
         moveClimbing(entity, step);
+        return true;
+    }
+
+    private static boolean glide(Player entity) {
+        if (!ActionMotion.of(entity).giaction$gliding() || !ActionMotion.canGlide(entity, false)) {
+            return false;
+        }
+        Vec3 step = ActionMotion.worldDirection(strafe, forward, entity.getYRot()).normalize()
+                .scale(ActionMotion.GLIDE_HORIZONTAL_STEP).add(0, -ActionMotion.GLIDE_DESCENT_STEP, 0);
+        entity.setDeltaMovement(step);
+        entity.move(MoverType.SELF, step);
+        entity.resetFallDistance();
+        entity.calculateEntityAnimation(false);
         return true;
     }
 
@@ -174,7 +276,7 @@ public final class ClientActionMotion {
     public static boolean animates(Player entity) {
         var minecraft = Minecraft.getInstance();
         if (!entity.isAlive() || entity.isSpectator() || entity.isPassenger() || entity.isSleeping()
-                || entity.isFallFlying() || entity.getAbilities().flying) {
+                || entity.isFallFlying() || (entity.getAbilities().flying && !CommonPlayerMotion.finishingGlide(entity))) {
             return false;
         }
         if (entity == minecraft.player) {
@@ -202,7 +304,12 @@ public final class ClientActionMotion {
             player = local;
             facing = local.yBodyRot;
             lastJump = false;
+            lastBackJump = false;
+            jumpPressedBetweenTicks = false;
+            dropPressedBetweenTicks = false;
             jumpTicks = 0;
+            glideToggle = false;
+            climbJumpSequence = ActionMotion.of(local).giaction$climbJumpSequence();
             mantle = null;
             sentAt = local.tickCount - 5;
         }

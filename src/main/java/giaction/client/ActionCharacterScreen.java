@@ -47,9 +47,15 @@ final class ActionCharacterScreen extends ActionFullScreen {
             ResourceLocation.fromNamespaceAndPath(GIAction.MOD_ID, "textures/gui/character_background.png");
     private static final String PREFIX = "gui.giaction.character.";
     private static final String[] TABS = {"attributes", "weapons", "artifacts", "constellation", "talents", "profile"};
+    private static final int ATTRIBUTES_TAB = 0;
+    private static final int WEAPON_TAB = 1;
+    private static final int ARTIFACT_TAB = 2;
+    private static final int TALENTS_TAB = 4;
+    private static final int PROFILE_TAB = 5;
     private static final String[] ELEMENTS = {"pyro", "hydro", "anemo", "electro", "cryo", "dendro", "geo", "physical"};
     private static final int HEADER = 32;
     private static final float MODEL_PIVOT = 1.12F;
+    private static final float PREVIEW_FOCUS_HEIGHT = 1.72F;
     private static final long PANEL_TRANSITION_MS = 400;
     private static final int INK = 0xFF241C2C;
     private static final int PAPER = 0xFFF5EDF8;
@@ -120,7 +126,6 @@ final class ActionCharacterScreen extends ActionFullScreen {
     private boolean dragging;
     private float yaw;
     private float pitch;
-    private float zoom = 1;
     private float targetZoom = 1;
     private long zoomAt;
     private float zoomFrom = 1;
@@ -163,10 +168,10 @@ final class ActionCharacterScreen extends ActionFullScreen {
         shownProgress = progress();
         int widestTab = Arrays.stream(TABS).mapToInt(key -> font.width(text(key))).max().orElse(0);
         tabWidth = Mth.clamp(Math.max(width / 7, widestTab + 9), 57, Math.max(57, Math.min(width / 4, 104)));
-        panelWidth = view == View.UPGRADE ? Mth.clamp(width * 48 / 100, 142, 284)
-                : choosingWeapon ? Mth.clamp(width * 35 / 100, 108, 264)
-                : isArtifactTab() ? Mth.clamp(width * 30 / 100, 105, 263)
-                : isWeaponTab() ? Mth.clamp(width * 44 / 100, 137, 264) : Mth.clamp(width * 36 / 100, 111, 215);
+        panelWidth = view == View.UPGRADE ? Mth.clamp(width * 42 / 100, 142, 248)
+                : choosingWeapon ? Mth.clamp(width * 29 / 100, 108, 182)
+                : isArtifactTab() ? Mth.clamp(width * 28 / 100, 105, 177)
+                : isWeaponTab() ? weaponPanelWidth() : Mth.clamp(width * 31 / 100, 106, 185);
         panelX = width - panelWidth - 12;
         weaponDrawerWidth = Mth.clamp(width * 29 / 100, 94, 226);
         statStep = Mth.clamp((height - HEADER - 23) / 10, 12, 24);
@@ -212,7 +217,7 @@ final class ActionCharacterScreen extends ActionFullScreen {
                 button(start + owned.size() * slot + 2, 7, 18, 20, Component.literal("E"), () -> cycle(1));
             }
         }
-        if (character != null && tab == 0) {
+        if (character != null && tab == ATTRIBUTES_TAB) {
             button(panelX, detailsButtonY(), panelWidth, 18, text("details"), () -> show(View.DETAILS));
             button(panelX, height - 26, panelWidth, 20, text("upgrade"), () -> show(View.UPGRADE));
         }
@@ -274,12 +279,11 @@ final class ActionCharacterScreen extends ActionFullScreen {
         int next = Math.floorMod(index, TABS.length);
         long now = Util.getMillis();
         if (tab != next && !panelBusy(now)) {
-            if (tab <= 2 || next <= 2) {
-                beginModelMove(now);
-                cameraFrom = modelCamera(now);
-                previousTab = tab;
-                tabChangedAt = now;
-            }
+            beginModelMove(now);
+            cameraFrom = modelCamera(now);
+            resetModelCamera();
+            previousTab = tab;
+            tabChangedAt = now;
             PartyPortrait.showWeapon(previews.get(character), false);
             resetWeaponSelection();
             artifactPanel.reset();
@@ -302,10 +306,15 @@ final class ActionCharacterScreen extends ActionFullScreen {
             artifactPanel.reset();
             character = next;
             weaponScroll = 0;
-            yaw = pitch = 0;
-            zoom = zoomFrom = targetZoom = 1;
+            resetModelCamera();
+            cameraFrom = ModelCamera.DEFAULT;
             rebuildWidgets();
         }
+    }
+
+    private void resetModelCamera() {
+        yaw = pitch = 0;
+        zoomFrom = targetZoom = 1;
     }
 
     private void show(View next) {
@@ -384,7 +393,7 @@ final class ActionCharacterScreen extends ActionFullScreen {
             drawModel(graphics, now);
             if (view == View.UPGRADE) {
                 renderUpgrade(graphics);
-            } else if (tab == 0) {
+            } else if (tab == ATTRIBUTES_TAB) {
                 renderSummary(graphics, false);
             } else if (isWeaponTab()) {
                 renderWeapon(graphics);
@@ -479,18 +488,47 @@ final class ActionCharacterScreen extends ActionFullScreen {
         }
     }
 
+    private int weaponPanelWidth() {
+        return Mth.clamp(width * 34 / 100, 122, 210);
+    }
+
+    private int sharedModelLeft() {
+        return Math.max(tabWidth + 12, Math.max(weaponDrawerWidth, ActionArtifactPanel.drawerWidth(width)) + 6);
+    }
+
+    private int sharedModelRight() {
+        return width - weaponPanelWidth() - 16;
+    }
+
+    private float modelCenterX() {
+        int left = sharedModelLeft();
+        int available = sharedModelRight() - left;
+        return left + available / 2F - Mth.clamp(available * 0.10F, 0, 26);
+    }
+
     private ModelLayout modelLayout() {
         int left = view == View.UPGRADE ? 6 : choosingWeapon ? weaponDrawerWidth + 6
                 : artifactPanel.choosing() ? ActionArtifactPanel.drawerWidth(width) + 6 : tabWidth + 12;
-        int right = panelX - 4;
-        int base = height - Math.max(13, (height - HEADER) / 9);
-        if (artifactPanel.choosing()) {
-            base -= Mth.clamp((height - HEADER) / 28, 3, 10);
+        int right = view == View.ATTRIBUTES && (tab == TALENTS_TAB || tab == PROFILE_TAB) ? width - 8 : panelX - 4;
+        int contentHeight = height - HEADER;
+        if (view != View.ATTRIBUTES) {
+            int base = height - Math.max(13, contentHeight / 9);
+            float scale = Math.max(12, Math.min((right - left) * 3 / 4, (contentHeight - 25) / 2));
+            return new ModelLayout(left, right, (left + right) / 2F, base - scale * MODEL_PIVOT, scale);
         }
-        int poseHeight = isWeaponTab() || isArtifactTab()
-                ? (height - HEADER - 25) * 43 / 100 : (height - HEADER - 25) / 2;
-        int scale = Math.max(12, Math.min((right - left) * 3 / 4, poseHeight));
-        return new ModelLayout(left, right, base, scale);
+        float x = modelCenterX();
+        float y = HEADER + contentHeight * 0.18F;
+        float fullBody = Math.max(12, Math.min((height - y) / PREVIEW_FOCUS_HEIGHT,
+                (sharedModelRight() - sharedModelLeft()) * 1.05F));
+        float scale = switch (tab) {
+            case ATTRIBUTES_TAB -> fullBody * 0.79F;
+            case WEAPON_TAB -> fullBody * (choosingWeapon ? 1 : 0.92F);
+            case ARTIFACT_TAB -> fullBody * (artifactPanel.choosing() ? 1.10F : 1);
+            case PROFILE_TAB -> Math.max(fullBody * 1.25F, Math.min((y - HEADER - 7) / (1.9F - PREVIEW_FOCUS_HEIGHT),
+                    Math.min(x - left, right - x) / 0.58F));
+            default -> fullBody;
+        };
+        return new ModelLayout(left, right, x, y, scale);
     }
 
     private ModelLayout modelFrame(long now) {
@@ -529,7 +567,6 @@ final class ActionCharacterScreen extends ActionFullScreen {
             return;
         }
         ModelLayout layout = modelFrame(now);
-        float x = (layout.left + layout.right) / 2;
         ModelCamera framing = modelCamera(now);
         var model = previews.computeIfAbsent(character, key -> PartyPortrait.preview(minecraft, key));
         boolean showingWeapon = isWeaponTab();
@@ -540,26 +577,28 @@ final class ActionCharacterScreen extends ActionFullScreen {
         model.yHeadRot = model.yHeadRotO = model.yBodyRot = model.yBodyRotO = 180;
         var camera = new Quaternionf().rotateX(framing.pitch * Mth.DEG_TO_RAD);
         var pose = new Quaternionf().rotateZ(Mth.PI).mul(camera).rotateY(framing.yaw * Mth.DEG_TO_RAD);
-        int zoomedScale = Math.round(layout.scale * framing.zoom);
-        float zoomedBase = layout.base + (zoomedScale - layout.scale) * MODEL_PIVOT;
+        float scale = layout.scale * framing.zoom;
+        float torsoY = view == View.ATTRIBUTES ? layout.y + scale * (PREVIEW_FOCUS_HEIGHT - MODEL_PIVOT) : layout.y;
+        int nativeScale = Math.max(1, Math.round(scale));
+        float scaleCorrection = scale / nativeScale;
         int left = Math.round(layout.left);
         graphics.enableScissor(left, HEADER, Math.max(left + 1, Math.round(layout.right)), height);
         try {
-            // Vanilla anchors the model at its feet. Keep the torso fixed as the preview tilts.
+            // Zoom toward the face while continuing to orbit the torso on the attributes tab.
             var pivot = pose.transform(new Vector3f(0, MODEL_PIVOT, 0));
             graphics.pose().pushPose();
             try {
-                graphics.pose().translate(x - zoomedScale * pivot.x, zoomedBase - zoomedScale * (MODEL_PIVOT + pivot.y),
-                        zoomedScale * pivot.z);
-                InventoryScreen.renderEntityInInventory(graphics, 0, 0, zoomedScale, pose, camera, model);
+                graphics.pose().translate(layout.x - scale * pivot.x, torsoY - scale * pivot.y, scale * pivot.z);
+                graphics.pose().scale(scaleCorrection, scaleCorrection, scaleCorrection);
+                InventoryScreen.renderEntityInInventory(graphics, 0, 0, nativeScale, pose, camera, model);
             } finally {
                 graphics.pose().popPose();
             }
             if (weapon != null && weapon.type() == WeaponDefinition.Type.CATALYST) {
                 float lifted = PartyPortrait.weaponLift(model);
-                int bookX = Math.round(x - zoomedScale * 0.65F);
-                int bookY = Math.round(zoomedBase - zoomedScale * (0.95F + 0.59F * lifted));
-                WeaponPreview.drawBook(graphics, bookX, bookY, zoomedScale * 0.58F);
+                int bookX = Math.round(layout.x - scale * 0.65F * Mth.cos(framing.yaw * Mth.DEG_TO_RAD));
+                int bookY = Math.round(torsoY + scale * (MODEL_PIVOT - 0.95F - 0.59F * lifted));
+                WeaponPreview.drawBook(graphics, bookX, bookY, scale * 0.58F);
             }
         } finally {
             graphics.disableScissor();
@@ -568,21 +607,26 @@ final class ActionCharacterScreen extends ActionFullScreen {
 
     private ModelCamera modelCamera(long now) {
         ModelCamera target = ModelCamera.DEFAULT;
-        if (modelControls()) {
-            float t = Mth.clamp((now - zoomAt) / 200F, 0, 1);
-            zoom = Mth.lerp(t * t * (3 - 2 * t), zoomFrom, targetZoom);
-            target = new ModelCamera(yaw, pitch, zoom);
+        if (freeModelCamera()) {
+            target = new ModelCamera(yaw, pitch, attributeZoom(now));
+        } else if (view == View.ATTRIBUTES) {
+            target = new ModelCamera(yaw, 0, 1);
         }
         float slide = panelProgress(now, tabChangedAt);
         return slide >= 1 ? target : cameraFrom.slideTo(target, slide);
     }
 
+    private float attributeZoom(long now) {
+        float t = Mth.clamp((now - zoomAt) / 200F, 0, 1);
+        return Mth.lerp(t * t * (3 - 2 * t), zoomFrom, targetZoom);
+    }
+
     private boolean isWeaponTab() {
-        return view == View.ATTRIBUTES && tab == 1;
+        return view == View.ATTRIBUTES && tab == WEAPON_TAB;
     }
 
     private boolean isArtifactTab() {
-        return view == View.ATTRIBUTES && tab == 2;
+        return view == View.ATTRIBUTES && tab == ARTIFACT_TAB;
     }
 
     private ItemStack equippedWeapon() {
@@ -1235,8 +1279,13 @@ final class ActionCharacterScreen extends ActionFullScreen {
         if (super.handleMouseClick(x, y, button)) {
             return true;
         }
-        if (modelControls() && button == GLFW.GLFW_MOUSE_BUTTON_LEFT && y >= HEADER
-                && (x > tabWidth + 10 && x < panelX || x >= panelX && y < height - 26)) {
+        if (button == GLFW.GLFW_MOUSE_BUTTON_LEFT && y >= HEADER && x < panelX
+                && (choosingWeapon && x >= weaponDrawerWidth + 4
+                || artifactPanel.choosing() && x >= ActionArtifactPanel.drawerWidth(width) + 4)) {
+            onClose();
+            return true;
+        }
+        if (button == GLFW.GLFW_MOUSE_BUTTON_LEFT && y >= HEADER && canDragModel(x, y)) {
             dragging = true;
             return true;
         }
@@ -1248,9 +1297,11 @@ final class ActionCharacterScreen extends ActionFullScreen {
         if (dragging) {
             if (view == View.DETAILS) {
                 scrollTo(y);
-            } else if (modelControls()) {
+            } else if (freeModelCamera()) {
                 yaw = Mth.wrapDegrees(yaw + (float) dx * 1.6F);
                 pitch = Mth.clamp(pitch - (float) dy * 1.3F, -70, 70);
+            } else if (axisModelCamera()) {
+                yaw = Mth.wrapDegrees(yaw + (float) dx * 1.6F);
             }
             return true;
         }
@@ -1281,17 +1332,34 @@ final class ActionCharacterScreen extends ActionFullScreen {
                     0, Math.max(0, detailRows().size() * detailsRow - (detailsBottom - detailsTop)));
             return true;
         }
-        if (modelControls()) {
-            zoomFrom = zoom;
+        if (freeModelCamera()) {
+            long now = Util.getMillis();
+            zoomFrom = attributeZoom(now);
             targetZoom = Mth.clamp(targetZoom + (float) delta * 0.12F, 0.65F, 1.85F);
-            zoomAt = Util.getMillis();
+            zoomAt = now;
             return true;
         }
         return super.mouseScrolled(x, y, delta);
     }
 
-    private boolean modelControls() {
-        return view == View.ATTRIBUTES && tab == 0 && character != null;
+    private boolean canDragModel(double x, double y) {
+        if (freeModelCamera()) {
+            return x > tabWidth + 10 && (x < panelX || y < height - 26);
+        }
+        if (axisModelCamera()) {
+            ModelLayout layout = modelLayout();
+            return x >= layout.left && x < layout.right;
+        }
+        return false;
+    }
+
+    private boolean freeModelCamera() {
+        return view == View.ATTRIBUTES && tab == ATTRIBUTES_TAB && character != null;
+    }
+
+    private boolean axisModelCamera() {
+        return view == View.ATTRIBUTES && character != null && !choosingWeapon
+                && (tab == WEAPON_TAB || tab == TALENTS_TAB || tab == PROFILE_TAB);
     }
 
     private void scrollTo(double y) {
@@ -1334,10 +1402,10 @@ final class ActionCharacterScreen extends ActionFullScreen {
         return Component.translatable(PREFIX + key, arguments);
     }
 
-    private record ModelLayout(float left, float right, float base, float scale) {
+    private record ModelLayout(float left, float right, float x, float y, float scale) {
         ModelLayout slideTo(ModelLayout target, float slide) {
             return new ModelLayout(Mth.lerp(slide, left, target.left), Mth.lerp(slide, right, target.right),
-                    Mth.lerp(slide, base, target.base), Mth.lerp(slide, scale, target.scale));
+                    target.x, target.y, Mth.lerp(slide, scale, target.scale));
         }
     }
 

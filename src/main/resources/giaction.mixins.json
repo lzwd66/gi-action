@@ -8,14 +8,20 @@
     "client.PartySkinMixin",
     "client.ActionTravelMixin",
     "client.ActionPlayerModelMixin",
+    "client.ModelPartGliderKneeMixin",
     "client.ActionPlayerRendererMixin",
     "client.ActionSwimRendererMixin",
     "client.DashFovMixin"
   ],
   "mixins": [
+    "ActionFoodDataMixin",
+    "ActionLadderMixin",
+    "CakeFoodMixin",
+    "GlideMovementListenerMixin",
     "InteractionHandMixin",
     "InteractionInventoryMixin",
     "LivingMobStatsMixin",
+    "PlayerFoodMixin",
     "PlayerMotionMixin"
   ],
   "injectors": {

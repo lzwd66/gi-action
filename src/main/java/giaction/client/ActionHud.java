@@ -46,6 +46,12 @@ final class ActionHud {
 
     private LocalPlayer healthPlayer;
     private HealthBar playerBar = new HealthBar();
+    private final StaminaHud stamina = new StaminaHud();
+
+    void resetHealth(LocalPlayer player, long now) {
+        healthPlayer = null;
+        updateHealth(player, now);
+    }
 
     void updateHealth(LocalPlayer player, long now) {
         float maxHealth = player.getMaxHealth();
@@ -74,6 +80,7 @@ final class ActionHud {
         }
 
         drawVitals(mc, graphics, party, width, height, hotbar, now);
+        stamina.render(mc, graphics, width, height, now);
         if (hovered != null) {
             graphics.renderTooltip(mc.font, tooltip(mc, hovered), mouse.x, mouse.y);
         }

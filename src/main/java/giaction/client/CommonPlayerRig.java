@@ -33,7 +33,7 @@ public final class CommonPlayerRig extends GeoModel<CommonPlayerMotion> {
             ResourceLocation.fromNamespaceAndPath(GIAction.MOD_ID, "animations/player/common.animation.json");
     private static final String CLIMB_UP = "animation.player.common.climb_up";
     private static final String CLIMB_DOWN = "animation.player.common.climb_down";
-    private static final CommonPlayerRig INSTANCE = new CommonPlayerRig();
+    static final CommonPlayerRig INSTANCE = new CommonPlayerRig();
 
     private Animation climbUp;
     private Animation climbDown;
@@ -47,11 +47,7 @@ public final class CommonPlayerRig extends GeoModel<CommonPlayerMotion> {
 
     public static void apply(PlayerModel<?> model, Player player, float stride, float strength, float age) {
         var motion = CommonPlayerMotion.get(player);
-        float partialTick = Mth.clamp(age - player.tickCount, 0, 1);
-        var state = new AnimationState<>(motion, stride, strength, partialTick, strength > 0.05F);
-        state.setData(DataTickets.TICK, (double) player.tickCount + partialTick);
-        INSTANCE.getBakedModel(RIG);
-        INSTANCE.handleAnimations(motion, motion.instance(), state);
+        animate(motion, player, stride, strength, age);
 
         Matrix4f root = applyParent(new Matrix4f(), INSTANCE.bone("root"));
         Matrix4f torso = applyParent(new Matrix4f(root), INSTANCE.bone("torso"));
@@ -63,6 +59,10 @@ public final class CommonPlayerRig extends GeoModel<CommonPlayerMotion> {
         applyPart(model.leftArm, INSTANCE.bone("left_arm"), torso, part, vector, false);
         applyPart(model.rightLeg, INSTANCE.bone("right_leg"), root, part, vector, false);
         applyPart(model.leftLeg, INSTANCE.bone("left_leg"), root, part, vector, false);
+        if (motion.displaysGlider()) {
+            GliderKnee.setBend(model.rightLeg, -INSTANCE.bone("right_knee").getRotX());
+            GliderKnee.setBend(model.leftLeg, -INSTANCE.bone("left_knee").getRotX());
+        }
 
         model.hat.copyFrom(model.head);
         model.jacket.copyFrom(model.body);
@@ -71,6 +71,29 @@ public final class CommonPlayerRig extends GeoModel<CommonPlayerMotion> {
         model.rightPants.copyFrom(model.rightLeg);
         model.leftPants.copyFrom(model.leftLeg);
     }
+
+    static GliderBones gliderBones(Player player, float stride, float strength, float age) {
+        var motion = CommonPlayerMotion.get(player);
+        if (motion == null || !motion.displaysGlider() || !ClientActionMotion.animates(player)) {
+            return null;
+        }
+        animate(motion, player, stride, strength, age);
+        if (!motion.gliderUnfolding()) {
+            return null;
+        }
+        return new GliderBones(motion, INSTANCE.bone("glider"), INSTANCE.bone("glider_right_tie"),
+                INSTANCE.bone("glider_left_tie"));
+    }
+
+    private static void animate(CommonPlayerMotion motion, Player player, float stride, float strength, float age) {
+        float partialTick = Mth.clamp(age - player.tickCount, 0, 1);
+        var state = new AnimationState<>(motion, stride, strength, partialTick, strength > 0.05F);
+        state.setData(DataTickets.TICK, (double) player.tickCount + partialTick);
+        INSTANCE.getBakedModel(RIG);
+        INSTANCE.handleAnimations(motion, motion.instance(), state);
+    }
+
+    record GliderBones(CommonPlayerMotion motion, GeoBone canopy, GeoBone rightTie, GeoBone leftTie) {}
 
     private GeoBone bone(String name) {
         return getBone(name).orElseThrow();

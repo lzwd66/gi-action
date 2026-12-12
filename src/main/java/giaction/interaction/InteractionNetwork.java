@@ -11,6 +11,8 @@ import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.block.BellBlock;
+import net.minecraft.world.level.block.state.BlockState;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.api.distmarker.Dist;
@@ -110,17 +112,31 @@ public final class InteractionNetwork {
         if (!InteractionTargets.block(level, pos) || !level.mayInteract(player, pos)) {
             return false;
         }
+        var state = level.getBlockState(pos);
+        BlockHitResult target = blockHit(player, pos, state);
+        return perform(player, () -> player.gameMode.useItemOn(player, level, ItemStack.EMPTY,
+                InteractionHand.MAIN_HAND, target));
+    }
+
+    private static BlockHitResult blockHit(ServerPlayer player, BlockPos pos, BlockState state) {
         Vec3 center = Vec3.atCenterOf(pos);
         Vec3 eye = player.getEyePosition();
         Vec3 towardPlayer = eye.subtract(center);
-        Direction face = Direction.getNearest(towardPlayer.x, towardPlayer.y, towardPlayer.z);
-        var hit = level.getBlockState(pos).getShape(level, pos).clip(eye, center, pos);
-        if (hit == null) {
-            hit = new BlockHitResult(center, face, pos, false);
+        if (state.getBlock() instanceof BellBlock) {
+            Direction facing = state.getValue(BellBlock.FACING);
+            Direction side = switch (state.getValue(BellBlock.ATTACHMENT)) {
+                case FLOOR -> facing;
+                case SINGLE_WALL, DOUBLE_WALL -> facing.getClockWise();
+                case CEILING -> Direction.getNearest(towardPlayer.x, 0, towardPlayer.z);
+            };
+            if (towardPlayer.dot(Vec3.atLowerCornerOf(side.getNormal())) < 0) {
+                side = side.getOpposite();
+            }
+            return new BlockHitResult(center, side, pos, false);
         }
-        BlockHitResult target = hit;
-        return perform(player, () -> player.gameMode.useItemOn(player, level, ItemStack.EMPTY,
-                InteractionHand.MAIN_HAND, target));
+        Direction face = Direction.getNearest(towardPlayer.x, towardPlayer.y, towardPlayer.z);
+        var hit = state.getShape(player.level(), pos).clip(eye, center, pos);
+        return hit == null ? new BlockHitResult(center, face, pos, false) : hit;
     }
 
     private static boolean useEntity(ServerPlayer player, int id) {

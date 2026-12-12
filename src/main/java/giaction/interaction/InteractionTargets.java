@@ -14,12 +14,20 @@ import net.minecraft.world.entity.vehicle.ContainerEntity;
 import net.minecraft.world.entity.vehicle.Minecart;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.BedBlock;
+import net.minecraft.world.level.block.BellBlock;
+import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.block.ButtonBlock;
+import net.minecraft.world.level.block.CakeBlock;
+import net.minecraft.world.level.block.CandleBlock;
+import net.minecraft.world.level.block.CandleCakeBlock;
 import net.minecraft.world.level.block.ChestBlock;
 import net.minecraft.world.level.block.ComparatorBlock;
+import net.minecraft.world.level.block.ComposterBlock;
 import net.minecraft.world.level.block.DoorBlock;
 import net.minecraft.world.level.block.EnderChestBlock;
 import net.minecraft.world.level.block.FenceGateBlock;
+import net.minecraft.world.level.block.FlowerPotBlock;
+import net.minecraft.world.level.block.JukeboxBlock;
 import net.minecraft.world.level.block.LeverBlock;
 import net.minecraft.world.level.block.NoteBlock;
 import net.minecraft.world.level.block.RepeaterBlock;
@@ -52,6 +60,11 @@ public final class InteractionTargets {
         BlockState state = level.getBlockState(pos);
         var block = state.getBlock();
         return block instanceof EnderChestBlock || block instanceof BedBlock || block instanceof FenceGateBlock
+                || block instanceof BellBlock || block instanceof CakeBlock || block instanceof CandleCakeBlock
+                || block instanceof CandleBlock && state.getValue(CandleBlock.LIT)
+                || block instanceof ComposterBlock && state.getValue(ComposterBlock.LEVEL) == ComposterBlock.MAX_LEVEL
+                || block instanceof JukeboxBlock && state.getValue(JukeboxBlock.HAS_RECORD)
+                || block instanceof FlowerPotBlock pot && pot.getContent() != Blocks.AIR
                 || block instanceof LeverBlock || block instanceof NoteBlock || block instanceof RepeaterBlock
                 || block instanceof ComparatorBlock || block instanceof ButtonBlock || state.is(BlockTags.SIGNS)
                 || block instanceof DoorBlock door && door.type().canOpenByHand()

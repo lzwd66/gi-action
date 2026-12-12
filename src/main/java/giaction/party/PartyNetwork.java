@@ -17,7 +17,7 @@ import net.minecraftforge.network.simple.SimpleChannel;
 import java.util.UUID;
 
 public final class PartyNetwork {
-    private static final String VERSION = "8";
+    private static final String VERSION = "9";
     public static final int ARTIFACT_REJECTED = -2;
     public static final int ARTIFACT_INVENTORY_FULL = -3;
     private static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
@@ -143,6 +143,16 @@ public final class PartyNetwork {
                 .consumerMainThread((message, context) -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT,
                         () -> () -> ClientPartyState.receiveArtifactResult(message.id, message.returnedSlot)))
                 .add();
+        CHANNEL.messageBuilder(CharacterVitals.class, 11, NetworkDirection.PLAY_TO_CLIENT)
+                .encoder((message, buffer) -> {
+                    buffer.writeFloat(message.health);
+                    buffer.writeVarInt(message.food);
+                    buffer.writeFloat(message.saturation);
+                })
+                .decoder(buffer -> new CharacterVitals(buffer.readFloat(), buffer.readVarInt(), buffer.readFloat()))
+                .consumerMainThread((message, context) -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT,
+                        () -> () -> ClientPartyState.receiveCharacterVitals(message.health, message.food, message.saturation)))
+                .add();
     }
 
     public static void setMode(boolean active) {
@@ -191,6 +201,12 @@ public final class PartyNetwork {
         CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), party);
     }
 
+    static void sendCharacterVitals(ServerPlayer player) {
+        var food = player.getFoodData();
+        CHANNEL.send(PacketDistributor.PLAYER.with(() -> player),
+                new CharacterVitals(player.getHealth(), food.getFoodLevel(), food.getSaturationLevel()));
+    }
+
     static void broadcastAppearance(ServerPlayer player, PartyCharacter character) {
         CHANNEL.send(PacketDistributor.TRACKING_ENTITY_AND_SELF.with(() -> player),
                 new Appearance(player.getUUID(), character));
@@ -206,6 +222,7 @@ public final class PartyNetwork {
     private record Appearance(UUID player, PartyCharacter character) {}
     private record CharacterAction(PartyCharacter character, int units) {}
     private record CharacterBalance(int funds, int experience) {}
+    private record CharacterVitals(float health, int food, float saturation) {}
     public enum WeaponAction { BALANCE, EQUIP, UPGRADE, ASCEND }
     private record WeaponRequest(PartyCharacter character, WeaponAction action, int id, int slot, int value, ItemStack expected) {}
     private record WeaponBalance(int id, int ore, int funds, ItemStack weapon) {}

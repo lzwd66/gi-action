@@ -18,6 +18,17 @@ public final class ClientPartyState {
         ActionMode.updateParty(party);
     }
 
+    public static void receiveCharacterVitals(float health, int food, float saturation) {
+        var player = net.minecraft.client.Minecraft.getInstance().player;
+        if (player != null) {
+            // A character's health snapshot is separate from the vanilla hurt notification.
+            player.setHealth(health);
+            player.getFoodData().setFoodLevel(food);
+            player.getFoodData().setSaturation(saturation);
+            ActionMode.resetHealthBar(player);
+        }
+    }
+
     public static void receiveCharacterBalance(int funds, int experience) {
         if (net.minecraft.client.Minecraft.getInstance().screen instanceof ActionCharacterScreen screen) {
             screen.receiveBalance(funds, experience);
