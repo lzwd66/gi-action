@@ -106,6 +106,12 @@ final class ActionSettingsScreen extends ActionFullScreen {
                         healthBars.exclusions(), List.of(HealthBarSettings.DEFAULT_EXCLUDED),
                         BuiltInRegistries.ENTITY_TYPE::containsKey, () -> true,
                         ids -> healthBars.exclusions(ids.stream().map(Object::toString).toList()))));
+        addRenderableWidget(CycleButton.<Boolean>builder(global -> text(global ? "bars.always" : "bars.action_mode"))
+                .withValues(false, true).withInitialValue(ClientSettings.GLOBAL_DAMAGE.get())
+                .create(x, PANEL_TOP + 96, controlWidth, 20, text("damage.visibility"), (button, global) -> {
+                    ClientSettings.GLOBAL_DAMAGE.set(global);
+                    ClientSettings.save();
+                }));
         worldButton(text("interactions.keep_order"), x, PANEL_TOP + 68, controlWidth, () ->
                 ActionFullScreen.open(minecraft, new ResourceListScreen(this, text("interactions.keep_order"),
                         ClientSettings.interactionOrderExclusions(), ClientSettings.DEFAULT_KEEP_INTERACTION_ORDER,

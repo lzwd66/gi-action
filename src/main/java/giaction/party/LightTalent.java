@@ -105,6 +105,15 @@ public enum LightTalent {
         return new Row(key, 0, 0, null, value);
     }
 
+    public double multiplier(String key, int level, boolean useSecond) {
+        for (Row row : rows) {
+            if (row.key.equals(key) && row.constant == null) {
+                return (useSecond ? row.second : row.first) * Row.permille(level) / 100_000.0;
+            }
+        }
+        throw new IllegalArgumentException("Unknown talent multiplier: " + key);
+    }
+
     public record Row(String key, double first, double second, String format, String constant) {
         public Component value(int level) {
             if (constant != null) {
@@ -115,9 +124,13 @@ public enum LightTalent {
                     : Component.translatable("gui.giaction.talent." + format, firstValue, percent(second, level));
         }
 
-        private static String percent(double base, int level) {
+        private static int permille(int level) {
             // Effective levels above ten can come from bonuses, never from a material upgrade.
-            int permille = level <= MAX ? 500 + 50 * level : 1000 + 72 * (level - MAX);
+            return level <= MAX ? 500 + 50 * level : 1000 + 72 * (level - MAX);
+        }
+
+        private static String percent(double base, int level) {
+            int permille = permille(level);
             return BigDecimal.valueOf(base).multiply(BigDecimal.valueOf(permille, 3))
                     .setScale(2, RoundingMode.HALF_UP).stripTrailingZeros().toPlainString() + "%";
         }

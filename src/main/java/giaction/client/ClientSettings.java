@@ -12,12 +12,14 @@ public final class ClientSettings {
     static final List<String> DEFAULT_KEEP_INTERACTION_ORDER = List.of(
             "minecraft:repeater", "minecraft:comparator", "minecraft:lever", "minecraft:note_block");
     static final HealthBarSettings HEALTH_BARS;
+    static final ForgeConfigSpec.BooleanValue GLOBAL_DAMAGE;
     private static final ForgeConfigSpec SPEC;
     private static final ForgeConfigSpec.ConfigValue<List<? extends String>> KEEP_INTERACTION_ORDER;
 
     static {
         var builder = new ForgeConfigSpec.Builder();
         HEALTH_BARS = new HealthBarSettings(builder);
+        GLOBAL_DAMAGE = builder.define("alwaysShowDamage", false);
         builder.push("interactions");
         KEEP_INTERACTION_ORDER = builder.defineListAllowEmpty("keepOrder", DEFAULT_KEEP_INTERACTION_ORDER,
                 value -> value instanceof String id && ResourceLocation.tryParse(id) != null);

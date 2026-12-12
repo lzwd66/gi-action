@@ -71,6 +71,11 @@ public final class ServerParty {
         return WeaponProgress.of(party.weapons().weapon(party.selected())).definition().type();
     }
 
+    public static PartyConfiguration combatParty(ServerPlayer player) {
+        var session = session(player);
+        return session == null ? load(player) : session.party;
+    }
+
     public static int swordTier(ServerPlayer player) {
         var weapon = session(player).party.weapons().weapon(PartyCharacter.TRAVELER_LIGHT);
         return WeaponProgress.of(weapon).definition().rarity();

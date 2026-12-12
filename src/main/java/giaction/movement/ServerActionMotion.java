@@ -191,7 +191,13 @@ public final class ServerActionMotion {
             CombatTargeting.aim(player, session.weapon, true);
         }
         motion.giaction$setAttack(next, ServerParty.swordTier(player));
-        if (next == TravelerAttack.IMPACT) CombatTargeting.strike(player, next);
+        if (next == TravelerAttack.PLUNGE) {
+            session.plungeY = player.getY();
+            session.plungeBox = player.getBoundingBox();
+            session.plungeHits.clear();
+        } else if (next == TravelerAttack.IMPACT) {
+            CombatTargeting.strike(player, next, session.plungeY - player.getY() >= 5);
+        }
     }
 
     public static void cancelAttack(ServerPlayer player) {
@@ -209,6 +215,10 @@ public final class ServerActionMotion {
             return;
         }
         if (stage == TravelerAttack.PLUNGE) {
+            if (session.plungeBox != null && player.getY() < session.plungeBox.minY) {
+                CombatTargeting.plunge(player, session.plungeBox, session.plungeHits);
+            }
+            session.plungeBox = player.getBoundingBox();
             if (player.onGround()) startAttack(player, session, TravelerAttack.IMPACT, now);
             return;
         }
@@ -221,7 +231,7 @@ public final class ServerActionMotion {
         if (stage.wave > 0) {
             if (elapsed <= stage.wave) CombatTargeting.aim(player, session.weapon, false);
             if (elapsed == stage.wave || stage == TravelerAttack.CHARGED && elapsed == stage.wave + 3) {
-                CombatTargeting.strike(player, stage);
+                CombatTargeting.strike(player, stage, elapsed == stage.wave + 3);
             }
         }
         if (now < session.unlockAt) return;
@@ -506,6 +516,9 @@ public final class ServerActionMotion {
         private int lastInputTick;
         private int nextDash;
         private int attackUntil, attackStarted;
+        private double plungeY;
+        private net.minecraft.world.phys.AABB plungeBox;
+        private final java.util.Set<Integer> plungeHits = new java.util.HashSet<>();
         private giaction.weapon.WeaponDefinition.Type weapon;
         private int unlockAt, expires;
         private TravelerAttack.Input buffered;
@@ -525,6 +538,8 @@ public final class ServerActionMotion {
         private int mantleStarted;
 
         private void clearAttack() {
+            plungeBox = null;
+            plungeHits.clear();
             attackUntil = 0;
             unlockAt = expires = 0;
             buffered = null;

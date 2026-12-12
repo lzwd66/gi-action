@@ -1,0 +1,174 @@
+package giaction.client;
+
+import giaction.GIAction;
+import giaction.world.DamageNumbers.Hit;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.Mth;
+import net.minecraft.world.phys.Vec3;
+import net.minecraftforge.api.distmarker.Dist;
+import net.minecraftforge.client.event.RenderGuiEvent;
+import net.minecraftforge.client.event.RenderLevelStageEvent;
+import net.minecraftforge.eventbus.api.SubscribeEvent;
+import net.minecraftforge.fml.common.Mod;
+import org.joml.Matrix4f;
+import org.joml.Vector4f;
+
+import java.util.ArrayList;
+import java.util.List;
+
+@Mod.EventBusSubscriber(modid = GIAction.MOD_ID, value = Dist.CLIENT)
+public final class DamageNumberHud {
+    // Settled and initial scales within 8 blocks, relative to a 360-unit GUI height.
+    private static final float NORMAL_SIZE = 1.0F;
+    private static final float NORMAL_POP_SIZE = 1.5F;
+    private static final float CRIT_SIZE = 2.0F;
+    private static final float CRIT_POP_SIZE = 4.0F;
+    private static final float GAP_SCALE = 0.5F;
+    private static final float OUTLINE = 0.105F;
+    // HYWenHei-85W digit side bearings, in units of the font's 600-unit digit advance.
+    private static final int[] LEFT = {33, 77, 31, 24, 23, 34, 40, 52, 42, 41};
+    private static final int[] RIGHT = {35, 220, 42, 25, 23, 35, 42, 52, 42, 42};
+    private static final double BASE_DISTANCE = 8;
+    private static final double MAX_DISTANCE = 32;
+    private static final int POP = 6, HOLD = 24, FADE = 6;
+    private static final ResourceLocation FONT = ResourceLocation.fromNamespaceAndPath(GIAction.MOD_ID, "damage");
+    private static final List<Number> ACTIVE = new ArrayList<>();
+    private static final Matrix4f VIEW = new Matrix4f();
+    private static ClientLevel level;
+    private static Vec3 camera;
+    private static double clock;
+
+    private record Number(Hit hit, Digits text, double born) {}
+
+    private record Digits(Component[] glyphs, float[] offsets) {
+        static Digits layout(Minecraft mc, String value) {
+            Component[] glyphs = new Component[value.length()];
+            float[] offsets = new float[value.length()];
+            float width = 0;
+            for (int i = 0; i < value.length(); i++) {
+                glyphs[i] = Component.literal(value.substring(i, i + 1)).withStyle(style -> style.withFont(FONT));
+                float advance = mc.font.getSplitter().stringWidth(glyphs[i]);
+                if (i > 0) {
+                    int gap = RIGHT[value.charAt(i - 1) - '0'] + LEFT[value.charAt(i) - '0'];
+                    width -= advance * gap / 600F * (1 - GAP_SCALE);
+                }
+                offsets[i] = width;
+                width += advance;
+            }
+            for (int i = 0; i < offsets.length; i++) offsets[i] -= width * .5F;
+            return new Digits(glyphs, offsets);
+        }
+
+        void render(GuiGraphics g, Minecraft mc, int color) {
+            for (int i = 0; i < glyphs.length; i++) {
+                g.pose().pushPose();
+                g.pose().translate(offsets[i], 0, 0);
+                g.drawString(mc.font, glyphs[i], 0, 0, color, false);
+                g.pose().popPose();
+            }
+        }
+    }
+
+    private DamageNumberHud() {}
+
+    static float distanceScale(double distance) {
+        if (distance <= BASE_DISTANCE) return 1;
+        if (distance > MAX_DISTANCE) return 0;
+        return (float) (1 - .5 * (distance - BASE_DISTANCE) / (MAX_DISTANCE - BASE_DISTANCE));
+    }
+
+    private static boolean visible() {
+        return ActionMode.isActive() || ClientSettings.GLOBAL_DAMAGE.get();
+    }
+
+    private static void bind(ClientLevel current) {
+        if (level != current) {
+            ACTIVE.clear();
+            level = current;
+            camera = null;
+        }
+    }
+
+    public static void receive(Hit hit) {
+        var mc = Minecraft.getInstance();
+        bind(mc.level);
+        if (level == null || mc.player == null || !visible()
+                || mc.player.position().distanceToSqr(hit.point()) > MAX_DISTANCE * MAX_DISTANCE) return;
+        var text = Digits.layout(mc, Long.toString(Math.round(hit.amount())));
+        ACTIVE.add(new Number(hit, text, (double) level.getGameTime() + mc.getFrameTime()));
+    }
+
+    @SubscribeEvent
+    public static void project(RenderLevelStageEvent event) {
+        // In Forge 1.20.1 AFTER_LEVEL supplies the projection stack instead of the entity view.
+        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_ENTITIES) return;
+        bind(Minecraft.getInstance().level);
+        if (level == null || ACTIVE.isEmpty()) return;
+        if (!visible()) {
+            ACTIVE.clear();
+            return;
+        }
+        clock = (double) level.getGameTime() + event.getPartialTick();
+        ACTIVE.removeIf(n -> clock - n.born >= POP + HOLD + FADE);
+        camera = event.getCamera().getPosition();
+        VIEW.set(event.getProjectionMatrix()).mul(event.getPoseStack().last().pose());
+    }
+
+    @SubscribeEvent
+    public static void render(RenderGuiEvent.Post event) {
+        var mc = Minecraft.getInstance();
+        bind(mc.level);
+        if (camera == null || ACTIVE.isEmpty() || mc.player == null || mc.options.hideGui || !visible()) return;
+        GuiGraphics g = event.getGuiGraphics();
+        int w = g.guiWidth(), h = g.guiHeight();
+        var playerPos = mc.player.getPosition(event.getPartialTick());
+        // Flush each label in arrival order, so later outlines can cover earlier glyphs.
+        for (var number : ACTIVE) {
+            Hit hit = number.hit;
+            float distanceFactor = distanceScale(hit.point().distanceTo(playerPos));
+            if (distanceFactor == 0) continue;
+            Vec3 delta = hit.point().subtract(camera);
+            Vector4f clip = VIEW.transform(new Vector4f((float) delta.x, (float) delta.y, (float) delta.z, 1));
+            float x, y;
+            if (hit.entity() == mc.player.getId() && mc.options.getCameraType().isFirstPerson()) {
+                x = w * .5F;
+                y = h * .66F;
+            } else {
+                if (clip.w <= 0 || Math.abs(clip.z) > clip.w) continue;
+                x = (1 + clip.x / clip.w) * w * .5F;
+                y = (1 - clip.y / clip.w) * h * .5F;
+            }
+            float age = (float) Math.max(0, clock - number.born);
+            float progress = Mth.sin(Math.min(1, age / POP) * Mth.HALF_PI);
+            float scale = hit.critical() ? Mth.lerp(progress, CRIT_POP_SIZE, CRIT_SIZE)
+                    : Mth.lerp(progress, NORMAL_POP_SIZE, NORMAL_SIZE);
+            scale *= h / 360F * distanceFactor;
+            int alpha = Math.round(255 * Mth.clamp((POP + HOLD + FADE - age) / FADE, 0, 1));
+            if (alpha < 4) continue;
+            draw(g, mc, number.text, x, y, scale, alpha, hit.rgb());
+        }
+    }
+
+    private static void draw(GuiGraphics g, Minecraft mc, Digits text, float x, float y, float scale, int alpha, int rgb) {
+        var pose = g.pose();
+        pose.pushPose();
+        pose.translate(x, y, 400);
+        pose.scale(scale, scale, 1);
+        pose.translate(0, -4, 0);
+        int outline = (alpha << 24) | ((rgb & 0xFCFCFC) >>> 2);
+        for (int i = 0; i < 8; i++) {
+            float angle = i * Mth.PI / 4;
+            pose.pushPose();
+            pose.translate(OUTLINE * Mth.cos(angle), OUTLINE * Mth.sin(angle), 0);
+            text.render(g, mc, outline);
+            pose.popPose();
+        }
+        text.render(g, mc, (alpha << 24) | (rgb & 0xFFFFFF));
+        g.flush();
+        pose.popPose();
+    }
+}

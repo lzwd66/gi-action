@@ -1,6 +1,11 @@
 package giaction.world;
 
 import giaction.GIAction;
+import giaction.artifact.ArtifactStat;
+import giaction.movement.ActionMotion;
+import giaction.party.PartyCharacter;
+import giaction.party.ServerParty;
+import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.entity.LivingEntity;
@@ -56,16 +61,34 @@ public final class MobStatsEvents {
             return;
         }
         var owner = event.getSource().getEntity();
-        if (owner instanceof Player) {
-            return;
-        }
+        if (event.getSource() instanceof CharacterHit) return; // Already resolved by the talent.
         double amount = event.getAmount();
         if (owner instanceof LivingEntity living) {
-            amount *= MobStats.attackMultiplier(MobStats.of(living).giaction$level());
+            int attackerLevel = combatLevel(living);
+            if (!(living instanceof Player)) amount *= MobStats.attackMultiplier(attackerLevel);
+            if (victim instanceof ServerPlayer player) {
+                var party = ServerParty.combatParty(player);
+                var character = ActionMotion.of(player).giaction$active() ? party.selected() : PartyCharacter.TRAVELER_LIGHT;
+                if (character != null && party.levels().owns(character)) {
+                    amount *= DamageFormula.playerDefense(party.stats(character).total(ArtifactStat.DEF), attackerLevel);
+                }
+            } else if (MobStats.appliesTo(victim)) {
+                amount *= DamageFormula.monsterDefense(MobStats.of(victim).giaction$level(), attackerLevel, 0, 0)
+                        * DamageFormula.resistance(.1);
+            }
         } else if (!(victim instanceof Player)) {
             amount *= MOB_ENVIRONMENTAL_DAMAGE_MULTIPLIER;
         }
         event.setAmount((float) Math.min(amount, Float.MAX_VALUE));
+    }
+
+    private static int combatLevel(LivingEntity entity) {
+        if (entity instanceof ServerPlayer player) {
+            var party = ServerParty.combatParty(player);
+            var character = ActionMotion.of(player).giaction$active() ? party.selected() : PartyCharacter.TRAVELER_LIGHT;
+            return character == null ? 1 : party.levels().level(character);
+        }
+        return MobStats.of(entity).giaction$level();
     }
 
     private static int coopPlayers(ServerLevel level, LivingEntity entity) {

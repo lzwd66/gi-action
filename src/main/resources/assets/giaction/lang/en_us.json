@@ -31,6 +31,7 @@
   "gui.giaction.settings.keys": "Key Bindings",
   "gui.giaction.settings.world": "World Settings",
   "gui.giaction.settings.client": "Client",
+  "gui.giaction.settings.damage.visibility": "Damage numbers",
   "gui.giaction.settings.bars.visibility": "Mob Health Bars",
   "gui.giaction.settings.bars.action_mode": "Action Mode Only",
   "gui.giaction.settings.bars.never": "Never",
