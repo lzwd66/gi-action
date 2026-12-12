@@ -1,5 +1,6 @@
 package giaction.interaction;
 
+import giaction.artifact.table.ReturningTable;
 import net.minecraft.core.BlockPos;
 import net.minecraft.tags.BlockTags;
 import net.minecraft.world.MenuProvider;
@@ -59,7 +60,8 @@ public final class InteractionTargets {
         }
         BlockState state = level.getBlockState(pos);
         var block = state.getBlock();
-        return block instanceof EnderChestBlock || block instanceof BedBlock || block instanceof FenceGateBlock
+        return block instanceof ReturningTable || block instanceof EnderChestBlock
+                || block instanceof BedBlock || block instanceof FenceGateBlock
                 || block instanceof BellBlock || block instanceof CakeBlock || block instanceof CandleCakeBlock
                 || block instanceof CandleBlock && state.getValue(CandleBlock.LIT)
                 || block instanceof ComposterBlock && state.getValue(ComposterBlock.LEVEL) == ComposterBlock.MAX_LEVEL

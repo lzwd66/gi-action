@@ -31,10 +31,10 @@ import java.util.Locale;
 final class ActionArtifactPanel {
     private static final ArtifactSlot[] SLOTS = ArtifactSlot.values();
     private static final int INK = 0xFF302622;
-    private static final int WHITE = 0xFFF3EAF4;
-    private static final int SUBTLE = 0xFFCBBFD3;
+    private static final int WHITE = 0xFFEDEDED;
+    private static final int SUBTLE = 0xFFC3C3C3;
     private static final int GREEN = 0xFFABDD8A;
-    private static final int GRAY = 0xFFA8A2AE;
+    private static final int GRAY = 0xFFA4A4A4;
     private static final long REQUEST_TIMEOUT = 2500;
     private static final long NOTICE_OPEN_MS = 260;
     private static final long NOTICE_HOLD_MS = 2000;
@@ -330,7 +330,7 @@ final class ActionArtifactPanel {
         }
         int y0 = top + 7;
         int bottom = screen.height - 31;
-        graphics.fill(panelX, y0, panelX + panelWidth, bottom, color(0xDF2A2333));
+        graphics.fill(panelX, y0, panelX + panelWidth, bottom, color(0xDF262626));
         int contentY = y0 + 7;
         int y = contentY - detailScroll;
         graphics.enableScissor(panelX + 3 + offset, contentY, panelX + panelWidth - 3 + offset, bottom - 4);
@@ -359,7 +359,7 @@ final class ActionArtifactPanel {
                 y = paragraph(graphics, Component.translatable("tooltip.giaction.artifact.unrolled"), y, GRAY);
             }
             y += 5;
-            graphics.fill(panelX + 7, y, panelX + panelWidth - 8, y + 1, color(0xFF665372));
+            graphics.fill(panelX + 7, y, panelX + panelWidth - 8, y + 1, color(0xFF595959));
             y += 7;
             int before = party.configuration().artifacts().sets(character).stream()
                     .filter(set -> set.item().setId() == item.setId()).mapToInt(CharacterArtifacts.SetCount::pieces)
@@ -388,8 +388,8 @@ final class ActionArtifactPanel {
             int size = Math.max(8, visible * visible / (visible + detailScrollMax));
             int y = top + (visible - size) * detailScroll / detailScrollMax;
             int x = panelX + panelWidth - 6;
-            graphics.fill(x, top, x + 2, bottom, color(0x6066556F));
-            graphics.fill(x, y, x + 2, y + size, color(0xFFD3C1E0));
+            graphics.fill(x, top, x + 2, bottom, color(0x605A5A5A));
+            graphics.fill(x, y, x + 2, y + size, color(0xFFC7C7C7));
         }
     }
 

@@ -218,8 +218,9 @@ public final class ClientActionMotion {
                 && entity.level().getEntity(combat.giaction$targetId()) instanceof net.minecraft.world.entity.LivingEntity target
                 && target.isAlive()) {
             facing = combat.giaction$facing();
-            double gap = target.position().subtract(entity.position()).horizontalDistance() - target.getBbWidth() / 2;
-            double speed = elapsed == stage.wave ? 0 : Mth.clamp(gap - 1.6, 0, 0.28);
+            double distance = target.position().subtract(entity.position()).horizontalDistance();
+            double stopDistance = stage == TravelerAttack.CHARGED ? 5.0 : 1.6 + target.getBbWidth() / 2;
+            double speed = elapsed == stage.wave ? 0 : Mth.clamp(distance - stopDistance, 0, 0.28);
             Vec3 step = ActionMotion.forward(facing).scale(speed);
             entity.setDeltaMovement(step.x, entity.getDeltaMovement().y, step.z);
         }

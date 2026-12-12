@@ -78,7 +78,7 @@ final class ActionInteractionList {
             return false;
         }
         int steps = (int) Math.max(1, Math.abs(delta));
-        selected = Mth.clamp(selected + (delta < 0 ? steps : -steps), 0, order.size() - 1);
+        selected = Math.floorMod(selected + (delta < 0 ? steps : -steps), order.size());
         updateRows(Util.getMillis());
         return true;
     }

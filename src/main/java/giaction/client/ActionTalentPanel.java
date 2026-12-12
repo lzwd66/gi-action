@@ -225,7 +225,7 @@ final class ActionTalentPanel {
         }
         float fade = Mth.clamp((now - openedAt) / 220F, 0F, 1F);
         fade = 1 - (1 - fade) * (1 - fade);
-        g.fill(0, header, leftWidth, screen.height, ((int) (225 * fade) << 24) | 0x171D2D);
+        g.fill(0, header, leftWidth, screen.height, ((int) (225 * fade) << 24) | 0x1D1D1D);
         if (fade > 0.02F) {
             int white = ((int) (255 * fade) << 24) | 0xF6F3E9;
             Component rank = selected.upgradable() ? text("level", level(selected)) : Component.empty();
@@ -248,7 +248,7 @@ final class ActionTalentPanel {
                 int h = bottom - textTop;
                 int thumb = Math.max(7, h * h / (h + maxOffset));
                 int y = textTop + (int) ((h - thumb) * offset / maxOffset);
-                g.fill(leftWidth - 4, y, leftWidth - 2, y + thumb, 0xB9F5E6BF);
+                g.fill(leftWidth - 4, y, leftWidth - 2, y + thumb, 0xB9E6E6E6);
             }
         }
         if (!selected.upgradable()) return;
@@ -290,7 +290,7 @@ final class ActionTalentPanel {
             Component value = row.value(level(selected));
             boolean wrap = mc.font.width(name) + mc.font.width(value) > leftWidth - 25;
             int h = wrap ? 29 : 17;
-            g.fill(7, y, leftWidth - 7, y + h - 1, 0x30101824);
+            g.fill(7, y, leftWidth - 7, y + h - 1, 0x30171717);
             fit(g, name, 10, y + 4, leftWidth - 20, color, false);
             fit(g, value, leftWidth - 10, y + (wrap ? 16 : 4), leftWidth - 20, GOLD, true);
             y += h;

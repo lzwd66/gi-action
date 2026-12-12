@@ -517,7 +517,7 @@ final class ActionCharacterScreen extends ActionFullScreen {
     }
 
     private void drawHeader(GuiGraphics graphics) {
-        graphics.fill(0, 0, width, HEADER, 0xFF26222D);
+        graphics.fill(0, 0, width, HEADER, 0xFF242424);
         graphics.drawString(font, view == View.UPGRADE ? text("upgrade") : title, 10, 13, PAPER);
         if (view == View.UPGRADE) {
             int x = width - 70;
@@ -1063,7 +1063,7 @@ final class ActionCharacterScreen extends ActionFullScreen {
 
     private void renderDetails(GuiGraphics graphics, int mouseX, int mouseY) {
         var rows = detailRows();
-        graphics.fill(0, 0, width, height, 0xDE100D17);
+        graphics.fill(0, 0, width, height, 0xDE0E0E0E);
         graphics.drawString(font, text("details"), detailsX, 13, PAPER);
         int x = detailsX;
         int right = x + detailsWidth - 10;
@@ -1081,10 +1081,10 @@ final class ActionCharacterScreen extends ActionFullScreen {
                 Detail entry = rows.get(i);
                 int ty = y + (detailsRow - 8) / 2;
                 if (entry.value == null) {
-                    graphics.drawString(font, entry.name, x + 4, ty, 0xFFDCC6FB);
+                    graphics.drawString(font, entry.name, x + 4, ty, 0xFFCFCFCF);
                     continue;
                 }
-                graphics.fill(x, y, right, y + detailsRow - 1, (i % 2 == 0 ? 0x3B756486 : 0x26756486));
+                graphics.fill(x, y, right, y + detailsRow - 1, (i % 2 == 0 ? 0x3B6A6A6A : 0x266A6A6A));
                 graphics.drawString(font, entry.name, x + 5, ty, PAPER);
                 alignRight(graphics, entry.value, right - 73, ty, PAPER);
                 if (entry.bonus != null) {
@@ -1105,10 +1105,10 @@ final class ActionCharacterScreen extends ActionFullScreen {
         } finally {
             graphics.disableScissor();
         }
-        graphics.fill(right + 3, detailsTop, right + 9, detailsBottom, 0xFF312738);
+        graphics.fill(right + 3, detailsTop, right + 9, detailsBottom, 0xFF2A2A2A);
         int thumb = max <= 0 ? visible : Math.max(10, visible * visible / (rows.size() * detailsRow));
         int sliderTop = detailsTop + (max <= 0 ? 0 : (int) (detailScroll / max * (visible - thumb)));
-        graphics.fill(right + 3, sliderTop, right + 9, sliderTop + thumb, 0xFFC0A9CD);
+        graphics.fill(right + 3, sliderTop, right + 9, sliderTop + thumb, 0xFFB0B0B0);
         if (tooltip != null) {
             setTooltipForNextRenderPass(Tooltip.create(tooltip).toCharSequence(minecraft));
         }
