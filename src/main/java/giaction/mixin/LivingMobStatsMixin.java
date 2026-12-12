@@ -1,5 +1,7 @@
 package giaction.mixin;
 
+import giaction.movement.ActionMotion;
+import giaction.movement.TravelerAttack;
 import giaction.world.MobStats;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
@@ -93,11 +95,19 @@ abstract class LivingMobStatsMixin implements MobStats {
         }
     }
 
+    @Inject(method = "maxUpStep", at = @At("RETURN"), cancellable = true)
+    private void giaction$step(CallbackInfoReturnable<Float> callback) {
+        if (giaction$self() instanceof Player player && ActionMotion.of(player).giaction$active()
+                && !player.isPassenger() && !player.isShiftKeyDown() && callback.getReturnValueF() < 1F) {
+            callback.setReturnValue(1F);
+        }
+    }
+
     @Inject(method = "getMaxHealth", at = @At("RETURN"), cancellable = true)
     private void giaction$scaleMaxHealth(CallbackInfoReturnable<Float> callback) {
         if (MobStats.appliesTo(giaction$self())) {
             callback.setReturnValue(MobStats.maxHealth(callback.getReturnValueF(), giaction$level(),
-                    giaction$coopPlayers()));
+                    giaction$coopPlayers()) * (giaction.world.TargetRules.friendly(giaction$self()) ? 0.1F : 1F));
         }
     }
 
@@ -120,7 +130,13 @@ abstract class LivingMobStatsMixin implements MobStats {
         }
 
         int featherFalling = EnchantmentHelper.getEnchantmentLevel(Enchantments.FALL_PROTECTION, entity);
-        double fraction = Math.max(0, distance - 10.0) * 0.05 * Math.pow(0.8, featherFalling);
+        // The server may already have entered IMPACT when the landing packet settles fall damage.
+        TravelerAttack attack = entity instanceof Player player
+                ? ActionMotion.of(player).giaction$attack() : TravelerAttack.NONE;
+        boolean plunge = attack == TravelerAttack.PLUNGE || attack == TravelerAttack.IMPACT;
+        double fraction = plunge ? Math.min(0.5, Math.max(0, distance - 20.0) * 0.025)
+                : Math.max(0, distance - 10.0) * 0.05;
+        fraction *= Math.pow(0.8, featherFalling);
         float damage = (float) Math.min(Float.MAX_VALUE, entity.getMaxHealth() * fraction * surfaceMultiplier);
         if (damage <= 0) {
             callback.setReturnValue(false);

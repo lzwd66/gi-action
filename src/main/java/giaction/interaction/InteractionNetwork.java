@@ -148,6 +148,10 @@ public final class InteractionNetwork {
                 && perform(player, () -> player.interactOn(target, InteractionHand.MAIN_HAND));
     }
 
+    public static boolean hotbarVisible(ServerPlayer player) {
+        return session(player).hotbarVisible;
+    }
+
     private static boolean canUse(ServerPlayer player) {
         return player != null && player.isAlive() && !player.isSpectator() && !player.isSleeping()
                 && player.containerMenu == player.inventoryMenu && ActionMotion.of(player).giaction$active()

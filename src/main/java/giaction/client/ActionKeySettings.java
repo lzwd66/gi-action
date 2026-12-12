@@ -12,8 +12,6 @@ import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
-import java.util.HashMap;
-import java.util.Map;
 import java.util.Properties;
 
 final class ActionKeySettings {
@@ -24,7 +22,6 @@ final class ActionKeySettings {
     static void load() {
         Path path = path();
         if (Files.notExists(path)) {
-            migrateOptions();
             save();
             KeyMapping.resetMapping();
             return;
@@ -56,27 +53,6 @@ final class ActionKeySettings {
         mapping.setKeyModifierAndCode(oldModifier, oldKey);
         KeyMapping.resetMapping();
         return false;
-    }
-
-    private static void migrateOptions() {
-        Path options = FMLPaths.GAMEDIR.get().resolve("options.txt");
-        if (!Files.isRegularFile(options)) {
-            return;
-        }
-        try {
-            Map<String, String> oldBindings = new HashMap<>();
-            for (String line : Files.readAllLines(options)) {
-                int separator = line.indexOf(':');
-                if (separator > 0 && line.startsWith("key_key.giaction.")) {
-                    oldBindings.put(line.substring(4, separator), line.substring(separator + 1));
-                }
-            }
-            for (KeyMapping mapping : ActionKeys.configurable()) {
-                apply(mapping, oldBindings.get(mapping.getName()));
-            }
-        } catch (IOException exception) {
-            LOGGER.warn("Could not migrate GI Action key bindings from options.txt", exception);
-        }
     }
 
     private static void apply(KeyMapping mapping, String value) {

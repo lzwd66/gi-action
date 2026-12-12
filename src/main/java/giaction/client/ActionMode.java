@@ -3,6 +3,10 @@ package giaction.client;
 import com.mojang.blaze3d.platform.InputConstants;
 import giaction.GIAction;
 import giaction.interaction.InteractionNetwork;
+import giaction.movement.MotionNetwork;
+import giaction.movement.ActionMotion;
+import giaction.movement.TravelerAttack;
+import giaction.party.PartyCharacter;
 import giaction.party.PartyConfiguration;
 import giaction.party.PartyNetwork;
 import net.minecraft.Util;
@@ -47,10 +51,15 @@ public final class ActionMode {
     private static final long ZOOM_MS = 220;
     private static final long TRANSITION_MS = 3000;
     private static final long FADE_MS = 300;
+    private static final long CHARGED_HOLD_MS = 170;
+    private static long attackPressed = -1;
     private static final long PARTY_HOLD_MS = 1500;
     private static final Component PAUSE_MENU_TITLE = Component.translatable("menu.game");
 
     private static CameraType previousCamera;
+    private static Entity stepPlayer;
+    private static int stepTick;
+    private static double stepRise;
     private static EntryScreen transition;
     private static ActionParty party;
     private static ActionHud hud;
@@ -101,6 +110,7 @@ public final class ActionMode {
             party.update(configuration, Util.getMillis());
             var player = Minecraft.getInstance().player;
             if (player != null && before != configuration.selected()) {
+                attackPressed = -1;
                 resetHealthBar(player);
             }
         }
@@ -148,6 +158,15 @@ public final class ActionMode {
             if (hud != null && mc.player != null) {
                 long now = Util.getMillis();
                 hud.updateHealth(mc.player, now);
+                var p = mc.player;
+                double rise = p.getY() - p.yo;
+                if (isActive() && p.onGround() && rise > 0.6 && rise <= 1.001 && !p.isPassenger()) {
+                    stepPlayer = p;
+                    stepTick = p.tickCount;
+                    stepRise = rise;
+                } else if (p != stepPlayer || p.tickCount - stepTick >= 2 || !isActive()) {
+                    stepPlayer = null;
+                }
                 party.updateBurstAvailability(now);
             }
             return;
@@ -164,6 +183,7 @@ public final class ActionMode {
             transition = null;
         }
         if (mc.screen != null || mc.getOverlay() != null) {
+            attackPressed = -1;
             cursorReleased = false;
             cancelPartyHold(mc);
             return;
@@ -195,6 +215,14 @@ public final class ActionMode {
                 if (mc.screen != null) {
                     break;
                 }
+            }
+        }
+        if (attackPressed >= 0) {
+            if (!canAttack(mc)) {
+                attackPressed = -1;
+            } else if (Util.getMillis() - attackPressed >= CHARGED_HOLD_MS) {
+                MotionNetwork.attack(TravelerAttack.Input.HOLD);
+                attackPressed = -1;
             }
         }
         updateInteractions(mc);
@@ -241,11 +269,37 @@ public final class ActionMode {
         }
     }
 
+    private static boolean canAttack(Minecraft mc) {
+        return showsInteractions(mc) && !cursorReleased && mc.isWindowActive()
+                && party.configuration().selected() == PartyCharacter.TRAVELER_LIGHT
+                && !conflictsWithAction(mc.options.keyAttack);
+    }
+
+    private static void attackInput(Minecraft mc, int action) {
+        if (!canAttack(mc)) {
+            attackPressed = -1;
+        } else if (action == GLFW.GLFW_PRESS) {
+            if (mc.player.onGround()) {
+                attackPressed = Util.getMillis();
+            } else if (!mc.player.getAbilities().flying && !mc.player.isFallFlying()
+                    && ActionMotion.clearsGround(mc.player, 2)) {
+                MotionNetwork.attack(TravelerAttack.Input.AIR);
+            }
+        } else if (action == GLFW.GLFW_RELEASE && attackPressed >= 0) {
+            MotionNetwork.attack(Util.getMillis() - attackPressed >= CHARGED_HOLD_MS
+                    ? TravelerAttack.Input.HOLD : TravelerAttack.Input.TAP);
+            attackPressed = -1;
+        }
+    }
+
     @SubscribeEvent
     public static void onKey(InputEvent.Key event) {
         Minecraft mc = Minecraft.getInstance();
         if (isActive() && mc.screen == null && mc.getOverlay() == null) {
             updateCursor(mc);
+            if (mc.options.keyAttack.matches(event.getKey(), event.getScanCode())) {
+                attackInput(mc, event.getAction());
+            }
             if (!keyHeld(mc, ActionKeys.PARTY_SETUP)) {
                 partyHoldStarted = -1;
                 partyHoldTriggered = false;
@@ -271,6 +325,9 @@ public final class ActionMode {
                     activate(mc, action);
                 }
             }
+        } else if (canAttack(mc) && mc.options.keyAttack.matchesMouse(event.getButton())) {
+            attackInput(mc, event.getAction());
+            event.setCanceled(true);
         } else if (canDash() && event.getButton() == GLFW.GLFW_MOUSE_BUTTON_RIGHT
                 && event.getAction() == GLFW.GLFW_PRESS
                 && !ActionKeys.INTERACT.isActiveAndMatches(InputConstants.Type.MOUSE.getOrCreate(event.getButton()))) {
@@ -312,6 +369,11 @@ public final class ActionMode {
             Entity player = camera.getEntity();
             float frame = (float) event.getPartialTick();
             Vec3 eye = player.getPosition(frame).add(0, Mth.lerp(frame, camera.eyeHeightOld, camera.eyeHeight), 0);
+            if (player == stepPlayer) {
+                double ticks = Mth.clamp(player.tickCount - stepTick + frame, 0, 2);
+                double smooth = 0.5 - 0.5 * Math.cos(Math.PI * ticks / 2);
+                eye = eye.add(0, (smooth - Math.min(1, ticks)) * stepRise, 0);
+            }
             camera.setPosition(eye);
             camera.move(-camera.getMaxZoom(cameraDistance(Util.getMillis())), 0, 0);
         }
@@ -398,6 +460,7 @@ public final class ActionMode {
     }
 
     private static void stop(Minecraft mc) {
+        attackPressed = -1;
         ClientActionMotion.reset();
         INTERACTIONS.clear();
         interactionPlayer = null;

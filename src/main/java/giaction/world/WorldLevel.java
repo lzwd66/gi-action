@@ -23,6 +23,22 @@ public final class WorldLevel extends SavedData {
     public static final List<ResourceLocation> DEFAULT_UNCLIMBABLE = List.of(
             ResourceLocation.withDefaultNamespace("packed_ice"), ResourceLocation.withDefaultNamespace("blue_ice"));
 
+    private TargetRules noLock = TargetRules.parse(TargetRules.NO_LOCK);
+    private TargetRules protectedMobs = TargetRules.parse(TargetRules.PROTECTED);
+
+    public TargetRules rules(boolean protect) {
+        return protect ? protectedMobs : noLock;
+    }
+
+    boolean setRules(boolean protect, List<String> lines) {
+        var parsed = TargetRules.parse(lines);
+        if (parsed == null) return false;
+        if (protect) protectedMobs = parsed;
+        else noLock = parsed;
+        setDirty();
+        return true;
+    }
+
     private int value = MIN;
     private final Set<ResourceLocation> unclimbable = new LinkedHashSet<>(DEFAULT_UNCLIMBABLE);
 
@@ -65,14 +81,18 @@ public final class WorldLevel extends SavedData {
     private static WorldLevel load(CompoundTag tag) {
         WorldLevel data = new WorldLevel();
         data.value = Mth.clamp(tag.getInt(LEVEL_TAG), MIN, MAX);
-        if (tag.contains(UNCLIMBABLE_TAG, Tag.TAG_LIST)) {
-            data.unclimbable.clear();
-            ListTag entries = tag.getList(UNCLIMBABLE_TAG, Tag.TAG_STRING);
-            for (int i = 0; i < entries.size(); i++) {
-                ResourceLocation id = ResourceLocation.tryParse(entries.getString(i));
-                if (id != null) {
-                    data.unclimbable.add(id);
-                }
+        data.unclimbable.clear();
+        ListTag entries = tag.getList(UNCLIMBABLE_TAG, Tag.TAG_STRING);
+        for (int i = 0; i < entries.size(); i++) {
+            ResourceLocation id = ResourceLocation.tryParse(entries.getString(i));
+            if (id != null) {
+                data.unclimbable.add(id);
+            }
+        }
+        for (boolean protect : new boolean[]{false, true}) {
+            String key = protect ? "Unattackable" : "Untargetable";
+            if (tag.contains(key, Tag.TAG_LIST)) {
+                data.setRules(protect, tag.getList(key, Tag.TAG_STRING).stream().map(Tag::getAsString).toList());
             }
         }
         return data;
@@ -84,6 +104,11 @@ public final class WorldLevel extends SavedData {
         ListTag entries = new ListTag();
         unclimbable.forEach(id -> entries.add(StringTag.valueOf(id.toString())));
         tag.put(UNCLIMBABLE_TAG, entries);
+        for (boolean protect : new boolean[]{false, true}) {
+            var list = new ListTag();
+            rules(protect).lines().forEach(line -> list.add(StringTag.valueOf(line)));
+            tag.put(protect ? "Unattackable" : "Untargetable", list);
+        }
         return tag;
     }
 }

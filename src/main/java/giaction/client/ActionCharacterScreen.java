@@ -11,7 +11,6 @@ import giaction.party.VanillaExperience;
 import giaction.weapon.WeaponDefinition;
 import giaction.weapon.WeaponItem;
 import giaction.weapon.WeaponProgress;
-import giaction.world.HealthUnits;
 import net.minecraft.ChatFormatting;
 import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
@@ -74,6 +73,7 @@ final class ActionCharacterScreen extends ActionFullScreen {
     private static final long BALANCE_TIMEOUT = 2500;
     private final ActionParty party;
     private final ActionArtifactPanel artifactPanel;
+    private final ActionTalentPanel talents;
     private final EnumMap<PartyCharacter, RemotePlayer> previews = new EnumMap<>(PartyCharacter.class);
     private PartyCharacter character;
     private List<PartyCharacter> owned = List.of();
@@ -139,6 +139,7 @@ final class ActionCharacterScreen extends ActionFullScreen {
         super(text("title"));
         this.party = party;
         artifactPanel = new ActionArtifactPanel(this, party);
+        talents = new ActionTalentPanel(this, party);
         character = party.configuration().selected();
     }
 
@@ -162,6 +163,7 @@ final class ActionCharacterScreen extends ActionFullScreen {
         if (!owned.contains(character)) {
             resetWeaponSelection();
             artifactPanel.reset();
+            talents.reset();
             character = owned.contains(party.configuration().selected()) ? party.configuration().selected()
                     : owned.isEmpty() ? null : owned.get(0);
         }
@@ -189,6 +191,12 @@ final class ActionCharacterScreen extends ActionFullScreen {
     }
 
     private void initAttributes() {
+        if (tab == TALENTS_TAB && character == PartyCharacter.TRAVELER_LIGHT) {
+            talents.init(HEADER);
+            if (talents.open()) {
+                return;
+            }
+        }
         if (choosingWeapon && character != null) {
             weaponList = addWidget(new WeaponInventoryList(minecraft, character, weaponDrawerWidth, height, HEADER,
                     () -> pendingWeaponSince < 0, this::selectWeaponPreview));
@@ -267,8 +275,26 @@ final class ActionCharacterScreen extends ActionFullScreen {
         updateUpgradeButton();
     }
 
-    private Button button(int x, int y, int w, int h, Component title, Runnable onPress) {
-        return addRenderableWidget(Button.builder(title, ignored -> onPress.run()).bounds(x, y, w, h).build());
+    void refreshTalentWidgets() {
+        dragging = false;
+        rebuildWidgets();
+    }
+
+    Button addTalentButton(Button widget) {
+        if (talents.confirming()) {
+            addRenderableOnly(widget);
+        } else {
+            addRenderableWidget(widget);
+        }
+        return widget;
+    }
+
+    Button overlayButton(int x, int y, Component title, Runnable onPress) {
+        return addWidget(Button.builder(title, ignored -> onPress.run()).bounds(x, y, 100, 19).build());
+    }
+
+    Button button(int x, int y, int w, int h, Component title, Runnable onPress) {
+        return addTalentButton(Button.builder(title, ignored -> onPress.run()).bounds(x, y, w, h).build());
     }
 
     private CharacterProgress progress() {
@@ -287,6 +313,7 @@ final class ActionCharacterScreen extends ActionFullScreen {
             PartyPortrait.showWeapon(previews.get(character), false);
             resetWeaponSelection();
             artifactPanel.reset();
+            talents.reset();
             tab = next;
             weaponScroll = 0;
             rebuildWidgets();
@@ -304,6 +331,7 @@ final class ActionCharacterScreen extends ActionFullScreen {
             PartyPortrait.showWeapon(previews.get(character), false);
             resetWeaponSelection();
             artifactPanel.reset();
+            talents.reset();
             character = next;
             weaponScroll = 0;
             resetModelCamera();
@@ -337,7 +365,7 @@ final class ActionCharacterScreen extends ActionFullScreen {
 
     @Override
     public void onClose() {
-        if (artifactPanel.close()) {
+        if (talents.close() || artifactPanel.close()) {
             return;
         }
         if (choosingWeapon) {
@@ -411,17 +439,30 @@ final class ActionCharacterScreen extends ActionFullScreen {
             super.renderContents(graphics, mouseX, mouseY, partialTick);
             graphics.pose().popPose();
         } else {
-            super.renderContents(graphics, mouseX, mouseY, partialTick);
+            graphics.pose().pushPose();
+            if (tab == TALENTS_TAB && character == PartyCharacter.TRAVELER_LIGHT) {
+                graphics.pose().translate(0, 0, 210);
+                talents.render(graphics, mouseX, mouseY, now);
+            }
+            if (talents.confirming()) {
+                super.renderContents(graphics, -1, -1, partialTick);
+                graphics.pose().translate(0, 0, 24);
+                talents.renderOverlay(graphics, mouseX, mouseY, now, partialTick);
+            } else {
+                super.renderContents(graphics, mouseX, mouseY, partialTick);
+                talents.renderTooltip(graphics, mouseX, mouseY, now);
+            }
+            if (view == View.ATTRIBUTES && !choosingWeapon && !artifactPanel.choosing() && !talents.open()) {
+                int step = Mth.clamp((height - HEADER - 14) / 6, 18, 26);
+                int y = HEADER + 16 + Math.round(Mth.lerp(panelProgress(now, tabChangedAt), previousTab, tab) * step);
+                graphics.fill(10, y + 3, 12, y + step - 5, tint());
+            }
+            graphics.pose().popPose();
             if (isArtifactTab()) {
                 artifactPanel.renderTooltip(graphics, mouseX, mouseY, now);
             }
             if (view == View.UPGRADE && upgradeAnimation == null && shownProgress != null && shownProgress.canAscend()) {
                 renderMaterials(graphics, mouseX, mouseY);
-            }
-            if (view == View.ATTRIBUTES && !choosingWeapon && !artifactPanel.choosing()) {
-                int step = Mth.clamp((height - HEADER - 14) / 6, 18, 26);
-                int y = HEADER + 16 + Math.round(Mth.lerp(panelProgress(now, tabChangedAt), previousTab, tab) * step);
-                graphics.fill(10, y + 3, 12, y + step - 5, tint());
             }
             if (isWeaponTab()) {
                 drawWeaponDrawer(graphics, mouseX, mouseY, partialTick, now);
@@ -860,11 +901,14 @@ final class ActionCharacterScreen extends ActionFullScreen {
             p = frame.current();
         }
         int top = HEADER + (upgrading && height < 213 ? 1 : 7);
-        bold(graphics, character.displayName(), panelX, top);
+        var name = PartyPortrait.name(character).copy().withStyle(ChatFormatting.BOLD);
+        int nameWidth = panelWidth;
         if (p.maxed() || p.canAscend()) {
-            var status = fit(text(p.maxed() ? "maxed" : "cap"), panelWidth - font.width(character.displayName()) - 8);
+            var status = fit(text(p.maxed() ? "maxed" : "cap"), panelWidth - Math.min(font.width(name), panelWidth * 2 / 3) - 8);
             alignRight(graphics, status, panelX + panelWidth, top, INK);
+            nameWidth -= font.width(status) + 5;
         }
+        PartyPortrait.drawName(graphics, font, name, panelX, top, nameWidth, INK, false, false);
         Component level = text("level", p.level(), p.cap());
         int levelY = top + 14;
         int levelWidth = font.width(level);
@@ -893,11 +937,11 @@ final class ActionCharacterScreen extends ActionFullScreen {
         drawStat(graphics, 0, upgrading ? "base_hp" : "hp",
                 upgrading ? displayHealth(p) : (int) Math.round(stats.total(ArtifactStat.HP)),
                 projected == null ? null : displayHealth(projected), slide);
-        drawStat(graphics, 1, "attack", upgrading ? p.attack() + weaponAttack : (int) Math.round(stats.total(ArtifactStat.ATK)),
-                projected == null ? null : projected.attack() + weaponAttack, slide);
+        drawStat(graphics, 1, "attack", upgrading ? p.attributes(character).armedAttack(weaponAttack) : (int) Math.round(stats.total(ArtifactStat.ATK)),
+                projected == null ? null : projected.attributes(character).armedAttack(weaponAttack), slide);
         drawStat(graphics, 2, upgrading ? "base_defense" : "defense",
-                upgrading ? p.defense() : (int) Math.round(stats.total(ArtifactStat.DEF)),
-                projected == null ? null : projected.defense(), slide);
+                upgrading ? p.attributes(character).defense() : (int) Math.round(stats.total(ArtifactStat.DEF)),
+                projected == null ? null : projected.attributes(character).defense(), slide);
         if (!upgrading) {
             drawStat(graphics, 3, "mastery", (int) Math.round(stats.total(ArtifactStat.ELEMENTAL_MASTERY)), null, 0);
             if (view == View.ATTRIBUTES) {
@@ -938,8 +982,8 @@ final class ActionCharacterScreen extends ActionFullScreen {
         return capacity == 0 ? 0 : Mth.floor(Mth.clamp(points / capacity, 0, 1) * panelWidth);
     }
 
-    private static int displayHealth(CharacterProgress progress) {
-        return (int) HealthUnits.CHARACTER.display(progress.vanillaMaxHealth());
+    private int displayHealth(CharacterProgress progress) {
+        return progress.attributes(character).hp();
     }
 
     private void drawStat(GuiGraphics graphics, int index, String key, int value, Integer preview, float slide) {
@@ -973,10 +1017,6 @@ final class ActionCharacterScreen extends ActionFullScreen {
     private void drawPreviewText(GuiGraphics graphics, String value, int x, int y, int color) {
         graphics.drawString(font, value, x + 1, y + 1, INK, false);
         graphics.drawString(font, value, x, y, color, false);
-    }
-
-    private void bold(GuiGraphics graphics, Component value, int x, int y) {
-        graphics.drawString(font, value.copy().withStyle(net.minecraft.ChatFormatting.BOLD), x, y, INK, false);
     }
 
     private void alignRight(GuiGraphics graphics, Component content, int right, int y, int color) {
@@ -1121,6 +1161,7 @@ final class ActionCharacterScreen extends ActionFullScreen {
     }
 
     void receiveBalance(int currentFunds, int experience) {
+        talents.receiveBalance(currentFunds);
         funds = currentFunds;
         receivedExperience = experience;
         lastLocalExperience = VanillaExperience.available(minecraft.player);
@@ -1279,6 +1320,10 @@ final class ActionCharacterScreen extends ActionFullScreen {
         if (super.handleMouseClick(x, y, button)) {
             return true;
         }
+        if (talents.open()) {
+            dragging = !talents.confirming() && button == GLFW.GLFW_MOUSE_BUTTON_LEFT && talents.inText(x, y);
+            return true;
+        }
         if (button == GLFW.GLFW_MOUSE_BUTTON_LEFT && y >= HEADER && x < panelX
                 && (choosingWeapon && x >= weaponDrawerWidth + 4
                 || artifactPanel.choosing() && x >= ActionArtifactPanel.drawerWidth(width) + 4)) {
@@ -1295,7 +1340,9 @@ final class ActionCharacterScreen extends ActionFullScreen {
     @Override
     public boolean mouseDragged(double x, double y, int button, double dx, double dy) {
         if (dragging) {
-            if (view == View.DETAILS) {
+            if (talents.open()) {
+                talents.scroll(-dy);
+            } else if (view == View.DETAILS) {
                 scrollTo(y);
             } else if (freeModelCamera()) {
                 yaw = Mth.wrapDegrees(yaw + (float) dx * 1.6F);
@@ -1318,6 +1365,12 @@ final class ActionCharacterScreen extends ActionFullScreen {
     @Override
     public boolean mouseScrolled(double x, double y, double delta) {
         if (panelBusy(Util.getMillis())) {
+            return true;
+        }
+        if (talents.open()) {
+            if (talents.inText(x, y)) {
+                talents.scroll(-delta * 18);
+            }
             return true;
         }
         if (isArtifactTab() && artifactPanel.scroll(x, y, delta)) {
@@ -1370,6 +1423,9 @@ final class ActionCharacterScreen extends ActionFullScreen {
 
     @Override
     boolean handleKeyPress(int key, int scanCode, int modifiers) {
+        if (talents.open()) {
+            return super.handleKeyPress(key, scanCode, modifiers);
+        }
         if (view == View.ATTRIBUTES) {
             if (key != GLFW.GLFW_KEY_ESCAPE && panelBusy(Util.getMillis())) {
                 return true;
@@ -1429,7 +1485,7 @@ final class ActionCharacterScreen extends ActionFullScreen {
         Portrait(PartyCharacter shown, int x, int y, int size) {
             super(x, y, size, 24, Component.empty(), button -> selectCharacter(shown), DEFAULT_NARRATION);
             this.shown = shown;
-            setTooltip(Tooltip.create(shown.displayName()));
+            setTooltip(Tooltip.create(PartyPortrait.name(shown)));
         }
 
         @Override

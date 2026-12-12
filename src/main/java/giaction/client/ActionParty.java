@@ -1,5 +1,6 @@
 package giaction.client;
 
+import giaction.party.LightTalent;
 import giaction.party.PartyCharacter;
 import giaction.party.PartyConfiguration;
 import giaction.party.PartyNetwork;
@@ -25,7 +26,7 @@ final class ActionParty {
         for (PartyCharacter character : PartyCharacter.values()) {
             roster.put(character, new Member(character));
         }
-        members = List.of(roster.get(PartyCharacter.TRAVELER));
+        members = List.of(roster.get(PartyCharacter.TRAVELER_LIGHT));
     }
 
     void update(PartyConfiguration updated, long now) {
@@ -96,7 +97,7 @@ final class ActionParty {
     void useSkill(long now) {
         Member member = selected();
         if (member != null && !member.skillCooldown(now).isRunning()) {
-            member.skillEnds = now + SKILL_COOLDOWN;
+            member.skillEnds = now + member.skillDuration();
             member.charge = Math.min(1, member.charge + SKILL_CHARGE);
         }
     }
@@ -104,7 +105,7 @@ final class ActionParty {
     void useBurst(long now) {
         Member member = selected();
         if (member != null && member.burstReady(now)) {
-            member.burstEnds = now + BURST_COOLDOWN;
+            member.burstEnds = now + member.burstDuration();
             member.charge = 0;
             member.burstWasReady = false;
         }
@@ -133,12 +134,20 @@ final class ActionParty {
             return isCharged() && !burstCooldown(now).isRunning();
         }
 
+        private long skillDuration() {
+            return character == PartyCharacter.TRAVELER_LIGHT ? LightTalent.SKILL.cooldownMillis() : SKILL_COOLDOWN;
+        }
+
+        private long burstDuration() {
+            return character == PartyCharacter.TRAVELER_LIGHT ? LightTalent.BURST.cooldownMillis() : BURST_COOLDOWN;
+        }
+
         Cooldown skillCooldown(long now) {
-            return new Cooldown(Math.max(0, skillEnds - now), SKILL_COOLDOWN);
+            return new Cooldown(Math.max(0, skillEnds - now), skillDuration());
         }
 
         Cooldown burstCooldown(long now) {
-            return new Cooldown(Math.max(0, burstEnds - now), BURST_COOLDOWN);
+            return new Cooldown(Math.max(0, burstEnds - now), burstDuration());
         }
     }
 

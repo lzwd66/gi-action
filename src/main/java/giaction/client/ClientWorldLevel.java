@@ -60,7 +60,21 @@ public final class ClientWorldLevel {
         }
     }
 
-    public static void receive(int level, List<ResourceLocation> ids) {
+    private static List<String> noLock = List.of(), protectedMobs = List.of();
+
+    static List<String> rules(boolean protect) {
+        return protect ? protectedMobs : noLock;
+    }
+
+    static void requestRules(Minecraft minecraft, boolean protect, List<String> lines) {
+        if (!canEdit(minecraft)) return;
+        awaitingUpdate = true;
+        WorldLevelNetwork.requestRules(protect, lines);
+    }
+
+    public static void receive(int level, List<ResourceLocation> ids, List<String> lock, List<String> protect) {
+        noLock = List.copyOf(lock);
+        protectedMobs = List.copyOf(protect);
         if (level >= WorldLevel.MIN && level <= WorldLevel.MAX) {
             value = level;
             unclimbable = List.copyOf(ids);
@@ -72,6 +86,7 @@ public final class ClientWorldLevel {
     @SubscribeEvent
     public static void onLogout(ClientPlayerNetworkEvent.LoggingOut event) {
         value = 0;
+        noLock = protectedMobs = List.of();
         unclimbable = WorldLevel.DEFAULT_UNCLIMBABLE;
         revision++;
         awaitingUpdate = false;

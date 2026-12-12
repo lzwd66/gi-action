@@ -35,6 +35,10 @@ final class WeaponPreview {
         return weapon.getHoverName().copy().withStyle(style -> style.withColor(color).withBold(true));
     }
 
+    static ItemStack sword(int rarity) {
+        return SWORDS[Math.max(0, Math.min(4, rarity - 1))].getDefaultInstance();
+    }
+
     static ItemStack heldItem(WeaponDefinition weapon) {
         Item model = switch (weapon.type()) {
             case SWORD, CLAYMORE -> SWORDS[weapon.rarity() - 1];

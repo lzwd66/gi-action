@@ -8,7 +8,7 @@ import net.minecraft.resources.ResourceLocation;
 import java.util.Locale;
 
 public enum PartyCharacter {
-    TRAVELER(0xFFF1D39A, Type.SWORD),
+    TRAVELER_LIGHT(0xFFF1D39A, Type.SWORD),
     PYRO(0xFFEF7938, Type.CLAYMORE),
     HYDRO(0xFF4CC2F1, Type.SWORD),
     ANEMO(0xFF74C2A8, Type.BOW),
@@ -28,7 +28,10 @@ public enum PartyCharacter {
         this.skin = ResourceLocation.fromNamespaceAndPath(GIAction.MOD_ID, "textures/entity/skins/" + id + ".png");
     }
 
-    public Component displayName() {
+    public Component displayName(String playerName) {
+        if (this == TRAVELER_LIGHT) {
+            return Component.literal(playerName);
+        }
         return Component.translatable("gui.giaction.member." + id);
     }
 
@@ -41,7 +44,7 @@ public enum PartyCharacter {
     }
 
     public ResourceLocation customSkin() {
-        return this == TRAVELER ? null : skin;
+        return this == TRAVELER_LIGHT ? null : skin;
     }
 
     String id() {

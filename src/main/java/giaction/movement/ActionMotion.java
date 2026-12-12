@@ -38,7 +38,7 @@ public interface ActionMotion {
                 && !player.getAbilities().flying && !player.isFallFlying() && clearsGround(player, opening ? 3 : 1);
     }
 
-    private static boolean clearsGround(Player player, double clearance) {
+    static boolean clearsGround(Player player, double clearance) {
         var feet = player.getBoundingBox().deflate(1.0e-5, 0, 1.0e-5);
         var below = new AABB(feet.minX, feet.minY - clearance, feet.minZ, feet.maxX, feet.minY, feet.maxZ);
         for (var shape : player.level().getBlockCollisions(player, below)) {
@@ -78,6 +78,16 @@ public interface ActionMotion {
     int giaction$climbJumpSequence();
 
     void giaction$signalClimbJump();
+
+    TravelerAttack giaction$attack();
+
+    int giaction$attackData();
+
+    int giaction$targetId();
+
+    void giaction$setTargetId(int id);
+
+    void giaction$setAttack(TravelerAttack attack, int rarity);
 
     boolean giaction$dashing();
 

@@ -17,7 +17,7 @@ import net.minecraftforge.network.simple.SimpleChannel;
 import java.util.UUID;
 
 public final class PartyNetwork {
-    private static final String VERSION = "9";
+    private static final String VERSION = "10";
     public static final int ARTIFACT_REJECTED = -2;
     public static final int ARTIFACT_INVENTORY_FULL = -3;
     private static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
@@ -153,6 +153,21 @@ public final class PartyNetwork {
                 .consumerMainThread((message, context) -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT,
                         () -> () -> ClientPartyState.receiveCharacterVitals(message.health, message.food, message.saturation)))
                 .add();
+        CHANNEL.messageBuilder(TalentUpgrade.class, 12, NetworkDirection.PLAY_TO_SERVER)
+                .encoder((message, buffer) -> {
+                    buffer.writeEnum(message.talent);
+                    buffer.writeByte(message.level);
+                })
+                .decoder(buffer -> new TalentUpgrade(buffer.readEnum(LightTalent.class), buffer.readUnsignedByte()))
+                .consumerMainThread((message, context) ->
+                        ServerParty.upgradeTalent(context.get().getSender(), message.talent, message.level))
+                .add();
+    }
+
+    private record TalentUpgrade(LightTalent talent, int level) {}
+
+    public static void upgradeTalent(LightTalent talent, int level) {
+        CHANNEL.sendToServer(new TalentUpgrade(talent, level));
     }
 
     public static void setMode(boolean active) {

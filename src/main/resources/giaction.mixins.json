@@ -8,6 +8,7 @@
     "client.PartySkinMixin",
     "client.ActionTravelMixin",
     "client.ActionPlayerModelMixin",
+    "client.TravelerBladeMixin",
     "client.ModelPartGliderKneeMixin",
     "client.ActionPlayerRendererMixin",
     "client.ActionSwimRendererMixin",

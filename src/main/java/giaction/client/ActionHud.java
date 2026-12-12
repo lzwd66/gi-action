@@ -2,6 +2,8 @@ package giaction.client;
 
 import com.mojang.blaze3d.platform.Window;
 import giaction.GIAction;
+import giaction.party.LightTalent;
+import giaction.party.PartyCharacter;
 import giaction.world.HealthUnits;
 import net.minecraft.Util;
 import net.minecraft.client.KeyMapping;
@@ -173,14 +175,20 @@ final class ActionHud {
         plate(graphics, target, selected || hover ? accent : BORDER);
         int portraitX = target.x + (selected ? 3 : 7);
         PartyPortrait.draw(graphics, mc, member.character, portraitX, target.y + 3, 12);
-        graphics.drawString(font, member.character.displayName(), target.x + 24, target.y + 6, selected ? accent : TEXT);
+        PartyPortrait.drawName(graphics, font, PartyPortrait.name(member.character), target.x + 24, target.y + 6,
+                target.width - 41, selected ? accent : TEXT, false, true);
         graphics.drawCenteredString(font, keyLabel(target.action.key), target.right() - 10, target.y + 6,
                 selected ? 0xFF778991 : TEXT);
 
         if (!selected) {
             boolean burstReady = member.burstReady(now);
             if (burstReady) {
-                tintedSprite(graphics, NEUTRAL_SKILLS, index, 1, target.x - 19, target.y + 1, 17, accent, 1);
+                if (member.character == PartyCharacter.TRAVELER_LIGHT) {
+                    tintedSprite(graphics, ActionTalentPanel.icon(LightTalent.BURST), 0, 0,
+                            target.x - 19, target.y + 1, 17, accent, 1);
+                } else {
+                    tintedSprite(graphics, NEUTRAL_SKILLS, index, 1, target.x - 19, target.y + 1, 17, accent, 1);
+                }
             }
             ActionParty.Cooldown cooldown = party.switchCooldown(now);
             if (cooldown.isRunning()) {
@@ -205,6 +213,10 @@ final class ActionHud {
         int element = member.character.color();
         ResourceLocation texture = burst ? NEUTRAL_SKILLS : SKILLS;
         int tint = burst ? element : FULL_BRIGHTNESS;
+        if (member.character == PartyCharacter.TRAVELER_LIGHT) {
+            texture = ActionTalentPanel.icon(burst ? LightTalent.BURST : LightTalent.SKILL);
+            tint = element;
+        }
 
         if (!coolingDown && (hover || burst && member.isCharged())) {
             float pulse = 0.61F + 0.16F * (float) Math.sin(now / 170.0);
@@ -225,7 +237,7 @@ final class ActionHud {
                 graphics.disableScissor();
             }
         } else {
-            int skillTint = coolingDown ? COOLDOWN_SHADE : tint;
+            int skillTint = coolingDown ? FastColor.ARGB32.multiply(tint, COOLDOWN_SHADE) : tint;
             tintedSprite(graphics, texture, index, column, target.x, target.y, size, skillTint, 1);
         }
 
@@ -298,7 +310,11 @@ final class ActionHud {
     private static void tintedSprite(GuiGraphics graphics, ResourceLocation texture, int row, int column,
                                      int x, int y, int size, int tint, float alpha) {
         graphics.setColor((tint >> 16 & 255) / 255F, (tint >> 8 & 255) / 255F, (tint & 255) / 255F, alpha);
-        graphics.blit(texture, x, y, size, size, column * TILE, row * TILE, TILE, TILE, ATLAS_WIDTH, ATLAS_HEIGHT);
+        if (texture == SKILLS || texture == NEUTRAL_SKILLS) {
+            graphics.blit(texture, x, y, size, size, column * TILE, row * TILE, TILE, TILE, ATLAS_WIDTH, ATLAS_HEIGHT);
+        } else {
+            graphics.blit(texture, x, y, size, size, 0, 0, 64, 64, 64, 64);
+        }
         graphics.setColor(1, 1, 1, 1);
     }
 

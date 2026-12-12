@@ -7,7 +7,7 @@ import net.minecraftforge.network.NetworkRegistry;
 import net.minecraftforge.network.simple.SimpleChannel;
 
 public final class MotionNetwork {
-    private static final String VERSION = "5";
+    private static final String VERSION = "7";
     private static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             ResourceLocation.fromNamespaceAndPath(GIAction.MOD_ID, "motion"),
             () -> VERSION, VERSION::equals, VERSION::equals);
@@ -31,6 +31,15 @@ public final class MotionNetwork {
                         buffer.readEnum(ClimbRelease.class)))
                 .consumerMainThread((input, context) -> ServerActionMotion.receive(context.get().getSender(), input))
                 .add();
+        CHANNEL.messageBuilder(TravelerAttack.Input.class, 1, NetworkDirection.PLAY_TO_SERVER)
+                .encoder((input, buffer) -> buffer.writeEnum(input))
+                .decoder(buffer -> buffer.readEnum(TravelerAttack.Input.class))
+                .consumerMainThread((input, context) -> ServerActionMotion.attack(context.get().getSender(), input))
+                .add();
+    }
+
+    public static void attack(TravelerAttack.Input input) {
+        CHANNEL.sendToServer(input);
     }
 
     public static void send(int strafe, int forward, float yaw, boolean hotbarHidden,

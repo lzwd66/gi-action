@@ -3,6 +3,8 @@ package giaction.client;
 import giaction.GIAction;
 import giaction.party.PartyCharacter;
 import net.minecraft.client.Minecraft;
+import net.minecraft.network.chat.Component;
+import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.multiplayer.PlayerInfo;
 import net.minecraft.client.player.RemotePlayer;
@@ -22,6 +24,22 @@ import net.minecraftforge.fml.common.Mod;
 public final class PartyPortrait {
     private static final long WEAPON_LIFT_MS = 360;
     private PartyPortrait() {}
+
+    static Component name(PartyCharacter character) {
+        var mc = Minecraft.getInstance();
+        return character.displayName(mc.player != null ? mc.player.getGameProfile().getName() : mc.getUser().getName());
+    }
+
+    static void drawName(GuiGraphics g, Font font, Component name, int x, int y, int width, int color,
+                         boolean centered, boolean shadow) {
+        int measured = font.width(name);
+        float scale = Math.min(1, width / (float) Math.max(1, measured));
+        g.pose().pushPose();
+        g.pose().translate(centered ? x - measured * scale / 2 : x, y + (1 - scale) * 4, 0);
+        g.pose().scale(scale, scale, 1);
+        g.drawString(font, name, 0, 0, color, shadow);
+        g.pose().popPose();
+    }
 
     private static PlayerInfo playerInfo(Minecraft minecraft) {
         return minecraft.getConnection() == null || minecraft.player == null ? null
@@ -102,7 +120,7 @@ public final class PartyPortrait {
         @Override
         public String getModelName() {
             PlayerInfo info = playerInfo(minecraft);
-            if (character != PartyCharacter.TRAVELER) {
+            if (character != PartyCharacter.TRAVELER_LIGHT) {
                 return "default";
             }
             return info != null ? info.getModelName() : DefaultPlayerSkin.getSkinModelName(getUUID());
@@ -111,7 +129,7 @@ public final class PartyPortrait {
         @Override
         public boolean isModelPartShown(PlayerModelPart part) {
             return part != PlayerModelPart.CAPE
-                    && (character != PartyCharacter.TRAVELER || minecraft.player.isModelPartShown(part));
+                    && (character != PartyCharacter.TRAVELER_LIGHT || minecraft.player.isModelPartShown(part));
         }
     }
 }

@@ -22,6 +22,33 @@ public final class WorldSettingsCommands {
     @SubscribeEvent
     public static void register(RegisterCommandsEvent event) {
         var dispatcher = event.getDispatcher();
+        for (boolean protect : new boolean[]{false, true}) {
+            var cmd = Commands.literal(protect ? "gi_unattackable" : "gi_untargetable");
+            cmd.then(Commands.literal("get").executes(ctx -> {
+                var lines = WorldLevel.get(ctx.getSource().getServer()).rules(protect).lines();
+                ctx.getSource().sendSuccess(() -> Component.literal(lines.toString()), false);
+                return lines.size();
+            }));
+            for (boolean add : new boolean[]{false, true}) {
+                cmd.then(Commands.literal(add ? "add" : "remove").requires(WorldSettingsCommands::mayEdit)
+                        .then(Commands.argument("rule", com.mojang.brigadier.arguments.StringArgumentType.greedyString())
+                                .executes(ctx -> {
+                                    var source = ctx.getSource();
+                                    var settings = WorldLevel.get(source.getServer());
+                                    var lines = new LinkedHashSet<>(settings.rules(protect).lines());
+                                    String line = ctx.getArgument("rule", String.class).strip();
+                                    boolean changed = add ? lines.add(line) : lines.remove(line);
+                                    if (!changed || !settings.setRules(protect, java.util.List.copyOf(lines))) {
+                                        source.sendFailure(Component.translatable("gui.giaction.settings.list.rule_invalid"));
+                                        return 0;
+                                    }
+                                    WorldLevelNetwork.broadcast(source.getServer());
+                                    source.sendSuccess(() -> Component.literal(lines.toString()), true);
+                                    return 1;
+                                })));
+            }
+            dispatcher.register(cmd);
+        }
         dispatcher.register(Commands.literal("world_level")
                 .then(Commands.literal("get").executes(ctx -> showLevel(ctx.getSource(), null)))
                 .then(Commands.literal("set").requires(WorldSettingsCommands::mayEdit)

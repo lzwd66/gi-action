@@ -5,10 +5,12 @@ import giaction.GIAction;
 import giaction.movement.ActionMotion;
 import giaction.movement.ClimbWall;
 import giaction.movement.MotionNetwork;
+import giaction.movement.TravelerAttack;
 import giaction.movement.MotionNetwork.ClimbRelease;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.Direction;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
@@ -28,6 +30,7 @@ public final class ClientActionMotion {
     private static final double CLIMB_JUMP_HEIGHT = CLIMB_SPEED * CLIMB_JUMP_TICKS * 2;
 
     private static LocalPlayer player;
+    private static int attackToken, movementUnlock;
     private static int strafe;
     private static int forward;
     private static boolean lastJump;
@@ -101,6 +104,25 @@ public final class ClientActionMotion {
         }
         ensurePlayer(local);
         var input = event.getInput();
+        var combat = ActionMotion.of(local);
+        var attack = combat.giaction$attack();
+        if (attackToken != combat.giaction$attackData()) {
+            attackToken = combat.giaction$attackData();
+            movementUnlock = local.tickCount + attack.recover;
+            if (attack != TravelerAttack.NONE && attack != TravelerAttack.PLUNGE
+                    && attack != TravelerAttack.IMPACT) {
+                local.setSprinting(false);
+            }
+        }
+        if (attackToken != 0 && !combat.giaction$dashing()
+                && (local.tickCount < movementUnlock || attack == TravelerAttack.PLUNGE)) {
+            input.up = input.down = input.left = input.right = false;
+            input.forwardImpulse = input.leftImpulse = 0;
+            if (attack == TravelerAttack.CHARGED) {
+                input.jumping = false;
+                jumpPressedBetweenTicks = false;
+            }
+        }
         boolean gameplay = minecraft.screen == null && minecraft.getOverlay() == null;
         strafe = gameplay ? Integer.signum((input.left ? 1 : 0) - (input.right ? 1 : 0)) : 0;
         forward = gameplay ? Integer.signum((input.up ? 1 : 0) - (input.down ? 1 : 0)) : 0;
@@ -187,6 +209,29 @@ public final class ClientActionMotion {
             glideToggle = false;
             // Vanilla decides whether a creative double-tap starts flight before calling travel.
             MotionNetwork.send(strafe, forward, entity.getYRot(), ActionMode.canDash(), false, false, true, ClimbRelease.NONE);
+        }
+        var combat = ActionMotion.of(entity);
+        var stage = combat.giaction$attack();
+        int elapsed = entity.tickCount - movementUnlock + stage.recover;
+        if (stage.wave > 0 && elapsed <= stage.wave && combat.giaction$targetId() >= 0
+                && !combat.giaction$dashing() && entity.onGround()
+                && entity.level().getEntity(combat.giaction$targetId()) instanceof net.minecraft.world.entity.LivingEntity target
+                && target.isAlive()) {
+            facing = combat.giaction$facing();
+            double gap = target.position().subtract(entity.position()).horizontalDistance() - target.getBbWidth() / 2;
+            double speed = elapsed == stage.wave ? 0 : Mth.clamp(gap - 1.6, 0, 0.28);
+            Vec3 step = ActionMotion.forward(facing).scale(speed);
+            entity.setDeltaMovement(step.x, entity.getDeltaMovement().y, step.z);
+        }
+        if (combat.giaction$attack() == TravelerAttack.PLUNGE
+                && !entity.onGround() && !entity.isInWater() && !entity.isInLava()) {
+            // Suspend travel during the draw without erasing the distance already fallen.
+            if (entity.tickCount < movementUnlock) {
+                entity.setDeltaMovement(Vec3.ZERO);
+                return true;
+            }
+            Vec3 velocity = entity.getDeltaMovement();
+            entity.setDeltaMovement(velocity.x * 0.55, Math.max(-1.65, Math.min(-0.35, velocity.y - 0.19)), velocity.z * 0.55);
         }
         return climb(entity) || glide(entity);
     }
@@ -288,6 +333,7 @@ public final class ClientActionMotion {
 
     public static float facing(Player entity) {
         var motion = ActionMotion.of(entity);
+        if (motion.giaction$targetId() >= 0 && motion.giaction$attack().wave > 0) return motion.giaction$facing();
         if (entity == player && motion.giaction$wall() == null && !motion.giaction$dashing()) {
             return facing;
         }

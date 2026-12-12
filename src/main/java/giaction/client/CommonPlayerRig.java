@@ -1,5 +1,6 @@
 package giaction.client;
 
+import com.eliotlash.mclib.math.Constant;
 import com.eliotlash.mclib.math.IValue;
 import giaction.GIAction;
 import net.minecraft.client.model.PlayerModel;
@@ -25,6 +26,8 @@ import software.bernie.geckolib.model.GeoModel;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.WeakHashMap;
 
 public final class CommonPlayerRig extends GeoModel<CommonPlayerMotion> {
     private static final ResourceLocation RIG =
@@ -35,6 +38,7 @@ public final class CommonPlayerRig extends GeoModel<CommonPlayerMotion> {
     private static final String CLIMB_DOWN = "animation.player.common.climb_down";
     static final CommonPlayerRig INSTANCE = new CommonPlayerRig();
 
+    private final Map<Animation, Animation> mirrored = new WeakHashMap<>();
     private Animation climbUp;
     private Animation climbDown;
 
@@ -59,9 +63,10 @@ public final class CommonPlayerRig extends GeoModel<CommonPlayerMotion> {
         applyPart(model.leftArm, INSTANCE.bone("left_arm"), torso, part, vector, false);
         applyPart(model.rightLeg, INSTANCE.bone("right_leg"), root, part, vector, false);
         applyPart(model.leftLeg, INSTANCE.bone("left_leg"), root, part, vector, false);
-        if (motion.displaysGlider()) {
-            GliderKnee.setBend(model.rightLeg, -INSTANCE.bone("right_knee").getRotX());
-            GliderKnee.setBend(model.leftLeg, -INSTANCE.bone("left_knee").getRotX());
+        float kneeWeight = motion.kneeWeight(Mth.clamp(age - player.tickCount, 0, 1));
+        if (kneeWeight > 0) {
+            GliderKnee.setBend(model.rightLeg, -INSTANCE.bone("right_knee").getRotX() * kneeWeight);
+            GliderKnee.setBend(model.leftLeg, -INSTANCE.bone("left_knee").getRotX() * kneeWeight);
         }
 
         model.hat.copyFrom(model.head);
@@ -142,6 +147,10 @@ public final class CommonPlayerRig extends GeoModel<CommonPlayerMotion> {
 
     @Override
     public Animation getAnimation(CommonPlayerMotion motion, String name) {
+        if (motion.leftHanded() && name.startsWith("animation.player.common.light_")) {
+            var source = super.getAnimation(motion, name);
+            return source == null ? null : mirrored.computeIfAbsent(source, CommonPlayerRig::mirror);
+        }
         if (!CLIMB_DOWN.equals(name)) {
             return super.getAnimation(motion, name);
         }
@@ -151,6 +160,31 @@ public final class CommonPlayerRig extends GeoModel<CommonPlayerMotion> {
             climbDown = currentClimb == null ? null : reverseClimb(currentClimb);
         }
         return climbDown;
+    }
+
+    // Mirror the authored tracks before blending, so locomotion on either side stays unmirrored.
+    private static Animation mirror(Animation source) {
+        var bones = new BoneAnimation[source.boneAnimations().length];
+        for (int i = 0; i < bones.length; i++) {
+            var bone = source.boneAnimations()[i];
+            String name = bone.boneName();
+            String target = name.startsWith("right_") ? "left_" + name.substring(6)
+                    : name.startsWith("left_") ? "right_" + name.substring(5) : name;
+            var r = bone.rotationKeyFrames();
+            var p = bone.positionKeyFrames();
+            bones[i] = new BoneAnimation(target,
+                    new KeyframeStack<>(r.xKeyframes(), negate(r.yKeyframes()), negate(r.zKeyframes())),
+                    new KeyframeStack<>(negate(p.xKeyframes()), p.yKeyframes(), p.zKeyframes()),
+                    bone.scaleKeyFrames());
+        }
+        return new Animation(source.name(), source.length(), source.loopType(), bones, source.keyFrames());
+    }
+
+    private static List<Keyframe<IValue>> negate(List<Keyframe<IValue>> frames) {
+        // Constant rotation values are already radians. Gecko converts expressions from degrees.
+        return frames.stream().map(frame -> new Keyframe<IValue>(frame.length(),
+                new Constant(-frame.startValue().get()), new Constant(-frame.endValue().get()),
+                frame.easingType(), frame.easingArgs())).toList();
     }
 
     private static Animation reverseClimb(Animation ascent) {

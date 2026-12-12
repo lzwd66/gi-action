@@ -80,7 +80,7 @@ final class ActionPartyScreen extends ActionFullScreen {
         @Override
         public Component getMessage() {
             List<PartyCharacter> members = party.configuration().members();
-            return slot < members.size() ? super.getMessage().copy().append(" · ").append(members.get(slot).displayName())
+            return slot < members.size() ? super.getMessage().copy().append(" · ").append(PartyPortrait.name(members.get(slot)))
                     : super.getMessage().copy().append(" · ").append(Component.translatable("gui.giaction.party.choose"));
         }
 
@@ -110,7 +110,8 @@ final class ActionPartyScreen extends ActionFullScreen {
                 InventoryScreen.renderEntityInInventoryFollowsMouse(graphics, center, y + h - 16, scale,
                         lookX, lookY, preview);
             }
-            graphics.drawCenteredString(font, character.displayName(), center, y + h - 12, accent);
+            PartyPortrait.drawName(graphics, font, PartyPortrait.name(character), center, y + h - 12,
+                    w - 6, accent, true, true);
         }
     }
 
@@ -207,7 +208,7 @@ final class ActionPartyScreen extends ActionFullScreen {
             private final PartyCharacter choice;
 
             private ChoiceButton(PartyCharacter choice, int x, int y, int width) {
-                super(x, y, width, 19, choice.displayName(), button -> {
+                super(x, y, width, 19, PartyPortrait.name(choice), button -> {
                     parent.party.edit(slot, choice);
                     onClose();
                 }, DEFAULT_NARRATION);

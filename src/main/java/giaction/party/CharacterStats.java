@@ -2,16 +2,15 @@ package giaction.party;
 
 import giaction.artifact.ArtifactStat;
 import giaction.weapon.WeaponProgress;
-import giaction.world.HealthUnits;
 
 public final class CharacterStats {
-    private final CharacterProgress progress;
+    private final CharacterProgress.Attributes progress;
     private final int weaponAttack;
     private final ArtifactStat weaponStat;
     private final double weaponBonus;
     private final CharacterArtifacts.Bonuses artifacts;
 
-    CharacterStats(CharacterProgress progress, WeaponProgress weapon, CharacterArtifacts.Bonuses artifacts) {
+    CharacterStats(CharacterProgress.Attributes progress, WeaponProgress weapon, CharacterArtifacts.Bonuses artifacts) {
         this.progress = progress;
         weaponAttack = weapon.attack();
         var secondary = weapon.definition().secondary();
@@ -26,7 +25,7 @@ public final class CharacterStats {
 
     public double base(ArtifactStat stat) {
         return switch (stat) {
-            case HP -> HealthUnits.CHARACTER.display(progress.vanillaMaxHealth());
+            case HP -> progress.hp();
             case ATK -> progress.attack() + weaponAttack;
             case DEF -> progress.defense();
             case CRIT_RATE -> 5;
@@ -60,7 +59,8 @@ public final class CharacterStats {
     }
 
     private double value(ArtifactStat stat, boolean includeWeapon) {
-        return artifacts.value(stat) + (includeWeapon && weaponStat == stat ? weaponBonus : 0);
+        return artifacts.value(stat) + (includeWeapon && weaponStat == stat ? weaponBonus : 0)
+                + (includeWeapon && stat == ArtifactStat.ATK_PERCENT ? progress.attackPercent() : 0);
     }
 
     private static ArtifactStat weaponStat(String name) {

@@ -1,6 +1,7 @@
 package giaction.mixin;
 
 import giaction.movement.ActionMotion;
+import giaction.movement.TravelerAttack;
 import giaction.movement.ActionStamina;
 import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
@@ -28,6 +29,10 @@ abstract class PlayerMotionMixin implements ActionMotion {
             SynchedEntityData.defineId(Player.class, EntityDataSerializers.FLOAT);
     @Unique private static final EntityDataAccessor<Byte> giaction$wall =
             SynchedEntityData.defineId(Player.class, EntityDataSerializers.BYTE);
+    @Unique private static final EntityDataAccessor<Byte> giaction$attack =
+            SynchedEntityData.defineId(Player.class, EntityDataSerializers.BYTE);
+    @Unique private static final EntityDataAccessor<Integer> giaction$targetId =
+            SynchedEntityData.defineId(Player.class, EntityDataSerializers.INT);
     @Unique private static final EntityDataAccessor<Boolean> giaction$dash =
             SynchedEntityData.defineId(Player.class, EntityDataSerializers.BOOLEAN);
     @Unique private static final EntityDataAccessor<CompoundTag> giaction$mantle =
@@ -45,6 +50,8 @@ abstract class PlayerMotionMixin implements ActionMotion {
         data.define(giaction$active, false);
         data.define(giaction$facing, 0F);
         data.define(giaction$wall, (byte) -1);
+        data.define(giaction$attack, (byte) 0);
+        data.define(giaction$targetId, -1);
         data.define(giaction$dash, false);
         data.define(giaction$mantle, new CompoundTag());
         data.define(giaction$climbJump, 0);
@@ -83,6 +90,24 @@ abstract class PlayerMotionMixin implements ActionMotion {
     @Override public void giaction$setStamina(int stamina) { giaction$data().set(giaction$stamina, stamina); }
     @Override public float giaction$facing() { return giaction$data().get(giaction$facing); }
     @Override public void giaction$setFacing(float yaw) { giaction$data().set(giaction$facing, yaw); }
+    @Override public TravelerAttack giaction$attack() {
+        return TravelerAttack.byId(giaction$data().get(giaction$attack));
+    }
+
+    @Override public int giaction$attackData() {
+        return giaction$data().get(giaction$attack) & 255;
+    }
+
+    @Override public void giaction$setAttack(TravelerAttack attack, int rarity) {
+        // Low nibble = stage, next three bits = model tier, high bit restarts identical clips.
+        int token = attack == TravelerAttack.NONE ? 0
+                : attack.ordinal() | (rarity << 4) | ((giaction$attackData() ^ 128) & 128);
+        giaction$data().set(giaction$attack, (byte) token);
+    }
+
+    @Override public int giaction$targetId() { return giaction$data().get(giaction$targetId); }
+    @Override public void giaction$setTargetId(int id) { giaction$data().set(giaction$targetId, id); }
+
     @Override public boolean giaction$dashing() { return giaction$data().get(giaction$dash); }
     @Override
     public void giaction$setDashing(boolean dashing) {

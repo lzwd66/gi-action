@@ -66,6 +66,21 @@ public final class ServerParty {
         }
     }
 
+    public static giaction.weapon.WeaponDefinition.Type weaponType(ServerPlayer player) {
+        var party = session(player).party;
+        return WeaponProgress.of(party.weapons().weapon(party.selected())).definition().type();
+    }
+
+    public static int swordTier(ServerPlayer player) {
+        var weapon = session(player).party.weapons().weapon(PartyCharacter.TRAVELER_LIGHT);
+        return WeaponProgress.of(weapon).definition().rarity();
+    }
+
+    public static boolean lightTravelerActive(ServerPlayer player) {
+        Session session = session(player);
+        return session != null && session.party.selected() == PartyCharacter.TRAVELER_LIGHT;
+    }
+
     static void select(ServerPlayer player, int slot) {
         Session session = session(player);
         if (session == null || !player.isAlive()) {
@@ -119,6 +134,32 @@ public final class ServerParty {
         PartyNetwork.sendCharacterBalance(player, ArtifactBalance.funds(player), VanillaExperience.available(player));
     }
 
+    static void upgradeTalent(ServerPlayer player, LightTalent talent, int expectedLevel) {
+        if (!talent.upgradable()) return;
+        Session session = session(player);
+        if (session == null) {
+            return;
+        }
+        var character = PartyCharacter.TRAVELER_LIGHT;
+        var levels = session.party.levels();
+        int current = levels.talent(character, talent);
+        var price = LightTalent.upgradeFrom(current);
+        if (player.isAlive() && !player.isSpectator() && player.containerMenu == player.inventoryMenu
+                && levels.owns(character) && current == expectedLevel && price != null
+                && levels.progress(character).ascension() >= price.ascension()) {
+            var costs = CharacterMaterials.talentCosts(price);
+            var inventory = player.getInventory();
+            if (costs.stream().allMatch(cost -> cost.owned(inventory) >= cost.amount())
+                    && ArtifactBalance.spendFunds(player, price.funds())) {
+                costs.forEach(cost -> cost.consume(inventory));
+                inventory.setChanged();
+                player.inventoryMenu.broadcastChanges();
+                updateLevels(player, session, session.party, levels.upgrade(character, talent));
+            }
+        }
+        PartyNetwork.sendCharacterBalance(player, ArtifactBalance.funds(player), VanillaExperience.available(player));
+    }
+
     static void weaponAction(ServerPlayer player, PartyCharacter character, PartyNetwork.WeaponAction action,
                              int requestId, int slot, int value, ItemStack expected) {
         Session session = session(player);
@@ -149,7 +190,7 @@ public final class ServerParty {
     public static ReturningEquipment returningEquipment(ServerPlayer player) {
         Session session = session(player);
         PartyConfiguration party = session == null ? load(player) : session.party;
-        PartyCharacter owner = session == null ? PartyCharacter.TRAVELER : party.selected();
+        PartyCharacter owner = session == null ? PartyCharacter.TRAVELER_LIGHT : party.selected();
         return new ReturningEquipment(owner != null && party.levels().owns(owner) ? owner : null, party.artifacts());
     }
 
@@ -301,7 +342,7 @@ public final class ServerParty {
         var next = new PartyConfiguration(party.members(), party.selected(), levels, party.weapons(), party.artifacts());
         if (session == null) {
             save(player, next);
-            if (hasCharacterHealth(player) && levels.level(PartyCharacter.TRAVELER) != party.levels().level(PartyCharacter.TRAVELER)) {
+            if (hasCharacterHealth(player) && levels.level(PartyCharacter.TRAVELER_LIGHT) != party.levels().level(PartyCharacter.TRAVELER_LIGHT)) {
                 applyTravelerHealth(player, next);
             }
         } else {
@@ -323,6 +364,7 @@ public final class ServerParty {
         applyCharacterHealth(player, next);
         PartyNetwork.sendParty(player, next);
         if (before.selected() != next.selected()) {
+            ServerActionMotion.cancelAttack(player);
             PartyNetwork.broadcastAppearance(player, next.selected());
         }
         return true;
@@ -363,7 +405,7 @@ public final class ServerParty {
     }
 
     private static void applyTravelerHealth(ServerPlayer player, PartyConfiguration party) {
-        PartyCharacter traveler = PartyCharacter.TRAVELER;
+        PartyCharacter traveler = PartyCharacter.TRAVELER_LIGHT;
         applyCharacterHealth(player, party, party.levels().owns(traveler) ? traveler : null);
     }
 
@@ -413,7 +455,7 @@ public final class ServerParty {
     }
 
     private static PartyConfiguration load(ServerPlayer player) {
-        CompoundTag data = storedParty(player);
+        CompoundTag data = player.getPersistentData().getCompound(Player.PERSISTED_NBT_TAG).getCompound(DATA_KEY);
         CharacterLevels levels = CharacterLevels.load(data.getCompound("CharacterLevels"));
         var weapons = new CharacterWeapons(data.getCompound("Weapons"));
         var artifacts = new CharacterArtifacts(data.getCompound("Artifacts"));
@@ -432,10 +474,6 @@ public final class ServerParty {
         }
         PartyCharacter selected = PartyCharacter.fromId(data.getString("Selected"));
         return new PartyConfiguration(members, members.contains(selected) ? selected : members.get(0), levels, weapons, artifacts);
-    }
-
-    private static CompoundTag storedParty(ServerPlayer player) {
-        return player.getPersistentData().getCompound(Player.PERSISTED_NBT_TAG).getCompound(DATA_KEY);
     }
 
     private static void save(ServerPlayer player, PartyConfiguration party) {

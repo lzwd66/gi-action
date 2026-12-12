@@ -2,9 +2,11 @@ package giaction.client;
 
 import giaction.GIAction;
 import giaction.movement.ActionMotion;
+import giaction.movement.TravelerAttack;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.Direction;
 import net.minecraft.util.Mth;
+import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.api.distmarker.Dist;
@@ -48,6 +50,11 @@ public final class CommonPlayerMotion implements GeoAnimatable {
     private boolean wasGliding;
     private boolean gliderUnfolding;
     private int glideCloseUntil;
+    private int attackToken;
+    private int releaseKneesUntil;
+    private TravelerAttack attack = TravelerAttack.NONE;
+    private int attackAt;
+    private boolean leftHanded;
     private boolean airborne;
     private int landUntil;
     private int tick;
@@ -136,7 +143,43 @@ public final class CommonPlayerMotion implements GeoAnimatable {
         } else if (inAir || inWater || flying || wall != null) {
             landUntil = tick;
         }
-        airborne = inAir;
+        // One synchronized stage drives both the pose and the temporary hand layer.
+        var stage = motion.giaction$attack();
+        if (dashing || wall != null || mantling || gliding || inWater || player.isInLava() || flying) {
+            stage = TravelerAttack.NONE;
+        }
+        if (stage == TravelerAttack.IMPACT || attack == TravelerAttack.PLUNGE && player.onGround()) {
+            landUntil = tick;
+        }
+        if (stage == TravelerAttack.PLUNGE && player.onGround()) {
+            stage = TravelerAttack.NONE;
+        }
+        boolean left = player.getMainArm() == HumanoidArm.LEFT;
+        if (stage != attack || (stage != TravelerAttack.NONE
+                && (left != leftHanded || attackToken != motion.giaction$attackData()))) {
+            attackToken = motion.giaction$attackData();
+            restart |= stage == attack;
+            if (stage == TravelerAttack.NONE) {
+                releaseKneesUntil = tick + 2;
+            } else {
+                glideCloseUntil = tick;
+            }
+            attackAt = tick;
+            attack = stage;
+        }
+        leftHanded = left;
+        int elapsed = tick - attackAt;
+        if (attack == TravelerAttack.IMPACT && elapsed == 0) {
+            LightWaves.impact(player, facing, local);
+        } else if (attack.wave > 0) {
+            // The authored sweeps reach the middle of the cut two ticks after onset.
+            if (elapsed == attack.wave - 2) {
+                LightWaves.cut(player, motion.giaction$targetId() >= 0 ? motion.giaction$facing() : facing, left, attack, false);
+            } else if (attack == TravelerAttack.CHARGED && elapsed == attack.wave + 1) {
+                LightWaves.cut(player, motion.giaction$targetId() >= 0 ? motion.giaction$facing() : facing, left, attack, true);
+            }
+        }
+        airborne = inAir && stage != TravelerAttack.IMPACT;
         boolean climbJump = local ? ClientActionMotion.isClimbJumping(player) : tick < climbJumpUntil;
         clip = select(player, step, mantling, climbJump, dashing);
         if (clip != previous && (clip == Clip.WALK || clip == Clip.RUN)) {
@@ -147,6 +190,20 @@ public final class CommonPlayerMotion implements GeoAnimatable {
     }
 
     private Clip select(Player player, Vec3 step, boolean mantling, boolean climbJump, boolean dashing) {
+        Clip action = switch (attack) {
+            case HIT_1 -> Clip.HIT_1;
+            case HIT_2 -> Clip.HIT_2;
+            case HIT_3 -> Clip.HIT_3;
+            case HIT_4 -> Clip.HIT_4;
+            case HIT_5 -> Clip.HIT_5;
+            case CHARGED -> Clip.CHARGED;
+            case PLUNGE -> tick - attackAt < attack.recover ? Clip.PLUNGE_START : Clip.PLUNGE_LOOP;
+            case IMPACT -> Clip.IMPACT;
+            case NONE -> null;
+        };
+        if (action != null) {
+            return action;
+        }
         if (wasGliding) {
             return Clip.GLIDE;
         }
@@ -203,7 +260,9 @@ public final class CommonPlayerMotion implements GeoAnimatable {
     private void updateFacing(Player player) {
         previousFacing = facing;
         float target = wall == null ? ClientActionMotion.facing(player) : wall.toYRot();
-        if (tick < cornerUntil) {
+        if (ActionMotion.of(player).giaction$targetId() >= 0 && wall == null) {
+            facing = Mth.rotLerp(0.8F, facing, target);
+        } else if (tick < cornerUntil) {
             float progress = (tick - cornerAt + 1) / (float) CORNER_TICKS;
             facing = Mth.rotLerp(progress * progress * (3 - 2 * progress), cornerFrom, target);
         } else {
@@ -223,6 +282,25 @@ public final class CommonPlayerMotion implements GeoAnimatable {
     static boolean finishingGlide(Player player) {
         var motion = get(player);
         return motion != null && motion.displaysGlider();
+    }
+
+    float kneeWeight(float partialTick) {
+        if (displaysGlider() || attack != TravelerAttack.NONE) {
+            return 1;
+        }
+        return Mth.clamp((releaseKneesUntil - tick - partialTick) / 2, 0, 1);
+    }
+
+    boolean leftHanded() {
+        return leftHanded;
+    }
+
+    float attackTime(float partialTick) {
+        return tick - attackAt + partialTick;
+    }
+
+    TravelerAttack attack() {
+        return attack;
     }
 
     boolean displaysGlider() {
@@ -274,6 +352,8 @@ public final class CommonPlayerMotion implements GeoAnimatable {
         return tick;
     }
 
+    // Light clips reserve the first stage tick for blending. Their authored time zero is
+    // stage tick one. The plunge loop shares the entry end pose and needs no second blend.
     private enum Clip {
         IDLE("idle", 3, true, true),
         WALK("walk", 2, true, true),
@@ -297,7 +377,16 @@ public final class CommonPlayerMotion implements GeoAnimatable {
         MANTLE("mantle", 1, false, false),
         GLIDE(RawAnimation.begin().thenPlay(ANIMATION_PREFIX + "glide_open")
                 .thenLoop(ANIMATION_PREFIX + "glide"), 1, false),
-        GLIDE_CLOSE("glide_close", 1, false, false);
+        GLIDE_CLOSE("glide_close", 1, false, false),
+        HIT_1("light_hit_1", 1, false, false),
+        HIT_2("light_hit_2", 1, false, false),
+        HIT_3("light_hit_3", 1, false, false),
+        HIT_4("light_hit_4", 1, false, false),
+        HIT_5("light_hit_5", 1, false, false),
+        CHARGED("light_charged", 1, false, false),
+        PLUNGE_START("light_plunge_start", 1, false, false),
+        PLUNGE_LOOP("light_plunge_loop", 0, true, false),
+        IMPACT("light_plunge_land", 1, false, false);
 
         private final RawAnimation animation;
         private final int transition;

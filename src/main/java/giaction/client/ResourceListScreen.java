@@ -26,10 +26,10 @@ final class ResourceListScreen extends ActionFullScreen {
     private final List<String> defaults;
     private final Predicate<ResourceLocation> validId;
     private final BooleanSupplier editable;
-    private final Consumer<List<ResourceLocation>> save;
+    private final Consumer<List<String>> save;
     private Entries entries;
     private Button apply;
-    private List<ResourceLocation> validated;
+    private List<String> validated;
     private int panelWidth;
     private int panelLeft;
     private int focusNextTick = -1;
@@ -41,7 +41,16 @@ final class ResourceListScreen extends ActionFullScreen {
         this.defaults = defaults;
         this.validId = validId;
         this.editable = editable;
-        this.save = save;
+        this.save = lines -> save.accept(lines.stream().map(ResourceLocation::tryParse).toList());
+    }
+
+    ResourceListScreen(Screen parent, Component title, boolean protect) {
+        super(title, parent);
+        this.draft = new ArrayList<>(ClientWorldLevel.rules(protect));
+        defaults = protect ? giaction.world.TargetRules.PROTECTED : giaction.world.TargetRules.NO_LOCK;
+        validId = null;
+        editable = () -> ClientWorldLevel.canEdit(minecraft);
+        save = lines -> ClientWorldLevel.requestRules(minecraft, protect, lines);
     }
 
     @Override
@@ -95,15 +104,19 @@ final class ResourceListScreen extends ActionFullScreen {
         apply.active = validated != null && editable.getAsBoolean();
     }
 
-    private List<ResourceLocation> parsed() {
-        List<ResourceLocation> values = new ArrayList<>();
+    private List<String> parsed() {
+        if (validId == null) {
+            var lines = draft.stream().map(String::strip).toList();
+            return giaction.world.TargetRules.parse(lines) == null ? null : lines;
+        }
+        List<String> values = new ArrayList<>();
         var seen = new HashSet<ResourceLocation>();
         for (String line : draft) {
             var id = ResourceLocation.tryParse(line.strip());
             if (line.isBlank() || id == null || !validId.test(id) || !seen.add(id)) {
                 return null;
             }
-            values.add(id);
+            values.add(id.toString());
         }
         return values;
     }
@@ -115,7 +128,11 @@ final class ResourceListScreen extends ActionFullScreen {
         graphics.fill(panelLeft, 54, panelLeft + panelWidth, height - 49, 0xEC181B1E);
         graphics.renderOutline(panelLeft, 54, panelWidth, height - 103, 0xFF4B5359);
         if (validated == null && editable.getAsBoolean()) {
-            graphics.drawCenteredString(font, text("invalid"), width / 2, height - 43, 0xFFFF7676);
+            graphics.drawCenteredString(font, text(validId == null ? "rule_invalid" : "invalid"), width / 2, height - 43, 0xFFFF7676);
+        }
+        if (validId == null && validated != null) {
+            graphics.drawCenteredString(font, "minecraft:horse{Tame:1b}    *{GINeutral:1b,GIHostile:0b}",
+                    width / 2, height - 43, 0xFFCCCCCC);
         }
         super.renderContents(graphics, mouseX, mouseY, partialTick);
     }
@@ -162,7 +179,7 @@ final class ResourceListScreen extends ActionFullScreen {
 
         Row(int index) {
             field = new EditBox(font, 0, 0, Math.max(30, panelWidth - 119), 20, title);
-            field.setMaxLength(255);
+            field.setMaxLength(validId == null ? 512 : 255);
             field.setValue(draft.get(index));
             field.setEditable(editable.getAsBoolean());
             field.setResponder(value -> {

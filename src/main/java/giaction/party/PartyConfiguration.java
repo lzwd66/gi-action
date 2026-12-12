@@ -10,7 +10,8 @@ public record PartyConfiguration(List<PartyCharacter> members, PartyCharacter se
     public static final int CAPACITY = 4;
     public static final long SWITCH_COOLDOWN_MS = 1000;
     public static final PartyConfiguration DEFAULT =
-            new PartyConfiguration(List.of(PartyCharacter.TRAVELER), PartyCharacter.TRAVELER, CharacterLevels.DEFAULT);
+            new PartyConfiguration(List.of(PartyCharacter.TRAVELER_LIGHT), PartyCharacter.TRAVELER_LIGHT,
+                    CharacterLevels.DEFAULT, CharacterWeapons.DEFAULT, CharacterArtifacts.EMPTY);
 
     public PartyConfiguration {
         members = List.copyOf(members);
@@ -20,17 +21,8 @@ public record PartyConfiguration(List<PartyCharacter> members, PartyCharacter se
         }
     }
 
-    public PartyConfiguration(List<PartyCharacter> members, PartyCharacter selected, CharacterLevels levels) {
-        this(members, selected, levels, CharacterWeapons.DEFAULT, CharacterArtifacts.EMPTY);
-    }
-
-    public PartyConfiguration(List<PartyCharacter> members, PartyCharacter selected, CharacterLevels levels,
-                              CharacterWeapons weapons) {
-        this(members, selected, levels, weapons, CharacterArtifacts.EMPTY);
-    }
-
     public CharacterStats stats(PartyCharacter character) {
-        return new CharacterStats(levels.progress(character), WeaponProgress.of(weapons.weapon(character)),
+        return new CharacterStats(levels.progress(character).attributes(character), WeaponProgress.of(weapons.weapon(character)),
                 artifacts.bonuses(character));
     }
 

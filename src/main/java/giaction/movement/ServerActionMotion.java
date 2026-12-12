@@ -1,6 +1,8 @@
 package giaction.movement;
 
 import giaction.GIAction;
+import giaction.interaction.InteractionNetwork;
+import giaction.party.ServerParty;
 import giaction.world.WorldLevel;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.DustParticleOptions;
@@ -47,6 +49,7 @@ public final class ServerActionMotion {
                 player.stopFallFlying();
             }
         } else {
+            cancelAttack(player);
             motion.giaction$setWall(null);
             motion.giaction$setMantle(null);
             motion.giaction$setDashing(false);
@@ -106,7 +109,7 @@ public final class ServerActionMotion {
     }
 
     private static void tryGlide(ServerPlayer player, ActionMotion motion, Session session) {
-        if (motion.giaction$stamina() > 0 && ActionMotion.canGlide(player, true)) {
+        if (motion.giaction$attack() != TravelerAttack.PLUNGE && motion.giaction$stamina() > 0 && ActionMotion.canGlide(player, true)) {
             motion.giaction$setDashing(false);
             motion.giaction$setGliding(true);
             session.fastClimb = true;
@@ -127,10 +130,117 @@ public final class ServerActionMotion {
         var session = SESSIONS.computeIfAbsent(player, ignored -> new Session());
         int now = player.server.getTickCount();
         tickMotion(player, motion, session, now);
+        tickAttack(player, motion, session, now);
         int stamina = motion.giaction$stamina();
         if (stamina < ActionStamina.MAX && player.isAlive() && now >= session.recoverAt && !motion.giaction$gliding()
                 && (motion.giaction$wall() == null || onLadder(player, motion.giaction$wall()))) {
             motion.giaction$setStamina(Math.min(ActionStamina.MAX, stamina + ActionStamina.RECOVERY_PER_TICK));
+        }
+    }
+
+    private static boolean canAttack(ServerPlayer player, ActionMotion motion) {
+        return motion.giaction$active() && ServerParty.lightTravelerActive(player)
+                && !InteractionNetwork.hotbarVisible(player) && player.containerMenu == player.inventoryMenu
+                && player.isAlive() && !player.isSpectator() && !player.isPassenger() && !player.isSleeping()
+                && !player.isInWater() && !player.isInLava() && !player.getAbilities().flying && !player.isFallFlying()
+                && motion.giaction$wall() == null && !motion.giaction$mantling();
+    }
+
+    static void attack(ServerPlayer player, TravelerAttack.Input request) {
+        if (player == null) return;
+        var motion = ActionMotion.of(player);
+        if (!canAttack(player, motion) || motion.giaction$attack() == TravelerAttack.PLUNGE) return;
+        var session = SESSIONS.computeIfAbsent(player, ignored -> new Session());
+        int now = player.server.getTickCount();
+        if (request == TravelerAttack.Input.AIR) {
+            if (player.onGround() || !ActionMotion.clearsGround(player, 2)) return;
+            interruptDash(player, motion, session);
+            motion.giaction$setGliding(false);
+            session.resetHold();
+            startAttack(player, session, TravelerAttack.PLUNGE, now);
+        } else if (player.onGround() && now + 2 >= session.unlockAt) {
+            if (request == TravelerAttack.Input.HOLD && motion.giaction$stamina() < ActionStamina.CHARGED_COST) return;
+            interruptDash(player, motion, session);
+            session.buffered = request;
+            session.expires = now + 2;
+        }
+    }
+
+    private static void interruptDash(ServerPlayer player, ActionMotion motion, Session session) {
+        session.dashRequest = null;
+        if (!motion.giaction$dashing()) return;
+        motion.giaction$setDashing(false);
+        // Keep the dash cooldown and charge history. Only remove a speed effect applied by this dash.
+        var speed = player.getEffect(MobEffects.MOVEMENT_SPEED);
+        if (speed != null && speed == session.dashSpeed && speed.getAmplifier() == 2
+                && speed.getDuration() <= DASH_TICKS) {
+            player.removeEffect(MobEffects.MOVEMENT_SPEED);
+        }
+        session.dashSpeed = null;
+    }
+
+    private static void startAttack(ServerPlayer player, Session session, TravelerAttack next, int now) {
+        session.buffered = null;
+        session.unlockAt = now + next.recover;
+        session.attackUntil = now + next.duration;
+        session.attackStarted = now;
+        var motion = ActionMotion.of(player);
+        motion.giaction$setTargetId(-1);
+        if (next.wave > 0) {
+            session.weapon = ServerParty.weaponType(player);
+            CombatTargeting.aim(player, session.weapon, true);
+        }
+        motion.giaction$setAttack(next, ServerParty.swordTier(player));
+        if (next == TravelerAttack.IMPACT) CombatTargeting.strike(player, next);
+    }
+
+    public static void cancelAttack(ServerPlayer player) {
+        ActionMotion.of(player).giaction$setTargetId(-1);
+        ActionMotion.of(player).giaction$setAttack(TravelerAttack.NONE, 0);
+        var session = SESSIONS.get(player);
+        if (session != null) session.clearAttack();
+    }
+
+    private static void tickAttack(ServerPlayer player, ActionMotion motion, Session session, int now) {
+        var stage = motion.giaction$attack();
+        if (stage == TravelerAttack.NONE && session.buffered == null) return;
+        if (!canAttack(player, motion) || motion.giaction$dashing() || motion.giaction$gliding()) {
+            cancelAttack(player);
+            return;
+        }
+        if (stage == TravelerAttack.PLUNGE) {
+            if (player.onGround()) startAttack(player, session, TravelerAttack.IMPACT, now);
+            return;
+        }
+        if (!player.onGround() && (stage != TravelerAttack.IMPACT
+                || player.level().noCollision(player, player.getBoundingBox().move(0, -0.05, 0)))) {
+            cancelAttack(player);
+            return;
+        }
+        int elapsed = now - session.attackStarted;
+        if (stage.wave > 0) {
+            if (elapsed <= stage.wave) CombatTargeting.aim(player, session.weapon, false);
+            if (elapsed == stage.wave || stage == TravelerAttack.CHARGED && elapsed == stage.wave + 3) {
+                CombatTargeting.strike(player, stage);
+            }
+        }
+        if (now < session.unlockAt) return;
+        var request = session.buffered;
+        session.buffered = null;
+        if (request != null && now <= session.expires) {
+            if (request == TravelerAttack.Input.TAP) {
+                startAttack(player, session, stage.nextHit(), now);
+                return;
+            }
+            if (motion.giaction$stamina() >= ActionStamina.CHARGED_COST
+                    && spendStamina(motion, session, ActionStamina.CHARGED_COST, now)) {
+                startAttack(player, session, TravelerAttack.CHARGED, now);
+                return;
+            }
+        }
+        if (now >= session.attackUntil || session.input != null
+                && (session.input.forward() != 0 || session.input.strafe() != 0)) {
+            cancelAttack(player);
         }
     }
 
@@ -155,7 +265,7 @@ public final class ServerActionMotion {
         MotionNetwork.Input input = now - session.lastInputTick <= INPUT_TIMEOUT_TICKS ? session.input : null;
         Vec3 movement = input == null ? Vec3.ZERO
                 : ActionMotion.worldDirection(input.strafe(), input.forward(), Mth.wrapDegrees(input.yaw()));
-        if (motion.giaction$wall() == null && !motion.giaction$dashing() && movement.lengthSqr() > 1.0e-6) {
+        if (now >= session.unlockAt && motion.giaction$wall() == null && !motion.giaction$dashing() && movement.lengthSqr() > 1.0e-6) {
             motion.giaction$setFacing(ActionMotion.facing(movement));
         }
         if (motion.giaction$gliding()) {
@@ -208,7 +318,8 @@ public final class ServerActionMotion {
         }
         motion.giaction$setDashing(true);
         session.resetHold();
-        player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED, DASH_TICKS, 2, false, false, true));
+        session.dashSpeed = new MobEffectInstance(MobEffects.MOVEMENT_SPEED, DASH_TICKS, 2, false, false, true);
+        player.addEffect(session.dashSpeed);
     }
 
     private static boolean spendStamina(ActionMotion motion, Session session, int cost, int now) {
@@ -375,6 +486,7 @@ public final class ServerActionMotion {
                 session.climbJumpUntil = 0;
                 session.resetAirborneClimb();
                 session.resetHold();
+                session.clearAttack();
                 SESSIONS.put(player, session);
             }
         }
@@ -393,10 +505,15 @@ public final class ServerActionMotion {
         private MotionNetwork.Input dashRequest;
         private int lastInputTick;
         private int nextDash;
+        private int attackUntil, attackStarted;
+        private giaction.weapon.WeaponDefinition.Type weapon;
+        private int unlockAt, expires;
+        private TravelerAttack.Input buffered;
         private int recoverAt;
         private int climbJumpUntil;
         private Vec3 climbPosition;
         private int dashUntil;
+        private MobEffectInstance dashSpeed;
         private int holdStarted;
         private Direction candidate;
         private Direction releasedWall;
@@ -406,6 +523,12 @@ public final class ServerActionMotion {
         private boolean fastClimb;
         private ActionMotion.Mantle mantle;
         private int mantleStarted;
+
+        private void clearAttack() {
+            attackUntil = 0;
+            unlockAt = expires = 0;
+            buffered = null;
+        }
 
         private void resetHold() {
             candidate = null;
