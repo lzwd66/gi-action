@@ -25,7 +25,7 @@ public final class SwordTravel {
         }
         if (stage == SwordStage.PLUNGE
                 && !entity.onGround() && !entity.isInWater() && !entity.isInLava()) {
-            // Suspend travel during the draw without erasing the distance already fallen.
+            // Suspend travel during the draw before the new fall begins.
             if (entity.tickCount < movementUnlock) {
                 entity.setDeltaMovement(Vec3.ZERO);
                 return true;

@@ -1,7 +1,8 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
-  <circle cx="64" cy="64" r="60" fill="#202839" stroke="#fff" stroke-width="4"/>
-  <circle cx="64" cy="64" r="54" fill="none" stroke="#939ab0" stroke-width="2"/>
-  <path fill="#bbc5db" d="M21 33 L44 50 52 78 28 59Z M107 33 L84 50 76 78 100 59Z"/>
+<defs><mask id="cut" maskUnits="userSpaceOnUse" x="0" y="0" width="128" height="128">
+  <path fill="white" d="M21 33 L44 50 52 78 28 59Z M107 33 L84 50 76 78 100 59Z"/>
   <path fill="white" d="M64 14 L75 46 64 87 53 46Z M22 86 L52 89 64 76 76 89 106 86 76 97 64 112 52 97Z"/>
-  <path fill="#202839" d="M64 36 L68 48 64 62 60 48Z"/>
+  <path fill="black" d="M64 36 L68 48 64 62 60 48Z"/>
+</mask></defs>
+<rect width="100%" height="100%" fill="white" mask="url(#cut)"/>
 </svg>

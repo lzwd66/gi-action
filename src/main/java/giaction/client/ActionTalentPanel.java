@@ -56,6 +56,14 @@ final class ActionTalentPanel {
         return party.configuration().levels().talent(owner, talent);
     }
 
+    private int effective(Talent talent) {
+        return party.configuration().levels().effectiveTalent(owner, talent);
+    }
+
+    private int rankColor(Talent talent, int normal) {
+        return effective(talent) > level(talent) ? (normal & 0xFF000000) | 0x48D9FF : normal;
+    }
+
     private boolean locked(Talent talent) {
         return party.configuration().levels().progress(owner).ascension() < talent.unlockAscension();
     }
@@ -218,9 +226,9 @@ final class ActionTalentPanel {
         g.fill(0, header, leftWidth, screen.height, ((int) (225 * fade) << 24) | 0x1D1D1D);
         if (fade > 0.02F) {
             int white = ((int) (255 * fade) << 24) | 0xF6F3E9;
-            Component rank = selected.upgradable() ? text("level", level(selected)) : Component.empty();
+            Component rank = selected.upgradable() ? text("level", effective(selected)) : Component.empty();
             fit(g, selected.title(), 9, header + 9, leftWidth - 24 - mc.font.width(rank), white, false);
-            right(g, rank, leftWidth - 9, header + 9, white);
+            right(g, rank, leftWidth - 9, header + 9, rankColor(selected, white));
             String type = selected.upgradable() ? selected.id() + ".type"
                     : selected.unlockAscension() > 0 ? "ascension.type" : "passive.type";
             fit(g, text(type), 9, header + 22, leftWidth - 18, (white & 0xFF000000) | (GOLD & 0xFFFFFF), false);
@@ -277,7 +285,7 @@ final class ActionTalentPanel {
     private int drawRows(GuiGraphics g, int y, int color, long now) {
         for (var row : selected.rows()) {
             Component name = selected.text(row.key());
-            Component value = row.value(level(selected));
+            Component value = row.value(effective(selected));
             boolean wrap = mc.font.width(name) + mc.font.width(value) > leftWidth - 25;
             int h = wrap ? 29 : 17;
             g.fill(7, y, leftWidth - 7, y + h - 1, 0x30171717);
@@ -319,9 +327,10 @@ final class ActionTalentPanel {
         float fade = Mth.clamp((now - overlayAt) / 250F, 0F, 1F);
         g.fill(0, 0, screen.width, screen.height, (Math.round(222 * fade) << 24) | 0x111521);
         g.drawCenteredString(mc.font, selected.title(), center, y + 9, GOLD);
+        int bonus = effective(selected) - level(selected);
         int from = previousLevel > 0 && phase >= 0.7F ? current + 1 : current;
         g.drawCenteredString(mc.font, from == Talent.MAX ? Component.literal("MAX")
-                : text("advance", from, from + 1), center, y + 23, WHITE);
+                : text("advance", from + bonus, from + bonus + 1), center, y + 23, rankColor(selected, WHITE));
         var changes = changed();
         int step = Math.min(19, (overlayHeight - 124) / changes.size());
         int rowY = y + 39;
@@ -330,23 +339,23 @@ final class ActionTalentPanel {
             fit(g, selected.text(row.key()), x + 11, rowY, col, WHITE, false);
             int left = x + 3 + 2 * col, right = left + 23, space = col - 10;
             if (previousLevel == 0) {
-                fit(g, row.value(current), left, rowY, space, WHITE, true);
+                fit(g, row.value(current + bonus), left, rowY, space, WHITE, true);
                 g.drawString(mc.font, "\u2192", left + 9, rowY, GOLD);
-                fit(g, row.value(current + 1), right, rowY, space, NEXT_COLOR, false);
+                fit(g, row.value(current + bonus + 1), right, rowY, space, NEXT_COLOR, false);
             } else {
                 float out = Math.max(0, 1 - phase / 0.28F);
                 float move = Mth.clamp((phase - 0.14F) / 0.56F, 0F, 1F);
                 move = (float) (0.5 - 0.5 * Math.cos(Math.PI * move));
                 float in = Math.max(0, (phase - 0.7F) / 0.3F);
-                if (out > 0.02F) fit(g, row.value(current), left, rowY, space, alpha(WHITE, out), true);
-                Component next = row.value(current + 1);
+                if (out > 0.02F) fit(g, row.value(current + bonus), left, rowY, space, alpha(WHITE, out), true);
+                Component next = row.value(current + bonus + 1);
                 int target = left - Math.min(space, mc.font.width(next));
                 fit(g, next, Math.round(Mth.lerp(move, right, target)), rowY, space,
                         0xFF000000 | (Math.round(Mth.lerp(move, 164, 246)) << 16)
                                 | (Math.round(Mth.lerp(move, 237, 243)) << 8) | Math.round(Mth.lerp(move, 172, 233)), false);
                 if (in > 0.02F && current + 1 < Talent.MAX) {
                     g.drawString(mc.font, "\u2192", left + 9, rowY, alpha(GOLD, in));
-                    fit(g, row.value(current + 2), right, rowY, space, alpha(NEXT_COLOR, in), false);
+                    fit(g, row.value(current + bonus + 2), right, rowY, space, alpha(NEXT_COLOR, in), false);
                 }
             }
             rowY += step;
@@ -449,14 +458,13 @@ final class ActionTalentPanel {
         public void renderString(GuiGraphics graphics, Font font, int color) {
             int size = getHeight() - 6;
             int x = getX() + size + 8, y = getY() + getHeight() / 2;
-            graphics.setColor(1, 0.92F, 0.72F, 1);
-            graphics.blit(talent.icon(), getX() + 4, getY() + 3, size, size, 0, 0, 64, 64, 64, 64);
             graphics.setColor(1, 1, 1, 1);
-            Component rank = talent.upgradable() ? text("level", level(talent))
+            graphics.blit(talent.icon(), getX() + 4, getY() + 3, size, size, 0, 0, 64, 64, 64, 64);
+            Component rank = talent.upgradable() ? text("level", effective(talent))
                     : locked(talent) ? text("locked") : Component.empty();
             int baseline = y - font.lineHeight / 2;
             fit(graphics, getMessage(), x, baseline, getWidth() - size - 18 - font.width(rank), locked(talent) ? 0xFFAAAAAA : WHITE, false);
-            right(graphics, rank, getX() + getWidth() - 6, baseline, locked(talent) ? 0xFFAAAAAA : GOLD);
+            right(graphics, rank, getX() + getWidth() - 6, baseline, locked(talent) ? 0xFFAAAAAA : rankColor(talent, GOLD));
         }
     }
 }

@@ -17,7 +17,7 @@ import net.minecraftforge.network.simple.SimpleChannel;
 import java.util.UUID;
 
 public final class PartyNetwork {
-    private static final String VERSION = "11";
+    private static final String VERSION = "12";
     public static final int ARTIFACT_REJECTED = -2;
     public static final int ARTIFACT_INVENTORY_FULL = -3;
     private static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
@@ -153,6 +153,15 @@ public final class PartyNetwork {
                 .consumerMainThread((message, context) -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT,
                         () -> () -> ClientPartyState.receiveCharacterVitals(message.health, message.food, message.saturation)))
                 .add();
+        CHANNEL.messageBuilder(Activation.class, 13, NetworkDirection.PLAY_TO_SERVER)
+                .encoder((message, buffer) -> {
+                    buffer.writeEnum(message.owner);
+                    buffer.writeByte(message.number);
+                })
+                .decoder(buffer -> new Activation(buffer.readEnum(PartyCharacter.class), buffer.readUnsignedByte()))
+                .consumerMainThread((message, context) ->
+                        ServerParty.activate(context.get().getSender(), message.owner, message.number))
+                .add();
         CHANNEL.messageBuilder(TalentUpgrade.class, 12, NetworkDirection.PLAY_TO_SERVER)
                 .encoder((message, buffer) -> {
                     buffer.writeEnum(message.character);
@@ -163,6 +172,12 @@ public final class PartyNetwork {
                 .consumerMainThread((message, context) ->
                         ServerParty.upgradeTalent(context.get().getSender(), message.character, message.talent, message.level))
                 .add();
+    }
+
+    private record Activation(PartyCharacter owner, int number) {}
+
+    public static void activate(PartyCharacter character, int number) {
+        CHANNEL.sendToServer(new Activation(character, number));
     }
 
     private record TalentUpgrade(PartyCharacter character, String talent, int level) {}

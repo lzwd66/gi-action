@@ -8,6 +8,7 @@
     "client.ElementTextMixin",
     "client.ElementWrapMixin",
     "client.ElementGlowMixin",
+    "client.StellaPortraitMixin",
     "client.PartySkinMixin",
     "client.ActionTravelMixin",
     "client.ActionPlayerModelMixin",

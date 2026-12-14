@@ -36,7 +36,7 @@ public interface ActionMotion {
         return motion.giaction$active() && motion.giaction$wall() == null && !motion.giaction$mantling()
                 && player.isAlive() && !player.isSpectator() && !player.isPassenger() && !player.isSleeping()
                 && !player.onGround() && !player.isInWater() && !player.isInLava() && !player.onClimbable()
-                && !player.getAbilities().flying && !player.isFallFlying() && clearsGround(player, opening ? 3 : 1);
+                && !player.getAbilities().flying && !player.isFallFlying() && clearsGround(player, opening ? 1.5 + 1.0e-5 : 1);
     }
 
     static boolean clearsGround(Player player, double clearance) {

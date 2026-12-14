@@ -51,6 +51,7 @@ public final class CharacterMaterials {
         if (!progress.canAscend()) {
             return List.of();
         }
+        if (progress.stellaCost() > 0) return List.of(new Cost(StellaItem.MASTERLESS.get(), progress.stellaCost()));
         return characterCosts(progress.ascension());
     }
 

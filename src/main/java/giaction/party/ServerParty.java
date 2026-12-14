@@ -110,6 +110,18 @@ public final class ServerParty {
         }
     }
 
+    static void collectStella(ServerPlayer player, PartyCharacter owner, int count) {
+        var session = session(player);
+        var party = session == null ? load(player) : session.party;
+        updateLevels(player, session, party, party.levels().collect(owner, count));
+    }
+
+    static void activate(ServerPlayer player, PartyCharacter character, int number) {
+        var session = session(player);
+        if (session == null || !player.isAlive() || player.isSpectator()) return;
+        updateLevels(player, session, session.party, session.party.levels().activate(character, number));
+    }
+
     static void characterAction(ServerPlayer player, PartyCharacter character, int units) {
         Session session = session(player);
         if (session == null || !player.isAlive() || player.isSpectator()) {
@@ -118,7 +130,9 @@ public final class ServerParty {
         if (character != null && session.party.levels().owns(character)) {
             CharacterProgress progress = session.party.levels().progress(character);
             CharacterProgress next = progress;
-            if (units == -1 && progress.canAscend()) {
+            if (units == -1 && progress.stellaCost() > 0) {
+                updateLevels(player, session, session.party, session.party.levels().transcend(character));
+            } else if (units == -1 && progress.canAscend()) {
                 var costs = CharacterMaterials.costs(progress);
                 if (costs.stream().allMatch(cost -> cost.owned(player.getInventory()) >= cost.amount())) {
                     costs.forEach(cost -> cost.consume(player.getInventory()));
@@ -135,7 +149,7 @@ public final class ServerParty {
                     next = progress.gain((int) xp);
                 }
             }
-            updateLevels(player, session, session.party, session.party.levels().with(character, next));
+            if (next != progress) updateLevels(player, session, session.party, session.party.levels().with(character, next));
         }
         PartyNetwork.sendCharacterBalance(player, ArtifactBalance.funds(player), VanillaExperience.available(player));
     }

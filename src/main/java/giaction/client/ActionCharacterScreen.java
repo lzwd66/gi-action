@@ -77,6 +77,7 @@ final class ActionCharacterScreen extends ActionFullScreen {
     private final ActionParty party;
     private final ActionArtifactPanel artifactPanel;
     private final ActionTalentPanel talents;
+    private final ConstellationPanel stars;
     private final EnumMap<PartyCharacter, RemotePlayer> previews = new EnumMap<>(PartyCharacter.class);
     private PartyCharacter character;
     private List<PartyCharacter> owned = List.of();
@@ -143,6 +144,7 @@ final class ActionCharacterScreen extends ActionFullScreen {
         this.party = party;
         artifactPanel = new ActionArtifactPanel(this, party);
         talents = new ActionTalentPanel(this, party);
+        stars = new ConstellationPanel(this, party);
         character = party.configuration().selected();
     }
 
@@ -193,7 +195,15 @@ final class ActionCharacterScreen extends ActionFullScreen {
         }
     }
 
+    void refreshConstellation() {
+        rebuildWidgets();
+    }
+
     private void initAttributes() {
+        if (tab == CONSTELLATION_TAB && character != null) {
+            stars.init(character, HEADER, tabWidth);
+            if (stars.hidesTabs()) return;
+        }
         if (tab == TALENTS_TAB && character != null && !character.kit().talents().isEmpty()) {
             talents.init(character, HEADER);
             if (talents.open()) {
@@ -317,6 +327,7 @@ final class ActionCharacterScreen extends ActionFullScreen {
             resetWeaponSelection();
             artifactPanel.reset();
             talents.reset();
+            if (next == CONSTELLATION_TAB) stars.reset();
             tab = next;
             weaponScroll = 0;
             rebuildWidgets();
@@ -368,7 +379,7 @@ final class ActionCharacterScreen extends ActionFullScreen {
 
     @Override
     public void onClose() {
-        if (talents.close() || artifactPanel.close()) {
+        if (stars.busy() || stars.back() || talents.close() || artifactPanel.close()) {
             return;
         }
         if (choosingWeapon) {
@@ -416,13 +427,16 @@ final class ActionCharacterScreen extends ActionFullScreen {
     @Override
     void renderContents(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
         long now = Util.getMillis();
-        float constellation = Mth.lerp(panelProgress(now, tabChangedAt),
-                previousTab == CONSTELLATION_TAB ? 1F : 0F, tab == CONSTELLATION_TAB ? 1F : 0F);
+        if (tab == CONSTELLATION_TAB) stars.finishExit(now);
+        float t = tabChangedAt < 0 ? 1 : Mth.clamp((now - tabChangedAt) / (float) PANEL_TRANSITION_MS, 0, 1);
+        float constellation = tab == CONSTELLATION_TAB ? Mth.sin(t * Mth.HALF_PI)
+                : previousTab == CONSTELLATION_TAB ? Mth.sin((1 - t) * Mth.HALF_PI) : 0;
         drawBackdrop(graphics, constellation);
         if (view != View.DETAILS) {
             drawHeader(graphics);
         }
         if (character != null) {
+            if (constellation > 0) stars.render(graphics, mouseX, mouseY, constellation, now);
             if (constellation < 1F) {
                 drawModel(graphics, now, constellation);
             }
@@ -458,8 +472,9 @@ final class ActionCharacterScreen extends ActionFullScreen {
             } else {
                 super.renderContents(graphics, mouseX, mouseY, partialTick);
                 talents.renderTooltip(graphics, mouseX, mouseY);
+                if (tab == CONSTELLATION_TAB) stars.tips(graphics, mouseX, mouseY);
             }
-            if (view == View.ATTRIBUTES && !choosingWeapon && !artifactPanel.choosing() && !talents.open()) {
+            if (view == View.ATTRIBUTES && !choosingWeapon && !artifactPanel.choosing() && !talents.open() && !stars.hidesTabs()) {
                 int step = Mth.clamp((height - HEADER - 14) / 6, 18, 26);
                 int y = HEADER + 16 + Math.round(Mth.lerp(panelProgress(now, tabChangedAt), previousTab, tab) * step);
                 graphics.fill(10, y + 3, 12, y + step - 5, tint());
@@ -603,7 +618,7 @@ final class ActionCharacterScreen extends ActionFullScreen {
     }
 
     private boolean panelBusy(long now) {
-        return panelProgress(now, tabChangedAt) < 1 || panelProgress(now, weaponDrawerChangedAt) < 1
+        return stars.busy() || panelProgress(now, tabChangedAt) < 1 || panelProgress(now, weaponDrawerChangedAt) < 1
                 || artifactPanel.animating(now);
     }
 
@@ -914,7 +929,7 @@ final class ActionCharacterScreen extends ActionFullScreen {
         var name = PartyPortrait.name(character).copy().withStyle(ChatFormatting.BOLD);
         int nameWidth = panelWidth;
         if (p.maxed() || p.canAscend()) {
-            var status = fit(text(p.maxed() ? "maxed" : "cap"), panelWidth - Math.min(font.width(name), panelWidth * 2 / 3) - 8);
+            var status = fit(Component.literal("MAX"), panelWidth - Math.min(font.width(name), panelWidth * 2 / 3) - 8);
             alignRight(graphics, status, panelX + panelWidth, top, INK);
             nameWidth -= font.width(status) + 5;
         }
@@ -1059,7 +1074,8 @@ final class ActionCharacterScreen extends ActionFullScreen {
         int y = height - 64;
         graphics.drawString(font, text("materials"), panelX, y - 11, INK, false);
         for (var cost : costs) {
-            int have = cost.owned(minecraft.player.getInventory());
+            int have = shownProgress.stellaCost() > 0 ? party.configuration().levels().masterless()
+                    : cost.owned(minecraft.player.getInventory());
             int color = have >= cost.amount() ? PAPER : 0xFFFF9290;
             graphics.fill(x, y, x + square, y + 31, 0xE542374D);
             graphics.renderItem(new ItemStack(cost.item()), x + (square - 16) / 2, y + 2);
@@ -1213,7 +1229,9 @@ final class ActionCharacterScreen extends ActionFullScreen {
         Component reason = null;
         boolean valid = false;
         if (shownProgress.canAscend()) {
-            valid = CharacterMaterials.costs(shownProgress).stream()
+            valid = shownProgress.stellaCost() > 0
+                    ? party.configuration().levels().masterless() >= shownProgress.stellaCost()
+                    : CharacterMaterials.costs(shownProgress).stream()
                     .allMatch(cost -> cost.owned(minecraft.player.getInventory()) >= cost.amount());
         } else if (amount != null) {
             boolean lacksXp = upgradeAnimation == null && requestedPoints() > availableExperience();
@@ -1314,7 +1332,7 @@ final class ActionCharacterScreen extends ActionFullScreen {
 
     @Override
     boolean handleMouseClick(double x, double y, int button) {
-        if (panelBusy(Util.getMillis()) && y >= HEADER) {
+        if (stars.busy() || (panelBusy(Util.getMillis()) && y >= HEADER)) {
             return true;
         }
         if (amount != null && !amount.isMouseOver(x, y)) {
@@ -1329,6 +1347,9 @@ final class ActionCharacterScreen extends ActionFullScreen {
         }
         if (super.handleMouseClick(x, y, button)) {
             return true;
+        }
+        if (tab == CONSTELLATION_TAB && character != null && button == GLFW.GLFW_MOUSE_BUTTON_LEFT) {
+            return stars.click(x, y);
         }
         if (talents.open()) {
             dragging = !talents.confirming() && button == GLFW.GLFW_MOUSE_BUTTON_LEFT && talents.inText(x, y);
@@ -1375,6 +1396,10 @@ final class ActionCharacterScreen extends ActionFullScreen {
     @Override
     public boolean mouseScrolled(double x, double y, double delta) {
         if (panelBusy(Util.getMillis())) {
+            return true;
+        }
+        if (stars.open()) {
+            stars.scroll(delta);
             return true;
         }
         if (talents.open()) {
@@ -1433,7 +1458,12 @@ final class ActionCharacterScreen extends ActionFullScreen {
 
     @Override
     boolean handleKeyPress(int key, int scanCode, int modifiers) {
-        if (talents.open()) {
+        if (stars.busy()) return true;
+        if (stars.open() && (key == GLFW.GLFW_KEY_W || key == GLFW.GLFW_KEY_S)) {
+            stars.cycle(key == GLFW.GLFW_KEY_W ? -1 : 1);
+            return true;
+        }
+        if (stars.open() || talents.open()) {
             return super.handleKeyPress(key, scanCode, modifiers);
         }
         if (view == View.ATTRIBUTES) {

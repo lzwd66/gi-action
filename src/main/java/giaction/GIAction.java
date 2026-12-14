@@ -7,6 +7,7 @@ import giaction.interaction.InteractionNetwork;
 import giaction.movement.MotionNetwork;
 import giaction.party.CharacterMaterials;
 import giaction.party.PartyNetwork;
+import giaction.party.StellaItem;
 import giaction.weapon.EnhancementOre;
 import giaction.weapon.Weapons;
 import giaction.world.WorldLevelNetwork;
@@ -27,6 +28,7 @@ public final class GIAction {
         ReturningTable.register(context.getModEventBus());
         CharacterMaterials.register(context.getModEventBus());
         EnhancementOre.register(context.getModEventBus());
+        StellaItem.register(context.getModEventBus());
         PartyNetwork.register();
         WorldLevelNetwork.register();
         MotionNetwork.register();

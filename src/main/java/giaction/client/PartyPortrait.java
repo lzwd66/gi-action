@@ -54,7 +54,7 @@ public final class PartyPortrait {
         return info != null ? info.getSkinLocation() : DefaultPlayerSkin.getDefaultSkin(minecraft.player.getUUID());
     }
 
-    static void draw(GuiGraphics graphics, Minecraft minecraft, PartyCharacter character, int x, int y, int size) {
+    public static void draw(GuiGraphics graphics, Minecraft minecraft, PartyCharacter character, int x, int y, int size) {
         ResourceLocation skin = skin(minecraft, character, playerInfo(minecraft));
         graphics.blit(skin, x, y, size, size, 8, 8, 8, 8, 64, 64);
         graphics.blit(skin, x, y, size, size, 40, 8, 8, 8, 64, 64);

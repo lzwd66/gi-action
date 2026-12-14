@@ -56,7 +56,7 @@ public enum PartyCharacter {
         return this == TRAVELER_LIGHT ? null : skin;
     }
 
-    String id() {
+    public String id() {
         return id;
     }
 

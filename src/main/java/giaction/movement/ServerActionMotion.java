@@ -197,6 +197,7 @@ public final class ServerActionMotion {
         }
         motion.giaction$setAttack(next, ServerParty.swordTier(player));
         if (next == SwordStage.PLUNGE) {
+            player.resetFallDistance();
             session.plungeY = player.getY();
             session.plungeBox = player.getBoundingBox();
             session.plungeHits.clear();

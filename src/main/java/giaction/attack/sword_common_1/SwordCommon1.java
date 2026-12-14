@@ -22,7 +22,7 @@ public record SwordCommon1(int chargedStamina, Scaling scaling) {
         var party = ServerParty.combatParty(player);
         var character = party.selected();
         var kit = character.kit();
-        int rank = party.levels().talent(character, kit.normal());
+        int rank = party.levels().effectiveTalent(character, kit.normal());
         double multiplier = kit.swordCommon1().scaling.multiplier(stage, rank, secondOrHigh);
         return CharacterHit.normal(player, party, multiplier);
     }

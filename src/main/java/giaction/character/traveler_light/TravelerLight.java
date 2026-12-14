@@ -13,6 +13,10 @@ import java.util.List;
 
 public final class TravelerLight implements CharacterKit {
     @Override public int color() { return 0xFFF1D39A; }
+    @Override public int talentBonus(Talent talent, int lit) {
+        return (talent == burst() && lit >= 3 || talent == skill() && lit >= 5) ? 3 : 0;
+    }
+
     @Override public Type weaponType() { return Type.SWORD; }
 
     static final int CHARGED_STAMINA = 20;
@@ -52,6 +56,8 @@ public final class TravelerLight implements CharacterKit {
     @Override
     public Attributes attributes(CharacterProgress progress) {
         int level = progress.level(), ascension = progress.ascension();
+        if (level == 100) return new Attributes(11627, 267, 730, 24);
+        if (level == 95) return new Attributes(11251, 239, 706, 24);
         if (level == 0) return CharacterKit.super.attributes(progress);
         int start = progress.segmentStart();
         double t = (level - start) / (double) (progress.cap() - start);

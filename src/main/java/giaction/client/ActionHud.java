@@ -33,11 +33,8 @@ final class ActionHud {
     private static final int TILE = 32;
     private static final int ATLAS_WIDTH = TILE * 2;
     private static final int ATLAS_HEIGHT = TILE * 4;
-    private static final int FULL_BRIGHTNESS = 0xFFFFFFFF;
     private static final int COOLDOWN_SHADE = 0xFF555555;
     private static final int EMPTY_BURST_SHADE = 0xFF777777;
-    private static final ResourceLocation SKILLS =
-            ResourceLocation.fromNamespaceAndPath(GIAction.MOD_ID, "textures/gui/skills.png");
     private static final ResourceLocation NEUTRAL_SKILLS =
             ResourceLocation.fromNamespaceAndPath(GIAction.MOD_ID, "textures/gui/skills_neutral.png");
 
@@ -210,11 +207,10 @@ final class ActionHud {
         int column = burst ? 1 : 0;
         int size = target.width;
         int element = member.character.color();
-        ResourceLocation texture = burst ? NEUTRAL_SKILLS : SKILLS;
-        int tint = burst ? element : FULL_BRIGHTNESS;
+        ResourceLocation texture = NEUTRAL_SKILLS;
+        int tint = element;
         if (!member.character.kit().talents().isEmpty()) {
             texture = (burst ? member.character.kit().burst() : member.character.kit().skill()).icon();
-            tint = element;
         }
 
         if (!coolingDown && (hover || burst && member.isCharged())) {
@@ -309,7 +305,7 @@ final class ActionHud {
     private static void tintedSprite(GuiGraphics graphics, ResourceLocation texture, int row, int column,
                                      int x, int y, int size, int tint, float alpha) {
         graphics.setColor((tint >> 16 & 255) / 255F, (tint >> 8 & 255) / 255F, (tint & 255) / 255F, alpha);
-        if (texture == SKILLS || texture == NEUTRAL_SKILLS) {
+        if (texture == NEUTRAL_SKILLS) {
             graphics.blit(texture, x, y, size, size, column * TILE, row * TILE, TILE, TILE, ATLAS_WIDTH, ATLAS_HEIGHT);
         } else {
             graphics.blit(texture, x, y, size, size, 0, 0, 64, 64, 64, 64);

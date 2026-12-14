@@ -9,6 +9,8 @@ import java.util.List;
 
 public interface CharacterKit {
     int color();
+    default int rarity() { return 5; }
+    default int talentBonus(Talent talent, int lit) { return 0; }
     Type weaponType();
 
     record TalentCost(int ascension, int funds, List<Cost> items) {}

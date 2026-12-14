@@ -20,6 +20,8 @@ public record CharacterProgress(int level, int experience, int ascension) {
 
     public CharacterProgress {
         level = Mth.clamp(level, 0, CharacterLevels.MAX_LEVEL);
+        // Beyond 90 there are only two discrete levels, both at ascension six.
+        if (level > 90 && level < 100) level = level >= 95 ? 95 : 90;
         int minimumAscension = 0;
         while (minimumAscension < CAPS.length - 1 && level > CAPS[minimumAscension]) {
             minimumAscension++;
@@ -29,7 +31,7 @@ public record CharacterProgress(int level, int experience, int ascension) {
             maximumAscension++;
         }
         ascension = Mth.clamp(ascension, minimumAscension, maximumAscension);
-        experience = level == 0 || level == CAPS[ascension] ? 0 : Mth.clamp(experience, 0, NEXT[level - 1] - 1);
+        experience = level == 0 || level >= CAPS[ascension] ? 0 : Mth.clamp(experience, 0, NEXT[level - 1] - 1);
     }
 
     public record Attributes(int hp, int attack, int defense, int attackPercent) {
@@ -43,14 +45,15 @@ public record CharacterProgress(int level, int experience, int ascension) {
     }
 
     public int segmentStart() { return ascension == 0 ? 1 : CAPS[ascension - 1]; }
-    public int cap() { return CAPS[ascension]; }
+    public int cap() { return Math.max(level, CAPS[ascension]); }
+    public int stellaCost() { return level == 90 ? 1 : level == 95 ? 2 : 0; }
     public boolean maxed() { return level == CharacterLevels.MAX_LEVEL; }
     public boolean canAscend() { return !maxed() && level == cap(); }
     public boolean canGainExperience() { return level > 0 && level < cap(); }
     public int nextLevelExperience() { return canGainExperience() ? NEXT[level - 1] : 0; }
 
     public int barCapacity() {
-        return canGainExperience() ? nextLevelExperience() : level > 1 ? NEXT[level - 2] : 0;
+        return canGainExperience() ? nextLevelExperience() : level > 1 ? NEXT[Math.min(level, 90) - 2] : 0;
     }
 
     public int unitsToCap() {
@@ -78,6 +81,7 @@ public record CharacterProgress(int level, int experience, int ascension) {
     }
 
     public CharacterProgress ascend() {
+        if (stellaCost() > 0) return new CharacterProgress(level + 5, 0, ascension);
         return canAscend() ? new CharacterProgress(level, 0, ascension + 1) : this;
     }
 }

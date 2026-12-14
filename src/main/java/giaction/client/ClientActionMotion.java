@@ -109,6 +109,7 @@ public final class ClientActionMotion {
         if (attackToken != combat.giaction$attackData()) {
             attackToken = combat.giaction$attackData();
             movementUnlock = local.tickCount + attack.recover;
+            if (attack == SwordStage.PLUNGE) local.resetFallDistance();
             if (attack != SwordStage.NONE && attack != SwordStage.PLUNGE
                     && attack != SwordStage.IMPACT) {
                 local.setSprinting(false);
