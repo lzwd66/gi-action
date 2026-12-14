@@ -1,8 +1,9 @@
-package giaction.movement;
+package giaction.attack.sword_common_1;
 
+import giaction.movement.ActionMotion;
+import giaction.attack.sword_common_1.SwordStage;
 import giaction.weapon.WeaponDefinition;
 import giaction.world.MobStats;
-import giaction.world.CharacterHit;
 import net.minecraft.util.Mth;
 import giaction.world.TargetRules;
 import giaction.world.WorldLevel;
@@ -13,7 +14,7 @@ import net.minecraft.world.phys.Vec3;
 
 import java.util.Comparator;
 
-final class CombatTargeting {
+public final class SwordTargeting {
     private static double radius(WeaponDefinition.Type type) {
         return switch (type) {
             case SWORD -> 10;
@@ -36,7 +37,7 @@ final class CombatTargeting {
     }
 
     // Acquire once per swing. Keep that target through the windup to avoid flipping between two mobs.
-    static void aim(ServerPlayer player, WeaponDefinition.Type type, boolean acquire) {
+    public static void aim(ServerPlayer player, WeaponDefinition.Type type, boolean acquire) {
         var motion = ActionMotion.of(player);
         double range = radius(type);
         LivingEntity target = null;
@@ -96,32 +97,32 @@ final class CombatTargeting {
 
     private static final Sweep CHARGED_DOWN = new Sweep(1.8, 5.5, 220, 6, 6);
     private static final Sweep CHARGED_UP = new Sweep(2, 5.5, 240, 6, 6.5);
-    private static final Sweep FINISHER = new Sweep(2.2, 5, 260, 5.5, 5.5);
+    private static final Sweep FINISHER = new Sweep(2.2, SwordStage.NORMAL_REACH, 260, 5.5, 5.5);
 
-    static void strike(ServerPlayer player, TravelerAttack stage, boolean alternate) {
+    public static void strike(ServerPlayer player, SwordStage stage, boolean alternate) {
         Sweep sweep = switch (stage) {
             case CHARGED -> alternate ? CHARGED_UP : CHARGED_DOWN;
             case HIT_5 -> FINISHER;
-            case HIT_4 -> new Sweep(0, 5, 136, 5, 5);
-            case HIT_3 -> new Sweep(0, 5, 64, 5, 5);
+            case HIT_4 -> new Sweep(0, SwordStage.NORMAL_REACH, 136, 5, 5);
+            case HIT_3 -> new Sweep(0, SwordStage.NORMAL_REACH, 64, 5, 5);
             case IMPACT -> new Sweep(4.8, 4.8, 360, 4.8, 4.8);
-            default -> new Sweep(0, 5, 110, 5, 5);
+            default -> new Sweep(0, SwordStage.NORMAL_REACH, 110, 5, 5);
         };
         Vec3 origin = player.position().add(0, 1, 0);
         Vec3 forward = ActionMotion.forward(ActionMotion.of(player).giaction$facing());
         AABB search = new AABB(origin.x - sweep.radius, origin.y - sweep.below, origin.z - sweep.radius,
                 origin.x + sweep.radius, origin.y + sweep.above, origin.z + sweep.radius).inflate(1e-6);
-        var attack = CharacterHit.normal(player, stage, alternate);
+        var attack = SwordCommon1.attack(player, stage, alternate);
         for (var mob : player.level().getEntitiesOfClass(LivingEntity.class, search)) {
             Vec3 point = sweep.contact(origin, forward, mob.getBoundingBox());
-            if (point == null || stage != TravelerAttack.CHARGED && stage != TravelerAttack.HIT_5
+            if (point == null || stage != SwordStage.CHARGED && stage != SwordStage.HIT_5
                     && point.distanceToSqr(origin) > sweep.radius * sweep.radius) continue;
             if (!allowed(player, mob)) continue;
             // Give successive cuts distinct anchors within the vertical overlap.
-            if (stage != TravelerAttack.IMPACT) {
+            if (stage != SwordStage.IMPACT) {
                 var box = mob.getBoundingBox();
                 double vertical = sweep.above;
-                if (stage != TravelerAttack.CHARGED && stage != TravelerAttack.HIT_5) {
+                if (stage != SwordStage.CHARGED && stage != SwordStage.HIT_5) {
                     double horizontal = point.subtract(origin).horizontalDistanceSqr();
                     vertical = Math.sqrt(Math.max(0, sweep.radius * sweep.radius - horizontal));
                 }
@@ -139,12 +140,12 @@ final class CombatTargeting {
         }
     }
 
-    static void plunge(ServerPlayer player, AABB previous, java.util.Set<Integer> struck) {
+    public static void plunge(ServerPlayer player, AABB previous, java.util.Set<Integer> struck) {
         AABB path = player.getBoundingBox().minmax(previous);
         for (var mob : player.level().getEntitiesOfClass(LivingEntity.class, path)) {
             if (!struck.contains(mob.getId()) && allowed(player, mob)) {
                 struck.add(mob.getId());
-                CharacterHit.normal(player, TravelerAttack.PLUNGE, false)
+                SwordCommon1.attack(player, SwordStage.PLUNGE, false)
                         .hit(mob, path.intersect(mob.getBoundingBox()).getCenter());
             }
         }

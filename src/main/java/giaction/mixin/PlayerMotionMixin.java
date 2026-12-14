@@ -1,8 +1,9 @@
 package giaction.mixin;
 
 import giaction.movement.ActionMotion;
-import giaction.movement.TravelerAttack;
+import giaction.attack.sword_common_1.SwordStage;
 import giaction.movement.ActionStamina;
+import giaction.world.PlayerStagger;
 import net.minecraft.core.Direction;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.protocol.game.ClientboundSetEntityDataPacket;
@@ -22,7 +23,11 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 import java.util.List;
 
 @Mixin(Player.class)
-abstract class PlayerMotionMixin implements ActionMotion {
+abstract class PlayerMotionMixin implements ActionMotion, PlayerStagger.Access {
+    @Unique private final PlayerStagger giaction$stagger = new PlayerStagger();
+
+    @Override public PlayerStagger giaction$stagger() { return giaction$stagger; }
+
     @Unique private static final EntityDataAccessor<Boolean> giaction$active =
             SynchedEntityData.defineId(Player.class, EntityDataSerializers.BOOLEAN);
     @Unique private static final EntityDataAccessor<Float> giaction$facing =
@@ -90,17 +95,17 @@ abstract class PlayerMotionMixin implements ActionMotion {
     @Override public void giaction$setStamina(int stamina) { giaction$data().set(giaction$stamina, stamina); }
     @Override public float giaction$facing() { return giaction$data().get(giaction$facing); }
     @Override public void giaction$setFacing(float yaw) { giaction$data().set(giaction$facing, yaw); }
-    @Override public TravelerAttack giaction$attack() {
-        return TravelerAttack.byId(giaction$data().get(giaction$attack));
+    @Override public SwordStage giaction$attack() {
+        return SwordStage.byId(giaction$data().get(giaction$attack));
     }
 
     @Override public int giaction$attackData() {
         return giaction$data().get(giaction$attack) & 255;
     }
 
-    @Override public void giaction$setAttack(TravelerAttack attack, int rarity) {
+    @Override public void giaction$setAttack(SwordStage attack, int rarity) {
         // Low nibble = stage, next three bits = model tier, high bit restarts identical clips.
-        int token = attack == TravelerAttack.NONE ? 0
+        int token = attack == SwordStage.NONE ? 0
                 : attack.ordinal() | (rarity << 4) | ((giaction$attackData() ^ 128) & 128);
         giaction$data().set(giaction$attack, (byte) token);
     }

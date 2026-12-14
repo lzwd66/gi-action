@@ -8,8 +8,8 @@ import os
 from PIL import Image, ImageColor, ImageDraw, ImageFont
 
 
-ROOT = Path(__file__).resolve().parents[1]
-SKINS = ROOT / "src/main/resources/assets/giaction/textures/entity/skins"
+ROOT = Path(__file__).resolve().parents[2]
+SKINS = ROOT / "src/main/resources/assets/giaction/textures/characters"
 ART = ROOT / "art/element_skins"
 SIDES = ("front", "back", "right", "left")
 
@@ -496,7 +496,8 @@ def main():
     ART.mkdir(parents=True, exist_ok=True)
     skins = {design.id: draw_skin(design) for design in DESIGNS}
     for key, skin in skins.items():
-        skin.save(SKINS / f"{key}.png")
+        (SKINS / key).mkdir(exist_ok=True)
+        skin.save(SKINS / key / "skin.png")
     render_sheet(skins).save(ART / "preview.png")
     print(f"Rendered {len(skins)} Wide skins and their front/back review sheet.")
 

@@ -1,9 +1,12 @@
-package giaction.client;
+package giaction.attack.sword_common_1.client;
 
+import giaction.client.CommonPlayerMotion;
+import giaction.client.CommonPlayerRig;
+import giaction.client.WeaponPreview;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import giaction.movement.ActionMotion;
-import giaction.movement.TravelerAttack;
+import giaction.attack.sword_common_1.SwordStage;
 import net.minecraft.client.model.PlayerModel;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.renderer.ItemInHandRenderer;
@@ -11,13 +14,13 @@ import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.util.Mth;
 import net.minecraft.world.item.ItemDisplayContext;
 
-public final class TravelerBlade {
-    private TravelerBlade() {}
+public final class SwordBlade {
+    private SwordBlade() {}
 
     public static boolean draw(AbstractClientPlayer player, PlayerModel<?> model, ItemInHandRenderer renderer,
                                PoseStack pose, MultiBufferSource buffers, int light, float frame) {
         var motion = CommonPlayerMotion.get(player);
-        if (motion == null || motion.attack() == TravelerAttack.NONE || !CommonPlayerRig.animates(player)) return false;
+        if (motion == null || motion.attack() == SwordStage.NONE || !CommonPlayerRig.animates(player)) return false;
         if (player.isInvisible()) return true;
         var stage = motion.attack();
         boolean left = motion.leftHanded();
@@ -39,8 +42,8 @@ public final class TravelerBlade {
         pose.translate(0.344, 0.344, 0);
         int tier = ActionMotion.of(player).giaction$attackData() >> 4 & 7;
         renderer.renderItem(player, WeaponPreview.sword(tier), ItemDisplayContext.NONE, left, pose, buffers, light);
-        if (stage == TravelerAttack.PLUNGE && time > stage.recover && !player.onGround()) {
-            LightWaves.plunge(player, pose.last().pose(), time - stage.recover);
+        if (stage == SwordStage.PLUNGE && time > stage.recover && !player.onGround()) {
+            SwordWaves.plunge(player, pose.last().pose(), time - stage.recover);
         }
         pose.popPose();
         return true;

@@ -49,6 +49,7 @@ final class ActionCharacterScreen extends ActionFullScreen {
     private static final int ATTRIBUTES_TAB = 0;
     private static final int WEAPON_TAB = 1;
     private static final int ARTIFACT_TAB = 2;
+    private static final int CONSTELLATION_TAB = 3;
     private static final int TALENTS_TAB = 4;
     private static final int PROFILE_TAB = 5;
     private static final String[] ELEMENTS = {"pyro", "hydro", "anemo", "electro", "cryo", "dendro", "geo", "physical"};
@@ -56,6 +57,8 @@ final class ActionCharacterScreen extends ActionFullScreen {
     private static final float MODEL_PIVOT = 1.12F;
     private static final float PREVIEW_FOCUS_HEIGHT = 1.72F;
     private static final long PANEL_TRANSITION_MS = 400;
+    private static final int BACKGROUND_WIDTH = 1280;
+    private static final int BACKGROUND_HALF_HEIGHT = 576;
     private static final int INK = 0xFF241C2C;
     private static final int PAPER = 0xFFF5EDF8;
     private static final int BAD = 0xFFAA2525;
@@ -191,8 +194,8 @@ final class ActionCharacterScreen extends ActionFullScreen {
     }
 
     private void initAttributes() {
-        if (tab == TALENTS_TAB && character == PartyCharacter.TRAVELER_LIGHT) {
-            talents.init(HEADER);
+        if (tab == TALENTS_TAB && character != null && !character.kit().talents().isEmpty()) {
+            talents.init(character, HEADER);
             if (talents.open()) {
                 return;
             }
@@ -413,12 +416,16 @@ final class ActionCharacterScreen extends ActionFullScreen {
     @Override
     void renderContents(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
         long now = Util.getMillis();
-        drawBackdrop(graphics);
+        float constellation = Mth.lerp(panelProgress(now, tabChangedAt),
+                previousTab == CONSTELLATION_TAB ? 1F : 0F, tab == CONSTELLATION_TAB ? 1F : 0F);
+        drawBackdrop(graphics, constellation);
         if (view != View.DETAILS) {
             drawHeader(graphics);
         }
         if (character != null) {
-            drawModel(graphics, now);
+            if (constellation < 1F) {
+                drawModel(graphics, now, constellation);
+            }
             if (view == View.UPGRADE) {
                 renderUpgrade(graphics);
             } else if (tab == ATTRIBUTES_TAB) {
@@ -440,7 +447,7 @@ final class ActionCharacterScreen extends ActionFullScreen {
             graphics.pose().popPose();
         } else {
             graphics.pose().pushPose();
-            if (tab == TALENTS_TAB && character == PartyCharacter.TRAVELER_LIGHT) {
+            if (tab == TALENTS_TAB && character != null && !character.kit().talents().isEmpty()) {
                 graphics.pose().translate(0, 0, 210);
                 talents.render(graphics, mouseX, mouseY, now);
             }
@@ -450,7 +457,7 @@ final class ActionCharacterScreen extends ActionFullScreen {
                 talents.renderOverlay(graphics, mouseX, mouseY, now, partialTick);
             } else {
                 super.renderContents(graphics, mouseX, mouseY, partialTick);
-                talents.renderTooltip(graphics, mouseX, mouseY, now);
+                talents.renderTooltip(graphics, mouseX, mouseY);
             }
             if (view == View.ATTRIBUTES && !choosingWeapon && !artifactPanel.choosing() && !talents.open()) {
                 int step = Mth.clamp((height - HEADER - 14) / 6, 18, 26);
@@ -501,15 +508,17 @@ final class ActionCharacterScreen extends ActionFullScreen {
         }
     }
 
-    private void drawBackdrop(GuiGraphics graphics) {
+    private void drawBackdrop(GuiGraphics graphics, float constellation) {
         int color = tint();
         graphics.setColor(lightTint(color >> 16 & 255), lightTint(color >> 8 & 255), lightTint(color & 255), 1);
-        graphics.blit(BACKGROUND, 0, 0, width, height, 0, 0, 1280, 720, 1280, 720);
+        float sourceY = (1F - constellation) * BACKGROUND_HALF_HEIGHT;
+        graphics.blit(BACKGROUND, 0, 0, width, height, 0, sourceY,
+                BACKGROUND_WIDTH, BACKGROUND_HALF_HEIGHT, BACKGROUND_WIDTH, BACKGROUND_HALF_HEIGHT * 2);
         graphics.setColor(1, 1, 1, 1);
     }
 
     private float lightTint(int channel) {
-        return 0.46F + channel / 255F * 0.54F;
+        return (0.46F + channel / 255F * 0.54F) * 1.08F;
     }
 
     private int tint() {
@@ -603,7 +612,7 @@ final class ActionCharacterScreen extends ActionFullScreen {
         return t * t * (3 - 2 * t);
     }
 
-    private void drawModel(GuiGraphics graphics, long now) {
+    private void drawModel(GuiGraphics graphics, long now, float constellation) {
         if (minecraft.level == null || minecraft.player == null) {
             return;
         }
@@ -620,6 +629,7 @@ final class ActionCharacterScreen extends ActionFullScreen {
         var pose = new Quaternionf().rotateZ(Mth.PI).mul(camera).rotateY(framing.yaw * Mth.DEG_TO_RAD);
         float scale = layout.scale * framing.zoom;
         float torsoY = view == View.ATTRIBUTES ? layout.y + scale * (PREVIEW_FOCUS_HEIGHT - MODEL_PIVOT) : layout.y;
+        torsoY += height * constellation;
         int nativeScale = Math.max(1, Math.round(scale));
         float scaleCorrection = scale / nativeScale;
         int left = Math.round(layout.left);

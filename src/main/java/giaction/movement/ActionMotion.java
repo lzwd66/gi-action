@@ -1,5 +1,6 @@
 package giaction.movement;
 
+import giaction.attack.sword_common_1.SwordStage;
 import net.minecraft.core.Direction;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Player;
@@ -79,7 +80,7 @@ public interface ActionMotion {
 
     void giaction$signalClimbJump();
 
-    TravelerAttack giaction$attack();
+    SwordStage giaction$attack();
 
     int giaction$attackData();
 
@@ -87,7 +88,7 @@ public interface ActionMotion {
 
     void giaction$setTargetId(int id);
 
-    void giaction$setAttack(TravelerAttack attack, int rarity);
+    void giaction$setAttack(SwordStage attack, int rarity);
 
     boolean giaction$dashing();
 

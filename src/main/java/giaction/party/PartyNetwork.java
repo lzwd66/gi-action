@@ -17,7 +17,7 @@ import net.minecraftforge.network.simple.SimpleChannel;
 import java.util.UUID;
 
 public final class PartyNetwork {
-    private static final String VERSION = "10";
+    private static final String VERSION = "11";
     public static final int ARTIFACT_REJECTED = -2;
     public static final int ARTIFACT_INVENTORY_FULL = -3;
     private static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
@@ -155,19 +155,20 @@ public final class PartyNetwork {
                 .add();
         CHANNEL.messageBuilder(TalentUpgrade.class, 12, NetworkDirection.PLAY_TO_SERVER)
                 .encoder((message, buffer) -> {
-                    buffer.writeEnum(message.talent);
+                    buffer.writeEnum(message.character);
+                    buffer.writeUtf(message.talent, 64);
                     buffer.writeByte(message.level);
                 })
-                .decoder(buffer -> new TalentUpgrade(buffer.readEnum(LightTalent.class), buffer.readUnsignedByte()))
+                .decoder(buffer -> new TalentUpgrade(buffer.readEnum(PartyCharacter.class), buffer.readUtf(64), buffer.readUnsignedByte()))
                 .consumerMainThread((message, context) ->
-                        ServerParty.upgradeTalent(context.get().getSender(), message.talent, message.level))
+                        ServerParty.upgradeTalent(context.get().getSender(), message.character, message.talent, message.level))
                 .add();
     }
 
-    private record TalentUpgrade(LightTalent talent, int level) {}
+    private record TalentUpgrade(PartyCharacter character, String talent, int level) {}
 
-    public static void upgradeTalent(LightTalent talent, int level) {
-        CHANNEL.sendToServer(new TalentUpgrade(talent, level));
+    public static void upgradeTalent(PartyCharacter character, String talent, int level) {
+        CHANNEL.sendToServer(new TalentUpgrade(character, talent, level));
     }
 
     public static void setMode(boolean active) {

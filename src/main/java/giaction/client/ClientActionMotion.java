@@ -1,16 +1,16 @@
 package giaction.client;
 
+import giaction.attack.sword_common_1.client.SwordTravel;
 import com.mojang.blaze3d.platform.InputConstants;
 import giaction.GIAction;
 import giaction.movement.ActionMotion;
 import giaction.movement.ClimbWall;
 import giaction.movement.MotionNetwork;
-import giaction.movement.TravelerAttack;
+import giaction.attack.sword_common_1.SwordStage;
 import giaction.movement.MotionNetwork.ClimbRelease;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.core.Direction;
-import net.minecraft.util.Mth;
 import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
@@ -109,16 +109,16 @@ public final class ClientActionMotion {
         if (attackToken != combat.giaction$attackData()) {
             attackToken = combat.giaction$attackData();
             movementUnlock = local.tickCount + attack.recover;
-            if (attack != TravelerAttack.NONE && attack != TravelerAttack.PLUNGE
-                    && attack != TravelerAttack.IMPACT) {
+            if (attack != SwordStage.NONE && attack != SwordStage.PLUNGE
+                    && attack != SwordStage.IMPACT) {
                 local.setSprinting(false);
             }
         }
         if (attackToken != 0 && !combat.giaction$dashing()
-                && (local.tickCount < movementUnlock || attack == TravelerAttack.PLUNGE)) {
+                && (local.tickCount < movementUnlock || attack == SwordStage.PLUNGE)) {
             input.up = input.down = input.left = input.right = false;
             input.forwardImpulse = input.leftImpulse = 0;
-            if (attack == TravelerAttack.CHARGED) {
+            if (attack == SwordStage.CHARGED) {
                 input.jumping = false;
                 jumpPressedBetweenTicks = false;
             }
@@ -210,30 +210,11 @@ public final class ClientActionMotion {
             // Vanilla decides whether a creative double-tap starts flight before calling travel.
             MotionNetwork.send(strafe, forward, entity.getYRot(), ActionMode.canDash(), false, false, true, ClimbRelease.NONE);
         }
-        var combat = ActionMotion.of(entity);
-        var stage = combat.giaction$attack();
-        int elapsed = entity.tickCount - movementUnlock + stage.recover;
-        if (stage.wave > 0 && elapsed <= stage.wave && combat.giaction$targetId() >= 0
-                && !combat.giaction$dashing() && entity.onGround()
-                && entity.level().getEntity(combat.giaction$targetId()) instanceof net.minecraft.world.entity.LivingEntity target
-                && target.isAlive()) {
-            facing = combat.giaction$facing();
-            double distance = target.position().subtract(entity.position()).horizontalDistance();
-            double stopDistance = stage == TravelerAttack.CHARGED ? 5.0 : 1.6 + target.getBbWidth() / 2;
-            double speed = elapsed == stage.wave ? 0 : Mth.clamp(distance - stopDistance, 0, 0.28);
-            Vec3 step = ActionMotion.forward(facing).scale(speed);
-            entity.setDeltaMovement(step.x, entity.getDeltaMovement().y, step.z);
+        var attackMotion = ActionMotion.of(entity);
+        if (attackMotion.giaction$targetId() >= 0 && attackMotion.giaction$attack().wave > 0) {
+            facing = attackMotion.giaction$facing();
         }
-        if (combat.giaction$attack() == TravelerAttack.PLUNGE
-                && !entity.onGround() && !entity.isInWater() && !entity.isInLava()) {
-            // Suspend travel during the draw without erasing the distance already fallen.
-            if (entity.tickCount < movementUnlock) {
-                entity.setDeltaMovement(Vec3.ZERO);
-                return true;
-            }
-            Vec3 velocity = entity.getDeltaMovement();
-            entity.setDeltaMovement(velocity.x * 0.55, Math.max(-1.65, Math.min(-0.35, velocity.y - 0.19)), velocity.z * 0.55);
-        }
+        if (SwordTravel.apply(entity, movementUnlock)) return true;
         return climb(entity) || glide(entity);
     }
 

@@ -2,10 +2,7 @@ package giaction.world;
 
 import giaction.GIAction;
 import giaction.artifact.ArtifactStat;
-import giaction.movement.TravelerAttack;
-import giaction.party.LightTalent;
-import giaction.party.PartyCharacter;
-import giaction.party.ServerParty;
+import giaction.party.PartyConfiguration;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
@@ -40,24 +37,11 @@ public final class CharacterHit extends DamageSource {
         }
     }
 
-    public static Attack normal(ServerPlayer player, TravelerAttack stage, boolean secondOrHigh) {
-        var party = ServerParty.combatParty(player);
-        var character = PartyCharacter.TRAVELER_LIGHT;
+    public static Attack normal(ServerPlayer player, PartyConfiguration party, double multiplier) {
+        var character = party.selected();
         var stats = party.stats(character);
-        String key = switch (stage) {
-            case HIT_1 -> "hit1";
-            case HIT_2 -> "hit2";
-            case HIT_3 -> "hit3";
-            case HIT_4 -> "hit4";
-            case HIT_5 -> "hit5";
-            case CHARGED -> "charged";
-            case PLUNGE -> "plunge";
-            case IMPACT -> "impact";
-            default -> throw new IllegalArgumentException(stage.name());
-        };
-        int rank = party.levels().talent(character, LightTalent.NORMAL);
         return new Attack(player, stats.total(ArtifactStat.ATK), stats.total(ArtifactStat.CRIT_RATE) / 100,
                 stats.total(ArtifactStat.CRIT_DMG) / 100, party.levels().level(character),
-                LightTalent.NORMAL.multiplier(key, rank, secondOrHigh), 0xFFFFFF);
+                multiplier, 0xFFFFFF);
     }
 }

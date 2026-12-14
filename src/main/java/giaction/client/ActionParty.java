@@ -1,6 +1,5 @@
 package giaction.client;
 
-import giaction.party.LightTalent;
 import giaction.party.PartyCharacter;
 import giaction.party.PartyConfiguration;
 import giaction.party.PartyNetwork;
@@ -135,11 +134,11 @@ final class ActionParty {
         }
 
         private long skillDuration() {
-            return character == PartyCharacter.TRAVELER_LIGHT ? LightTalent.SKILL.cooldownMillis() : SKILL_COOLDOWN;
+            return !character.kit().talents().isEmpty() ? character.kit().skill().cooldownMillis() : SKILL_COOLDOWN;
         }
 
         private long burstDuration() {
-            return character == PartyCharacter.TRAVELER_LIGHT ? LightTalent.BURST.cooldownMillis() : BURST_COOLDOWN;
+            return !character.kit().talents().isEmpty() ? character.kit().burst().cooldownMillis() : BURST_COOLDOWN;
         }
 
         Cooldown skillCooldown(long now) {

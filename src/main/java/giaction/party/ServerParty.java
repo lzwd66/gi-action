@@ -77,13 +77,14 @@ public final class ServerParty {
     }
 
     public static int swordTier(ServerPlayer player) {
-        var weapon = session(player).party.weapons().weapon(PartyCharacter.TRAVELER_LIGHT);
+        var party = session(player).party;
+        var weapon = party.weapons().weapon(party.selected());
         return WeaponProgress.of(weapon).definition().rarity();
     }
 
-    public static boolean lightTravelerActive(ServerPlayer player) {
+    public static boolean hasSwordCommon1(ServerPlayer player) {
         Session session = session(player);
-        return session != null && session.party.selected() == PartyCharacter.TRAVELER_LIGHT;
+        return session != null && session.party.selected().kit().swordCommon1() != null;
     }
 
     static void select(ServerPlayer player, int slot) {
@@ -139,20 +140,20 @@ public final class ServerParty {
         PartyNetwork.sendCharacterBalance(player, ArtifactBalance.funds(player), VanillaExperience.available(player));
     }
 
-    static void upgradeTalent(ServerPlayer player, LightTalent talent, int expectedLevel) {
-        if (!talent.upgradable()) return;
+    static void upgradeTalent(ServerPlayer player, PartyCharacter character, String talentId, int expectedLevel) {
+        var talent = character.kit().talents().stream().filter(t -> t.id().equals(talentId)).findFirst().orElse(null);
+        if (talent == null || !talent.upgradable()) return;
         Session session = session(player);
         if (session == null) {
             return;
         }
-        var character = PartyCharacter.TRAVELER_LIGHT;
         var levels = session.party.levels();
         int current = levels.talent(character, talent);
-        var price = LightTalent.upgradeFrom(current);
+        var price = character.kit().upgradeFrom(current);
         if (player.isAlive() && !player.isSpectator() && player.containerMenu == player.inventoryMenu
                 && levels.owns(character) && current == expectedLevel && price != null
                 && levels.progress(character).ascension() >= price.ascension()) {
-            var costs = CharacterMaterials.talentCosts(price);
+            var costs = price.items();
             var inventory = player.getInventory();
             if (costs.stream().allMatch(cost -> cost.owned(inventory) >= cost.amount())
                     && ArtifactBalance.spendFunds(player, price.funds())) {

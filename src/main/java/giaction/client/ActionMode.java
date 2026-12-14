@@ -5,7 +5,7 @@ import giaction.GIAction;
 import giaction.interaction.InteractionNetwork;
 import giaction.movement.MotionNetwork;
 import giaction.movement.ActionMotion;
-import giaction.movement.TravelerAttack;
+import giaction.attack.sword_common_1.SwordStage;
 import giaction.party.PartyCharacter;
 import giaction.party.PartyConfiguration;
 import giaction.party.PartyNetwork;
@@ -221,7 +221,7 @@ public final class ActionMode {
             if (!canAttack(mc)) {
                 attackPressed = -1;
             } else if (Util.getMillis() - attackPressed >= CHARGED_HOLD_MS) {
-                MotionNetwork.attack(TravelerAttack.Input.HOLD);
+                MotionNetwork.attack(SwordStage.Input.HOLD);
                 attackPressed = -1;
             }
         }
@@ -271,7 +271,7 @@ public final class ActionMode {
 
     private static boolean canAttack(Minecraft mc) {
         return showsInteractions(mc) && !cursorReleased && mc.isWindowActive()
-                && party.configuration().selected() == PartyCharacter.TRAVELER_LIGHT
+                && party.configuration().selected().kit().swordCommon1() != null
                 && !conflictsWithAction(mc.options.keyAttack);
     }
 
@@ -283,11 +283,11 @@ public final class ActionMode {
                 attackPressed = Util.getMillis();
             } else if (!mc.player.getAbilities().flying && !mc.player.isFallFlying()
                     && ActionMotion.clearsGround(mc.player, 2)) {
-                MotionNetwork.attack(TravelerAttack.Input.AIR);
+                MotionNetwork.attack(SwordStage.Input.AIR);
             }
         } else if (action == GLFW.GLFW_RELEASE && attackPressed >= 0) {
             MotionNetwork.attack(Util.getMillis() - attackPressed >= CHARGED_HOLD_MS
-                    ? TravelerAttack.Input.HOLD : TravelerAttack.Input.TAP);
+                    ? SwordStage.Input.HOLD : SwordStage.Input.TAP);
             attackPressed = -1;
         }
     }

@@ -1,7 +1,7 @@
-package giaction.client;
+package giaction.attack.sword_common_1.client;
 
 import com.mojang.blaze3d.vertex.VertexConsumer;
-import giaction.movement.TravelerAttack;
+import giaction.attack.sword_common_1.SwordStage;
 import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Matrix4f;
@@ -74,7 +74,7 @@ enum SwordArc {
         this.keys = keys;
     }
 
-    static SwordArc forAttack(TravelerAttack attack, boolean second) {
+    static SwordArc forAttack(SwordStage attack, boolean second) {
         return switch (attack) {
             case HIT_1 -> DROP;
             case HIT_2 -> RISE;

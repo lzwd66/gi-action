@@ -38,30 +38,11 @@ public record CharacterProgress(int level, int experience, int ascension) {
         }
     }
 
-    // The same level belongs to two different segments before and after ascension.
-    private static final int[][] LIGHT = {
-            {912, 2342, 18, 46, 57, 147, 0},
-            {3024, 4529, 59, 88, 190, 284, 0},
-            {5013, 5766, 98, 113, 315, 362, 6},
-            {6411, 7164, 125, 140, 402, 450, 12},
-            {7648, 8401, 149, 164, 480, 527, 12},
-            {8885, 9638, 174, 188, 558, 605, 18},
-            {10122, 10875, 198, 212, 635, 683, 24}
-    };
-
     public Attributes attributes(PartyCharacter character) {
-        if (character != PartyCharacter.TRAVELER_LIGHT || level == 0) {
-            return new Attributes(200 * level + 4000 * ascension, 20 * level + 40 * ascension,
-                    18 * level + 36 * ascension, 0);
-        }
-        int start = ascension == 0 ? 1 : CAPS[ascension - 1];
-        double t = (level - start) / (double) (cap() - start);
-        int[] row = LIGHT[ascension];
-        return new Attributes((int) Math.round(Mth.lerp(t, row[0], row[1])),
-                (int) Math.round(Mth.lerp(t, row[2], row[3])),
-                (int) Math.round(Mth.lerp(t, row[4], row[5])), row[6]);
+        return character.kit().attributes(this);
     }
 
+    public int segmentStart() { return ascension == 0 ? 1 : CAPS[ascension - 1]; }
     public int cap() { return CAPS[ascension]; }
     public boolean maxed() { return level == CharacterLevels.MAX_LEVEL; }
     public boolean canAscend() { return !maxed() && level == cap(); }

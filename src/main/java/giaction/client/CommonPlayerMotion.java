@@ -1,8 +1,9 @@
 package giaction.client;
 
+import giaction.attack.sword_common_1.client.SwordWaves;
 import giaction.GIAction;
 import giaction.movement.ActionMotion;
-import giaction.movement.TravelerAttack;
+import giaction.attack.sword_common_1.SwordStage;
 import net.minecraft.client.Minecraft;
 import net.minecraft.core.Direction;
 import net.minecraft.util.Mth;
@@ -52,7 +53,7 @@ public final class CommonPlayerMotion implements GeoAnimatable {
     private int glideCloseUntil;
     private int attackToken;
     private int releaseKneesUntil;
-    private TravelerAttack attack = TravelerAttack.NONE;
+    private SwordStage attack = SwordStage.NONE;
     private int attackAt;
     private boolean leftHanded;
     private boolean airborne;
@@ -146,20 +147,20 @@ public final class CommonPlayerMotion implements GeoAnimatable {
         // One synchronized stage drives both the pose and the temporary hand layer.
         var stage = motion.giaction$attack();
         if (dashing || wall != null || mantling || gliding || inWater || player.isInLava() || flying) {
-            stage = TravelerAttack.NONE;
+            stage = SwordStage.NONE;
         }
-        if (stage == TravelerAttack.IMPACT || attack == TravelerAttack.PLUNGE && player.onGround()) {
+        if (stage == SwordStage.IMPACT || attack == SwordStage.PLUNGE && player.onGround()) {
             landUntil = tick;
         }
-        if (stage == TravelerAttack.PLUNGE && player.onGround()) {
-            stage = TravelerAttack.NONE;
+        if (stage == SwordStage.PLUNGE && player.onGround()) {
+            stage = SwordStage.NONE;
         }
         boolean left = player.getMainArm() == HumanoidArm.LEFT;
-        if (stage != attack || (stage != TravelerAttack.NONE
+        if (stage != attack || (stage != SwordStage.NONE
                 && (left != leftHanded || attackToken != motion.giaction$attackData()))) {
             attackToken = motion.giaction$attackData();
             restart |= stage == attack;
-            if (stage == TravelerAttack.NONE) {
+            if (stage == SwordStage.NONE) {
                 releaseKneesUntil = tick + 2;
             } else {
                 glideCloseUntil = tick;
@@ -169,17 +170,8 @@ public final class CommonPlayerMotion implements GeoAnimatable {
         }
         leftHanded = left;
         int elapsed = tick - attackAt;
-        if (attack == TravelerAttack.IMPACT && elapsed == 0) {
-            LightWaves.impact(player, facing, local);
-        } else if (attack.wave > 0) {
-            // The authored sweeps reach the middle of the cut two ticks after onset.
-            if (elapsed == attack.wave - 2) {
-                LightWaves.cut(player, motion.giaction$targetId() >= 0 ? motion.giaction$facing() : facing, left, attack, false);
-            } else if (attack == TravelerAttack.CHARGED && elapsed == attack.wave + 1) {
-                LightWaves.cut(player, motion.giaction$targetId() >= 0 ? motion.giaction$facing() : facing, left, attack, true);
-            }
-        }
-        airborne = inAir && stage != TravelerAttack.IMPACT;
+        SwordWaves.tick(player, attack, elapsed, facing, left, local);
+        airborne = inAir && stage != SwordStage.IMPACT;
         boolean climbJump = local ? ClientActionMotion.isClimbJumping(player) : tick < climbJumpUntil;
         clip = select(player, step, mantling, climbJump, dashing);
         if (clip != previous && (clip == Clip.WALK || clip == Clip.RUN)) {
@@ -275,7 +267,7 @@ public final class CommonPlayerMotion implements GeoAnimatable {
         return Math.abs(turn) < 0.75F ? target : Mth.wrapDegrees(current + Mth.clamp(turn * 0.45F, -38, 38));
     }
 
-    static CommonPlayerMotion get(Player player) {
+    public static CommonPlayerMotion get(Player player) {
         return PLAYERS.get(player);
     }
 
@@ -285,21 +277,21 @@ public final class CommonPlayerMotion implements GeoAnimatable {
     }
 
     float kneeWeight(float partialTick) {
-        if (displaysGlider() || attack != TravelerAttack.NONE) {
+        if (displaysGlider() || attack != SwordStage.NONE) {
             return 1;
         }
         return Mth.clamp((releaseKneesUntil - tick - partialTick) / 2, 0, 1);
     }
 
-    boolean leftHanded() {
+    public boolean leftHanded() {
         return leftHanded;
     }
 
-    float attackTime(float partialTick) {
+    public float attackTime(float partialTick) {
         return tick - attackAt + partialTick;
     }
 
-    TravelerAttack attack() {
+    public SwordStage attack() {
         return attack;
     }
 
@@ -378,15 +370,15 @@ public final class CommonPlayerMotion implements GeoAnimatable {
         GLIDE(RawAnimation.begin().thenPlay(ANIMATION_PREFIX + "glide_open")
                 .thenLoop(ANIMATION_PREFIX + "glide"), 1, false),
         GLIDE_CLOSE("glide_close", 1, false, false),
-        HIT_1("light_hit_1", 1, false, false),
-        HIT_2("light_hit_2", 1, false, false),
-        HIT_3("light_hit_3", 1, false, false),
-        HIT_4("light_hit_4", 1, false, false),
-        HIT_5("light_hit_5", 1, false, false),
-        CHARGED("light_charged", 1, false, false),
-        PLUNGE_START("light_plunge_start", 1, false, false),
-        PLUNGE_LOOP("light_plunge_loop", 0, true, false),
-        IMPACT("light_plunge_land", 1, false, false);
+        HIT_1("sword_common_1.hit_1", 1, false, false),
+        HIT_2("sword_common_1.hit_2", 1, false, false),
+        HIT_3("sword_common_1.hit_3", 1, false, false),
+        HIT_4("sword_common_1.hit_4", 1, false, false),
+        HIT_5("sword_common_1.hit_5", 1, false, false),
+        CHARGED("sword_common_1.charged", 1, false, false),
+        PLUNGE_START("sword_common_1.plunge_start", 1, false, false),
+        PLUNGE_LOOP("sword_common_1.plunge_loop", 0, true, false),
+        IMPACT("sword_common_1.plunge_land", 1, false, false);
 
         private final RawAnimation animation;
         private final int transition;

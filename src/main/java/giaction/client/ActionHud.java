@@ -2,7 +2,6 @@ package giaction.client;
 
 import com.mojang.blaze3d.platform.Window;
 import giaction.GIAction;
-import giaction.party.LightTalent;
 import giaction.party.PartyCharacter;
 import giaction.world.HealthUnits;
 import net.minecraft.Util;
@@ -183,8 +182,8 @@ final class ActionHud {
         if (!selected) {
             boolean burstReady = member.burstReady(now);
             if (burstReady) {
-                if (member.character == PartyCharacter.TRAVELER_LIGHT) {
-                    tintedSprite(graphics, ActionTalentPanel.icon(LightTalent.BURST), 0, 0,
+                if (!member.character.kit().talents().isEmpty()) {
+                    tintedSprite(graphics, member.character.kit().burst().icon(), 0, 0,
                             target.x - 19, target.y + 1, 17, accent, 1);
                 } else {
                     tintedSprite(graphics, NEUTRAL_SKILLS, index, 1, target.x - 19, target.y + 1, 17, accent, 1);
@@ -213,8 +212,8 @@ final class ActionHud {
         int element = member.character.color();
         ResourceLocation texture = burst ? NEUTRAL_SKILLS : SKILLS;
         int tint = burst ? element : FULL_BRIGHTNESS;
-        if (member.character == PartyCharacter.TRAVELER_LIGHT) {
-            texture = ActionTalentPanel.icon(burst ? LightTalent.BURST : LightTalent.SKILL);
+        if (!member.character.kit().talents().isEmpty()) {
+            texture = (burst ? member.character.kit().burst() : member.character.kit().skill()).icon();
             tint = element;
         }
 

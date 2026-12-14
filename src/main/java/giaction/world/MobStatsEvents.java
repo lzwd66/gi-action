@@ -13,6 +13,7 @@ import net.minecraft.world.entity.Mob;
 import net.minecraft.world.entity.boss.enderdragon.EnderDragon;
 import net.minecraft.world.entity.boss.wither.WitherBoss;
 import net.minecraft.world.entity.monster.Enemy;
+import net.minecraft.world.entity.monster.Skeleton;
 import net.minecraft.world.entity.player.Player;
 import net.minecraftforge.event.entity.EntityJoinLevelEvent;
 import net.minecraftforge.event.entity.living.LivingEvent.LivingTickEvent;
@@ -66,6 +67,7 @@ public final class MobStatsEvents {
         if (owner instanceof LivingEntity living) {
             int attackerLevel = combatLevel(living);
             if (!(living instanceof Player)) amount *= MobStats.attackMultiplier(attackerLevel);
+            if (living instanceof Skeleton) amount /= 3.0;
             if (victim instanceof ServerPlayer player) {
                 var party = ServerParty.combatParty(player);
                 var character = ActionMotion.of(player).giaction$active() ? party.selected() : PartyCharacter.TRAVELER_LIGHT;

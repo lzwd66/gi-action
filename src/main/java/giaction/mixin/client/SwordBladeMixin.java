@@ -1,7 +1,7 @@
 package giaction.mixin.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
-import giaction.client.TravelerBlade;
+import giaction.attack.sword_common_1.client.SwordBlade;
 import net.minecraft.client.model.PlayerModel;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.renderer.ItemInHandRenderer;
@@ -16,7 +16,7 @@ import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 @Mixin(ItemInHandLayer.class)
-abstract class TravelerBladeMixin {
+abstract class SwordBladeMixin {
     @Shadow @Final private ItemInHandRenderer itemInHandRenderer;
 
     @Inject(method = "render(Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;ILnet/minecraft/world/entity/LivingEntity;FFFFFF)V",
@@ -25,7 +25,7 @@ abstract class TravelerBladeMixin {
                                 float stride, float strength, float frame, float age, float yaw, float pitch, CallbackInfo ci) {
         if (entity instanceof AbstractClientPlayer player
                 && ((ItemInHandLayer<?, ?>) (Object) this).getParentModel() instanceof PlayerModel<?> model
-                && TravelerBlade.draw(player, model, itemInHandRenderer, pose, buffers, light, frame)) {
+                && SwordBlade.draw(player, model, itemInHandRenderer, pose, buffers, light, frame)) {
             ci.cancel();
         }
     }

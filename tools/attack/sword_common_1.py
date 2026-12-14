@@ -1,12 +1,11 @@
-"""Author the light traveler's poses in ticks and solve two-link legs at each ground pose."""
+"""Author sword_common_1 poses in ticks and solve two-link legs at each ground pose."""
 import json
 from math import acos, atan2, degrees, hypot
 from pathlib import Path
 
-path = Path(__file__).resolve().parents[1] / 'src/main/resources/assets/giaction/animations/player/common.animation.json'
-prefix = 'animation.player.common.light_'
-raw = path.read_text(encoding='utf8')
-base = raw.split(',\n    "' + prefix)[0].removesuffix('\n  }\n}\n')
+path = Path(__file__).resolve().parents[2] / 'src/main/resources/assets/giaction/animations/attack/sword_common_1.animation.json'
+prefix = 'animation.player.common.sword_common_1.'
+path.parent.mkdir(parents=True, exist_ok=True)
 clips = {}
 
 # torso yaw, lean, roll, sword shoulder xyz, counter-arm x and spread, hip drop and drift
@@ -40,7 +39,7 @@ def pose(params, air=False):
 
 # Carry velocity through the blade's pass instead of easing to a stop mid-cut.
 strike = {'hit_1': (4,6), 'hit_2': (3,5), 'hit_3': (5,), 'hit_4': (4,6),
-          'hit_5': (10,12), 'charged': (5,6,8,10)}
+          'hit_5': (10,12), 'charged': (4,5,7,9)}
 
 def clip(name, frames, loop=False):
     tracks = {}
@@ -59,11 +58,9 @@ clip('hit_2',[(0,low),(1,finish),(3,(-4,6,-3,-86,0,25,13,65,1.9,-.8)),(5,reverse
 clip('hit_3',[(0,high),(3,(62,4,14,-68,64,68,-83,16,2.4,1.7)),(5,(-19,23,-7,-110,15,7,42,51,2.8,-2.2)),(7,(-48,24,-9,-104,-29,12,40,61,2.6,-1.7)),(11,cross),(16,low),(21,cross)])
 clip('hit_4',[(0,cross),(2,(-80,10,-4,-85,-39,30,43,71,2.8,-1)),(4,(2,8,1,-88,4,36,-38,65,1.7,0)),(6,(68,6,5,-92,42,39,-57,45,1.6,.4)),(12,crown),(17,high),(23,crown)])
 clip('hit_5',[(0,crown),(5,(59,6,9,-102,44,48,-86,25,2.1,1)),(8,(82,12,5,-91,61,40,-93,22,3,1.3)),(10,(1,12,0,-88,2,31,11,70,2.8,-1)),(12,(-76,16,-5,-84,-52,29,56,79,3.4,-1.7)),(17,finish),(23,low),(28,guard),(33,rest)])
-clip('charged',[(0,guard),(3,(72,22,19,-103,56,52,-86,34,3,1.6)),(5,snap),(6,(-70,13,-9,-56,-45,32,22,74,3,-1)),(8,(0,8,2,-92,0,32,-15,67,2.1,0)),(10,reverse),(17,high),(22,(41,12,7,-47,61,69,-40,28,1.3,.5)),(27,guard),(32,rest)])
+clip('charged',[(0,guard),(2,(72,22,19,-103,56,52,-86,34,3,1.6)),(4,snap),(5,(-70,13,-9,-56,-45,32,22,74,3,-1)),(7,(0,8,2,-92,0,32,-15,67,2.1,0)),(9,reverse),(16,high),(21,(41,12,7,-47,61,69,-40,28,1.3,.5)),(26,guard),(31,rest)])
 clip('plunge_start',[(0,guard),(2,(40,4,-14,-129,43,41,-89,54,0,0)),(4,(24,17,-5,-68,32,18,-131,61,0,0)),(6,plunge)])
 clip('plunge_loop',[(0,plunge),(4,(4,34,4,-31,21,10,-159,68,0,0)),(8,plunge)],True)
 clip('plunge_land',[(0,plunge),(2,(-23,50,-17,-51,-14,15,48,75,5.3,-2)),(5,(-32,39,-13,-46,-25,19,33,62,4,-1)),(9,(-21,44,-9,-48,-17,15,25,54,4.3,-1.3)),(15,low),(22,guard),(28,rest)])
-parts = [json.dumps(k)+': '+json.dumps(v,ensure_ascii=False, separators=(',',':')) for k,v in clips.items()]
-out = base + ',\n    ' + ',\n    '.join(parts) + '\n  }\n}\n'
-assert len(json.loads(out)['animations']) == 31
-path.write_text(out,encoding='utf8',newline='\n')
+assert len(clips) == 9
+path.write_text(json.dumps({'animations': clips}, indent=2) + '\n', encoding='utf8', newline='\n')

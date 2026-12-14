@@ -1,10 +1,10 @@
-package giaction.client;
+package giaction.attack.sword_common_1.client;
 
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import giaction.GIAction;
 import giaction.party.PartyCharacter;
 import giaction.movement.ActionMotion;
-import giaction.movement.TravelerAttack;
+import giaction.attack.sword_common_1.SwordStage;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.RenderType;
@@ -24,7 +24,7 @@ import java.util.Map;
 import java.util.WeakHashMap;
 
 @Mod.EventBusSubscriber(modid = GIAction.MOD_ID, value = Dist.CLIENT)
-public final class LightWaves {
+public final class SwordWaves {
     private record Plume(org.joml.Vector3f tip, float time, int tint) {}
     private static final List<Plume> PLUMES = new ArrayList<>();
 
@@ -37,7 +37,7 @@ public final class LightWaves {
     private static ClientLevel level;
     private static long impact = -100;
 
-    private LightWaves() {}
+    private SwordWaves() {}
 
     private static final Map<Player, PartyCharacter> INFUSIONS = new WeakHashMap<>();
 
@@ -65,7 +65,22 @@ public final class LightWaves {
         return color;
     }
 
-    static void impact(Player player, float facing, boolean local) {
+    public static void tick(Player player, SwordStage attack, int elapsed, float facing, boolean left, boolean local) {
+        var motion = ActionMotion.of(player);
+        float aim = motion.giaction$targetId() >= 0 ? motion.giaction$facing() : facing;
+        if (attack == SwordStage.IMPACT && elapsed == 0) {
+            impact(player, facing, local);
+        } else if (attack.wave > 0) {
+            // The authored sweeps reach the middle of the cut two ticks after onset.
+            if (elapsed == attack.wave - 2) {
+                cut(player, aim, left, attack, false);
+            } else if (attack == SwordStage.CHARGED && elapsed == attack.lastHitTick() - 2) {
+                cut(player, aim, left, attack, true);
+            }
+        }
+    }
+
+    private static void impact(Player player, float facing, boolean local) {
         if (player.isInvisible() || player.level() != Minecraft.getInstance().level) return;
         bind();
         long now = level.getGameTime();
@@ -75,7 +90,7 @@ public final class LightWaves {
                 now, tint(player), null));
     }
 
-    static void cut(Player player, float facing, boolean left, TravelerAttack attack, boolean second) {
+    private static void cut(Player player, float facing, boolean left, SwordStage attack, boolean second) {
         if (player.isInvisible() || player.level() != Minecraft.getInstance().level) return;
         bind();
         Vec3 front = ActionMotion.forward(facing);

@@ -15,7 +15,7 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
-final class WeaponPreview {
+public final class WeaponPreview {
     private static final ResourceLocation BOOK_TEXTURE =
             ResourceLocation.withDefaultNamespace("textures/entity/enchanting_table_book.png");
     private static final BookModel BOOK = new BookModel(BookModel.createBodyLayer().bakeRoot());
@@ -35,7 +35,7 @@ final class WeaponPreview {
         return weapon.getHoverName().copy().withStyle(style -> style.withColor(color).withBold(true));
     }
 
-    static ItemStack sword(int rarity) {
+    public static ItemStack sword(int rarity) {
         return SWORDS[Math.max(0, Math.min(4, rarity - 1))].getDefaultInstance();
     }
 

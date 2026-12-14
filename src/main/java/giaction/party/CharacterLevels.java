@@ -1,14 +1,16 @@
 package giaction.party;
 
+import giaction.character.Talent;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
 
 import java.util.Arrays;
 import java.util.EnumMap;
+import java.util.HashMap;
 import java.util.Map;
 
 public record CharacterLevels(Map<PartyCharacter, CharacterProgress> values,
-                              Map<PartyCharacter, Map<LightTalent, Integer>> talents) {
+                              Map<PartyCharacter, Map<Talent, Integer>> talents) {
     public static final int DEFAULT_LEVEL = 1;
     public static final int MAX_LEVEL = 90;
     private static final CharacterProgress DEFAULT_PROGRESS = new CharacterProgress(DEFAULT_LEVEL, 0, 0);
@@ -16,20 +18,20 @@ public record CharacterLevels(Map<PartyCharacter, CharacterProgress> values,
 
     public CharacterLevels {
         values = Map.copyOf(values);
-        var copy = new EnumMap<PartyCharacter, Map<LightTalent, Integer>>(PartyCharacter.class);
+        var copy = new EnumMap<PartyCharacter, Map<Talent, Integer>>(PartyCharacter.class);
         talents.forEach((character, levels) -> copy.put(character, Map.copyOf(levels)));
         talents = Map.copyOf(copy);
     }
 
-    public int talent(PartyCharacter character, LightTalent talent) {
+    public int talent(PartyCharacter character, Talent talent) {
         return talents.getOrDefault(character, Map.of()).getOrDefault(talent, 1);
     }
 
-    CharacterLevels upgrade(PartyCharacter character, LightTalent talent) {
-        var levels = new EnumMap<LightTalent, Integer>(LightTalent.class);
+    CharacterLevels upgrade(PartyCharacter character, Talent talent) {
+        var levels = new HashMap<Talent, Integer>();
         levels.putAll(talents.getOrDefault(character, Map.of()));
         levels.put(talent, talent(character, talent) + 1);
-        var updated = new EnumMap<PartyCharacter, Map<LightTalent, Integer>>(PartyCharacter.class);
+        var updated = new EnumMap<PartyCharacter, Map<Talent, Integer>>(PartyCharacter.class);
         updated.putAll(talents);
         updated.put(character, levels);
         return new CharacterLevels(values, updated);
@@ -63,17 +65,17 @@ public record CharacterLevels(Map<PartyCharacter, CharacterProgress> values,
 
     static CharacterLevels load(CompoundTag tag) {
         Map<PartyCharacter, CharacterProgress> values = new EnumMap<>(PartyCharacter.class);
-        var talents = new EnumMap<PartyCharacter, Map<LightTalent, Integer>>(PartyCharacter.class);
+        var talents = new EnumMap<PartyCharacter, Map<Talent, Integer>>(PartyCharacter.class);
         CompoundTag progress = tag.getCompound("Progress");
         for (PartyCharacter character : PartyCharacter.values()) {
             if (tag.contains(character.id(), Tag.TAG_INT)) {
                 CompoundTag entry = progress.getCompound(character.id());
-                if (character == PartyCharacter.TRAVELER_LIGHT) {
+                if (!character.kit().talents().isEmpty()) {
                     var saved = entry.getCompound("Talents");
-                    var learned = new EnumMap<LightTalent, Integer>(LightTalent.class);
-                    for (var talent : LightTalent.values()) {
+                    var learned = new HashMap<Talent, Integer>();
+                    for (var talent : character.kit().talents()) {
                         if (!talent.upgradable()) continue;
-                        learned.put(talent, Math.max(1, Math.min(LightTalent.MAX, saved.getInt(talent.id()))));
+                        learned.put(talent, Math.max(1, Math.min(Talent.MAX, saved.getInt(talent.id()))));
                     }
                     talents.put(character, learned);
                 }

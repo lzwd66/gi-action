@@ -1,5 +1,6 @@
 package giaction.movement;
 
+import giaction.attack.sword_common_1.SwordStage;
 import giaction.GIAction;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraftforge.network.NetworkDirection;
@@ -31,14 +32,14 @@ public final class MotionNetwork {
                         buffer.readEnum(ClimbRelease.class)))
                 .consumerMainThread((input, context) -> ServerActionMotion.receive(context.get().getSender(), input))
                 .add();
-        CHANNEL.messageBuilder(TravelerAttack.Input.class, 1, NetworkDirection.PLAY_TO_SERVER)
+        CHANNEL.messageBuilder(SwordStage.Input.class, 1, NetworkDirection.PLAY_TO_SERVER)
                 .encoder((input, buffer) -> buffer.writeEnum(input))
-                .decoder(buffer -> buffer.readEnum(TravelerAttack.Input.class))
+                .decoder(buffer -> buffer.readEnum(SwordStage.Input.class))
                 .consumerMainThread((input, context) -> ServerActionMotion.attack(context.get().getSender(), input))
                 .add();
     }
 
-    public static void attack(TravelerAttack.Input input) {
+    public static void attack(SwordStage.Input input) {
         CHANNEL.sendToServer(input);
     }
 

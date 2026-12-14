@@ -4,7 +4,6 @@ import giaction.party.PartyCharacter;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.inventory.tooltip.TooltipRenderUtil;
-import net.minecraft.client.renderer.LightTexture;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.Style;
 import net.minecraft.util.FormattedCharSequence;
@@ -18,11 +17,8 @@ import java.util.regex.Pattern;
 /** Rich text confined to talent and constellation descriptions. {term} is local to the character. */
 final class CharacterText {
     private static final int LINK = 0xFFF6AE;
-    private static final String GLOW = "glow:";
-    private static final Pattern TOKEN = Pattern.compile(
-            "\\{([a-z_]+)}|(?:范围)?(光界力|[火水风雷冰草岩])(?:元素)?(?:范围伤害|伤害|斩击|附魔|护盾|抗性)?"
-            + "|\\b(?:AoE )?(Light-Realm|Pyro|Hydro|Anemo|Electro|Cryo|Dendro|Geo)"
-            + "(?: (?:Elemental )?(?:AoE DMG|DMG|Slash|Infusion|Shield|RES))?\\b");
+    // Leave explicit element spans intact, including spans containing a single English word.
+    private static final Pattern TOKEN = Pattern.compile("⟡[a-z]+\\{[^{}]*}|\\{([a-z_]+)}");
     private final String prefix;
     private final List<Popup> popups = new ArrayList<>();
     private String hovered;
@@ -36,52 +32,26 @@ final class CharacterText {
         hovered = null;
     }
 
-    private static PartyCharacter element(String name) {
-        return switch (name) {
-            case "火", "Pyro" -> PartyCharacter.PYRO;
-            case "水", "Hydro" -> PartyCharacter.HYDRO;
-            case "风", "Anemo" -> PartyCharacter.ANEMO;
-            case "雷", "Electro" -> PartyCharacter.ELECTRO;
-            case "冰", "Cryo" -> PartyCharacter.CRYO;
-            case "草", "Dendro" -> PartyCharacter.DENDRO;
-            case "岩", "Geo" -> PartyCharacter.GEO;
-            default -> PartyCharacter.TRAVELER_LIGHT;
-        };
-    }
-
-    private Component format(String value, String link) {
+    private Component format(String value) {
         var result = Component.empty();
-        Style base = link.isEmpty() ? Style.EMPTY : Style.EMPTY.withUnderlined(true).withColor(LINK).withInsertion(link);
         var match = TOKEN.matcher(value);
         int start = 0;
         while (match.find()) {
-            if (match.start() > start) {
-                result.append(Component.literal(value.substring(start, match.start())).setStyle(base));
-            }
             String term = match.group(1);
-            if (term != null && link.isEmpty()) {
-                result.append(format(Component.translatable(prefix + term).getString(), term));
-            } else if (term == null) {
-                var type = element(match.group(2) != null ? match.group(2) : match.group(3));
-                Style style = base;
-                if (type == PartyCharacter.TRAVELER_LIGHT) {
-                    if (link.isEmpty()) style = style.withColor(0xFFFBE1);
-                    style = style.withInsertion(GLOW + link);
-                } else if (link.isEmpty()) {
-                    style = style.withColor(type.color() & 0xFFFFFF);
-                }
-                result.append(Component.literal(match.group()).setStyle(style));
-            }
+            if (term == null) continue;
+            if (match.start() > start) result.append(value.substring(start, match.start()));
+            var link = Style.EMPTY.withUnderlined(true).withColor(LINK).withInsertion(term);
+            result.append(Component.translatable(prefix + term).setStyle(link));
             start = match.end();
         }
-        return result.append(Component.literal(value.substring(start)).setStyle(base));
+        return result.append(value.substring(start));
     }
 
     int paragraph(GuiGraphics g, Font font, Component value, int x, int y, int width, int color,
-                  int mx, int my, long now) {
+                  int mx, int my) {
         hovered = null;
-        for (var line : font.split(format(value.getString(), ""), width)) {
-            drawLine(g, font, line, x, y, color, now);
+        for (var line : font.split(format(value.getString()), width)) {
+            g.drawString(font, line, x, y, color);
             String term = hit(font, line, x, y, mx, my);
             if (term != null) hovered = term;
             y += font.lineHeight + 3;
@@ -93,43 +63,11 @@ final class CharacterText {
         if (my < y || my > y + font.lineHeight || mx < x || mx >= x + font.width(line)) return null;
         var style = font.getSplitter().componentStyleAtWidth(line, mx - x);
         if (style == null || !style.isUnderlined()) return null;
-        String key = style.getInsertion();
-        return key != null && key.startsWith(GLOW) ? key.substring(GLOW.length()) : key;
-    }
-
-    private static void drawLine(GuiGraphics g, Font font, FormattedCharSequence line,
-                                 int x, int y, int color, long now) {
-        // Use the actual wrapped glyph positions, including fragments on either side of a line break.
-        g.pose().pushPose();
-        g.pose().translate(0, 0, -1);
-        float[] offset = {0};
-        line.accept((index, style, code) -> {
-            var glyph = FormattedCharSequence.codepoint(code, style);
-            if (style.getInsertion() != null && style.getInsertion().startsWith(GLOW)) {
-                float phase = (now % 2400) / 2400F;
-                for (int ring = 0; ring < 2; ring++) {
-                    float t = (phase + ring * 0.5F) % 1;
-                    float r = 0.35F + 2.45F * t;
-                    int alpha = Math.round((color >>> 24) * 0.26F * (1 - t * t));
-                    if (alpha < 4) continue;
-                    var mask = FormattedCharSequence.codepoint(code, Style.EMPTY);
-                    for (int i = 0; i < 8; i++) {
-                        float angle = i * Mth.PI / 4;
-                        font.drawInBatch(mask, x + offset[0] + r * Mth.cos(angle), y + r * Mth.sin(angle),
-                                (alpha << 24) | 0xFFFFFF, false, g.pose().last().pose(), g.bufferSource(),
-                                Font.DisplayMode.NORMAL, 0, LightTexture.FULL_BRIGHT);
-                    }
-                }
-            }
-            offset[0] += font.getSplitter().stringWidth(glyph);
-            return true;
-        });
-        g.pose().popPose();
-        g.drawString(font, line, x, y, color);
+        return style.getInsertion();
     }
 
     // Anchor each tooltip until the pointer leaves it, so references inside a definition also work.
-    void renderTips(GuiGraphics g, Font font, int mx, int my, int width, int height, long now) {
+    void renderTips(GuiGraphics g, Font font, int mx, int my, int width, int height) {
         int parent = popups.size() - 1;
         while (parent >= 0 && !popups.get(parent).contains(mx, my)) parent--;
         String next = parent < 0 ? hovered : popups.get(parent).hit(font, mx, my);
@@ -150,7 +88,7 @@ final class CharacterText {
             g.pose().translate(tip.x, tip.y, 2);
             g.pose().scale(tip.scale, tip.scale, 1);
             for (int i = 0; i < tip.lines.size(); i++) {
-                drawLine(g, font, tip.lines.get(i), 0, tip.top(i), i == 0 ? 0xFFFFF6AE : 0xFFF4F1EC, now);
+                g.drawString(font, tip.lines.get(i), 0, tip.top(i), i == 0 ? 0xFFFFF6AE : 0xFFF4F1EC);
             }
             g.pose().popPose();
         }
@@ -161,8 +99,8 @@ final class CharacterText {
         int available = Math.max(mx, width - mx) - 19;
         int limit = Math.min(310, Math.max(185, available));
         var lines = new ArrayList<FormattedCharSequence>();
-        lines.addAll(font.split(format(Component.translatable(prefix + key).getString(), ""), limit));
-        lines.addAll(font.split(format(Component.translatable(prefix + key + ".body").getString(), ""), limit));
+        lines.addAll(font.split(format(Component.translatable(prefix + key).getString()), limit));
+        lines.addAll(font.split(format(Component.translatable(prefix + key + ".body").getString()), limit));
         int w = lines.stream().mapToInt(font::width).max().orElse(1);
         int h = lines.size() * 12 + 2;
         float scale = Math.min(1, Math.min((height - 16F) / h, available / (float) w));

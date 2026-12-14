@@ -11,6 +11,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.entity.player.Player;
 import org.joml.Matrix4f;
 import org.joml.Vector3f;
+import software.bernie.geckolib.cache.GeckoLibCache;
 import software.bernie.geckolib.cache.object.GeoBone;
 import software.bernie.geckolib.constant.DataTickets;
 import software.bernie.geckolib.core.animation.Animation;
@@ -32,6 +33,8 @@ import java.util.WeakHashMap;
 public final class CommonPlayerRig extends GeoModel<CommonPlayerMotion> {
     private static final ResourceLocation RIG =
             ResourceLocation.fromNamespaceAndPath(GIAction.MOD_ID, "geo/player/common.geo.json");
+    private static final ResourceLocation SWORD_COMMON_1 = ResourceLocation.fromNamespaceAndPath(
+            GIAction.MOD_ID, "animations/attack/sword_common_1.animation.json");
     private static final ResourceLocation ANIMATIONS =
             ResourceLocation.fromNamespaceAndPath(GIAction.MOD_ID, "animations/player/common.animation.json");
     private static final String CLIMB_UP = "animation.player.common.climb_up";
@@ -147,9 +150,10 @@ public final class CommonPlayerRig extends GeoModel<CommonPlayerMotion> {
 
     @Override
     public Animation getAnimation(CommonPlayerMotion motion, String name) {
-        if (motion.leftHanded() && name.startsWith("animation.player.common.light_")) {
-            var source = super.getAnimation(motion, name);
-            return source == null ? null : mirrored.computeIfAbsent(source, CommonPlayerRig::mirror);
+        if (name.startsWith("animation.player.common.sword_common_1.")) {
+            var clips = GeckoLibCache.getBakedAnimations().get(SWORD_COMMON_1);
+            Animation source = clips == null ? null : clips.getAnimation(name);
+            return source == null || !motion.leftHanded() ? source : mirrored.computeIfAbsent(source, CommonPlayerRig::mirror);
         }
         if (!CLIMB_DOWN.equals(name)) {
             return super.getAnimation(motion, name);

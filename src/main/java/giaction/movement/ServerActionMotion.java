@@ -1,5 +1,7 @@
 package giaction.movement;
 
+import giaction.attack.sword_common_1.SwordTargeting;
+import giaction.attack.sword_common_1.SwordStage;
 import giaction.GIAction;
 import giaction.interaction.InteractionNetwork;
 import giaction.party.ServerParty;
@@ -109,7 +111,7 @@ public final class ServerActionMotion {
     }
 
     private static void tryGlide(ServerPlayer player, ActionMotion motion, Session session) {
-        if (motion.giaction$attack() != TravelerAttack.PLUNGE && motion.giaction$stamina() > 0 && ActionMotion.canGlide(player, true)) {
+        if (motion.giaction$attack() != SwordStage.PLUNGE && motion.giaction$stamina() > 0 && ActionMotion.canGlide(player, true)) {
             motion.giaction$setDashing(false);
             motion.giaction$setGliding(true);
             session.fastClimb = true;
@@ -139,30 +141,33 @@ public final class ServerActionMotion {
     }
 
     private static boolean canAttack(ServerPlayer player, ActionMotion motion) {
-        return motion.giaction$active() && ServerParty.lightTravelerActive(player)
+        return motion.giaction$active() && ServerParty.hasSwordCommon1(player)
                 && !InteractionNetwork.hotbarVisible(player) && player.containerMenu == player.inventoryMenu
                 && player.isAlive() && !player.isSpectator() && !player.isPassenger() && !player.isSleeping()
                 && !player.isInWater() && !player.isInLava() && !player.getAbilities().flying && !player.isFallFlying()
                 && motion.giaction$wall() == null && !motion.giaction$mantling();
     }
 
-    static void attack(ServerPlayer player, TravelerAttack.Input request) {
+    static void attack(ServerPlayer player, SwordStage.Input request) {
         if (player == null) return;
         var motion = ActionMotion.of(player);
-        if (!canAttack(player, motion) || motion.giaction$attack() == TravelerAttack.PLUNGE) return;
+        if (!canAttack(player, motion) || motion.giaction$attack() == SwordStage.PLUNGE) return;
         var session = SESSIONS.computeIfAbsent(player, ignored -> new Session());
         int now = player.server.getTickCount();
-        if (request == TravelerAttack.Input.AIR) {
+        if (request == SwordStage.Input.AIR) {
             if (player.onGround() || !ActionMotion.clearsGround(player, 2)) return;
             interruptDash(player, motion, session);
             motion.giaction$setGliding(false);
             session.resetHold();
-            startAttack(player, session, TravelerAttack.PLUNGE, now);
-        } else if (player.onGround() && now + 2 >= session.unlockAt) {
-            if (request == TravelerAttack.Input.HOLD && motion.giaction$stamina() < ActionStamina.CHARGED_COST) return;
+            startAttack(player, session, SwordStage.PLUNGE, now);
+        } else if (player.onGround()) {
+            var stage = motion.giaction$attack();
+            boolean charged = request == SwordStage.Input.HOLD;
+            boolean inRecovery = stage != SwordStage.NONE && now - session.attackStarted >= stage.lastHitTick();
+            if (now + 2 < session.unlockAt && !(charged && inRecovery)) return;
             interruptDash(player, motion, session);
             session.buffered = request;
-            session.expires = now + 2;
+            session.expires = charged ? Math.max(session.unlockAt, now + 2) : now + 2;
         }
     }
 
@@ -179,7 +184,7 @@ public final class ServerActionMotion {
         session.dashSpeed = null;
     }
 
-    private static void startAttack(ServerPlayer player, Session session, TravelerAttack next, int now) {
+    private static void startAttack(ServerPlayer player, Session session, SwordStage next, int now) {
         session.buffered = null;
         session.unlockAt = now + next.recover;
         session.attackUntil = now + next.duration;
@@ -188,65 +193,65 @@ public final class ServerActionMotion {
         motion.giaction$setTargetId(-1);
         if (next.wave > 0) {
             session.weapon = ServerParty.weaponType(player);
-            CombatTargeting.aim(player, session.weapon, true);
+            SwordTargeting.aim(player, session.weapon, true);
         }
         motion.giaction$setAttack(next, ServerParty.swordTier(player));
-        if (next == TravelerAttack.PLUNGE) {
+        if (next == SwordStage.PLUNGE) {
             session.plungeY = player.getY();
             session.plungeBox = player.getBoundingBox();
             session.plungeHits.clear();
-        } else if (next == TravelerAttack.IMPACT) {
-            CombatTargeting.strike(player, next, session.plungeY - player.getY() >= 5);
+        } else if (next == SwordStage.IMPACT) {
+            SwordTargeting.strike(player, next, session.plungeY - player.getY() >= 5);
         }
     }
 
     public static void cancelAttack(ServerPlayer player) {
         ActionMotion.of(player).giaction$setTargetId(-1);
-        ActionMotion.of(player).giaction$setAttack(TravelerAttack.NONE, 0);
+        ActionMotion.of(player).giaction$setAttack(SwordStage.NONE, 0);
         var session = SESSIONS.get(player);
         if (session != null) session.clearAttack();
     }
 
     private static void tickAttack(ServerPlayer player, ActionMotion motion, Session session, int now) {
         var stage = motion.giaction$attack();
-        if (stage == TravelerAttack.NONE && session.buffered == null) return;
+        if (stage == SwordStage.NONE && session.buffered == null) return;
         if (!canAttack(player, motion) || motion.giaction$dashing() || motion.giaction$gliding()) {
             cancelAttack(player);
             return;
         }
-        if (stage == TravelerAttack.PLUNGE) {
+        if (stage == SwordStage.PLUNGE) {
             if (session.plungeBox != null && player.getY() < session.plungeBox.minY) {
-                CombatTargeting.plunge(player, session.plungeBox, session.plungeHits);
+                SwordTargeting.plunge(player, session.plungeBox, session.plungeHits);
             }
             session.plungeBox = player.getBoundingBox();
-            if (player.onGround()) startAttack(player, session, TravelerAttack.IMPACT, now);
+            if (player.onGround()) startAttack(player, session, SwordStage.IMPACT, now);
             return;
         }
-        if (!player.onGround() && (stage != TravelerAttack.IMPACT
+        if (!player.onGround() && (stage != SwordStage.IMPACT
                 || player.level().noCollision(player, player.getBoundingBox().move(0, -0.05, 0)))) {
             cancelAttack(player);
             return;
         }
         int elapsed = now - session.attackStarted;
         if (stage.wave > 0) {
-            if (elapsed <= stage.wave) CombatTargeting.aim(player, session.weapon, false);
-            if (elapsed == stage.wave || stage == TravelerAttack.CHARGED && elapsed == stage.wave + 3) {
-                CombatTargeting.strike(player, stage, elapsed == stage.wave + 3);
+            if (elapsed <= stage.wave) SwordTargeting.aim(player, session.weapon, false);
+            boolean secondCut = stage == SwordStage.CHARGED && elapsed == stage.lastHitTick();
+            if (elapsed == stage.wave || secondCut) {
+                SwordTargeting.strike(player, stage, secondCut);
             }
         }
         if (now < session.unlockAt) return;
         var request = session.buffered;
         session.buffered = null;
         if (request != null && now <= session.expires) {
-            if (request == TravelerAttack.Input.TAP) {
-                startAttack(player, session, stage.nextHit(), now);
-                return;
-            }
-            if (motion.giaction$stamina() >= ActionStamina.CHARGED_COST
-                    && spendStamina(motion, session, ActionStamina.CHARGED_COST, now)) {
-                startAttack(player, session, TravelerAttack.CHARGED, now);
-                return;
-            }
+            // Resolve a buffered hold at execution time, after any stamina recovery.
+            var template = ServerParty.combatParty(player).selected().kit().swordCommon1();
+            SwordStage next = template.resolve(stage, request, points -> {
+                int cost = ActionStamina.units(points);
+                return motion.giaction$stamina() >= cost && spendStamina(motion, session, cost, now);
+            });
+            startAttack(player, session, next, now);
+            return;
         }
         if (now >= session.attackUntil || session.input != null
                 && (session.input.forward() != 0 || session.input.strafe() != 0)) {
@@ -521,7 +526,7 @@ public final class ServerActionMotion {
         private final java.util.Set<Integer> plungeHits = new java.util.HashSet<>();
         private giaction.weapon.WeaponDefinition.Type weapon;
         private int unlockAt, expires;
-        private TravelerAttack.Input buffered;
+        private SwordStage.Input buffered;
         private int recoverAt;
         private int climbJumpUntil;
         private Vec3 climbPosition;

@@ -1,7 +1,7 @@
 package giaction.mixin;
 
 import giaction.movement.ActionMotion;
-import giaction.movement.TravelerAttack;
+import giaction.attack.sword_common_1.SwordStage;
 import giaction.world.MobStats;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.Tag;
@@ -131,9 +131,9 @@ abstract class LivingMobStatsMixin implements MobStats {
 
         int featherFalling = EnchantmentHelper.getEnchantmentLevel(Enchantments.FALL_PROTECTION, entity);
         // The server may already have entered IMPACT when the landing packet settles fall damage.
-        TravelerAttack attack = entity instanceof Player player
-                ? ActionMotion.of(player).giaction$attack() : TravelerAttack.NONE;
-        boolean plunge = attack == TravelerAttack.PLUNGE || attack == TravelerAttack.IMPACT;
+        SwordStage attack = entity instanceof Player player
+                ? ActionMotion.of(player).giaction$attack() : SwordStage.NONE;
+        boolean plunge = attack == SwordStage.PLUNGE || attack == SwordStage.IMPACT;
         double fraction = plunge ? Math.min(0.5, Math.max(0, distance - 20.0) * 0.025)
                 : Math.max(0, distance - 10.0) * 0.05;
         fraction *= Math.pow(0.8, featherFalling);

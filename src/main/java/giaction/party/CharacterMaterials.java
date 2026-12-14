@@ -20,12 +20,12 @@ public final class CharacterMaterials {
     private static final RegistryObject<Item> A4 = material("a4");
     private static final RegistryObject<Item> B = material("b");
     private static final RegistryObject<Item> C = material("c");
-    private static final RegistryObject<Item> O = material("o");
-    private static final RegistryObject<Item> D1 = material("d1");
-    private static final RegistryObject<Item> D2 = material("d2");
-    private static final RegistryObject<Item> D3 = material("d3");
+    public static final RegistryObject<Item> O = material("o");
+    public static final RegistryObject<Item> D1 = material("d1");
+    public static final RegistryObject<Item> D2 = material("d2");
+    public static final RegistryObject<Item> D3 = material("d3");
     private static final List<RegistryObject<Item>> E = List.of(material("e1"), material("e2"), material("e3"));
-    private static final List<RegistryObject<Item>> X = List.of(material("x1"), material("x2"), material("x3"), material("x4"));
+    public static final List<RegistryObject<Item>> X = List.of(material("x1"), material("x2"), material("x3"), material("x4"));
     private static final List<RegistryObject<Item>> A = List.of(A1, A2, A2, A3, A3, A4);
     private static final List<RegistryObject<Item>> D = List.of(D1, D1, D2, D2, D3, D3);
     private static final int[] COUNT_A = {1, 3, 3, 3, 6, 6};
@@ -73,23 +73,6 @@ public final class CharacterMaterials {
         return List.of(new Cost(D.get(ascension).get(), WEAPON_D[ascension][star]),
                 new Cost(E.get(ascension / 2).get(), WEAPON_E[ascension][star]),
                 new Cost(X.get(X_TIER[ascension]).get(), WEAPON_X[ascension][star]));
-    }
-
-    public static List<Cost> talentCosts(LightTalent.Upgrade upgrade) {
-        var items = new ArrayList<Cost>(4);
-        items.add(new Cost(X.get(upgrade.tier() - 1).get(), upgrade.x()));
-        items.add(new Cost(switch (upgrade.tier()) {
-            case 1 -> D1.get();
-            case 2 -> D2.get();
-            default -> D3.get();
-        }, upgrade.d()));
-        if (upgrade.o() > 0) {
-            items.add(new Cost(O.get(), upgrade.o()));
-        }
-        if (upgrade.netherite()) {
-            items.add(new Cost(net.minecraft.world.item.Items.NETHERITE_BLOCK, 1));
-        }
-        return items;
     }
 
     public static List<Cost> allCosts(int weaponRarity) {

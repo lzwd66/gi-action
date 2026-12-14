@@ -1,8 +1,7 @@
 package giaction.client;
 
-import giaction.GIAction;
 import giaction.party.CharacterMaterials;
-import giaction.party.LightTalent;
+import giaction.character.Talent;
 import giaction.party.PartyCharacter;
 import giaction.party.PartyNetwork;
 import net.minecraft.ChatFormatting;
@@ -12,34 +11,24 @@ import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.network.chat.Component;
-import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Items;
 
-import java.util.EnumMap;
 import java.util.List;
 import java.util.Locale;
 
 final class ActionTalentPanel {
-    private static final PartyCharacter OWNER = PartyCharacter.TRAVELER_LIGHT;
+    private PartyCharacter owner;
     private static final int GOLD = 0xFFFFDB92;
     private static final int WHITE = 0xFFF6F3E9;
     private static final int BAD = 0xFFFF897E;
-    private static final EnumMap<LightTalent, ResourceLocation> ICONS = new EnumMap<>(LightTalent.class);
-    static {
-        for (var talent : LightTalent.values()) {
-            ICONS.put(talent, ResourceLocation.fromNamespaceAndPath(GIAction.MOD_ID,
-                    "textures/gui/talents/" + talent.iconName() + ".png"));
-        }
-    }
-
     private final ActionCharacterScreen screen;
     private final ActionParty party;
-    private final CharacterText description = new CharacterText(OWNER);
+    private CharacterText description;
     private final Minecraft mc = Minecraft.getInstance();
-    private LightTalent selected;
-    private LightTalent hoveredTalent;
+    private Talent selected;
+    private Talent hoveredTalent;
     private long hoverAt;
     private boolean attributes;
     private boolean overlay;
@@ -59,20 +48,16 @@ final class ActionTalentPanel {
         this.party = party;
     }
 
-    static ResourceLocation icon(LightTalent talent) {
-        return ICONS.get(talent);
-    }
-
     private static Component text(String key, Object... args) {
         return Component.translatable("gui.giaction.talent." + key, args);
     }
 
-    private int level(LightTalent talent) {
-        return party.configuration().levels().talent(OWNER, talent);
+    private int level(Talent talent) {
+        return party.configuration().levels().talent(owner, talent);
     }
 
-    private boolean locked(LightTalent talent) {
-        return party.configuration().levels().progress(OWNER).ascension() < talent.unlockAscension();
+    private boolean locked(Talent talent) {
+        return party.configuration().levels().progress(owner).ascension() < talent.unlockAscension();
     }
 
     boolean open() {
@@ -84,7 +69,7 @@ final class ActionTalentPanel {
     }
 
     void reset() {
-        description.clear();
+        if (description != null) description.clear();
         selected = null;
         hoveredTalent = null;
         overlay = false;
@@ -106,7 +91,12 @@ final class ActionTalentPanel {
         return true;
     }
 
-    void init(int header) {
+    void init(PartyCharacter character, int header) {
+        if (owner != character) {
+            reset();
+            owner = character;
+            description = new CharacterText(owner);
+        }
         description.clear();
         this.header = header;
         leftWidth = Mth.clamp(screen.width * 35 / 100, 136, 256);
@@ -115,10 +105,10 @@ final class ActionTalentPanel {
         if (overlay) {
             initOverlay();
         }
-        var talents = LightTalent.values();
+        var talents = owner.kit().talents();
         int w = Mth.clamp(screen.width / 4, 104, 146);
         int y = header + 7;
-        int pitch = Math.min(30, (screen.height - y - 6) / Math.max(8, talents.length));
+        int pitch = Math.min(30, (screen.height - y - 6) / Math.max(8, talents.size()));
         int h = pitch - 3;
         for (var talent : talents) {
             screen.addTalentButton(new TalentButton(talent, screen.width - w - 10, y, w, h));
@@ -135,19 +125,19 @@ final class ActionTalentPanel {
         int half = (leftWidth - 20) / 2;
         info = screen.button(8, header + 37, half, 18, text("info"), () -> tab(false));
         stats = screen.button(12 + half, header + 37, half, 18, text("attributes"), () -> tab(true));
-        boolean max = level(selected) >= LightTalent.MAX;
+        boolean max = level(selected) >= Talent.MAX;
         levelUp = screen.button(8, screen.height - 27, leftWidth - 16, 20,
                 max ? Component.literal("MAX") : text("upgrade"), this::showOverlay);
         levelUp.active = !max;
     }
 
     private void tab(boolean values) {
-        description.clear();
+        if (description != null) description.clear();
         attributes = values;
         offset = 0;
     }
 
-    private void select(LightTalent talent) {
+    private void select(Talent talent) {
         if (selected == talent) {
             return;
         }
@@ -160,7 +150,7 @@ final class ActionTalentPanel {
     }
 
     private void showOverlay() {
-        if (LightTalent.upgradeFrom(level(selected)) == null) {
+        if (owner.kit().upgradeFrom(level(selected)) == null) {
             return;
         }
         overlay = true;
@@ -175,12 +165,12 @@ final class ActionTalentPanel {
     }
 
     private void initOverlay() {
-        var price = LightTalent.upgradeFrom(previousLevel > 0 ? previousLevel : level(selected));
+        var price = owner.kit().upgradeFrom(previousLevel > 0 ? previousLevel : level(selected));
         if (price == null) {
             overlay = false;
             return;
         }
-        costs = CharacterMaterials.talentCosts(price);
+        costs = price.items();
         overlayWidth = Math.min(screen.width - 16, 374);
         overlayHeight = Math.min(screen.height - 10, 138 + changed().size() * 19);
         overlayX = (screen.width - overlayWidth) / 2;
@@ -192,7 +182,7 @@ final class ActionTalentPanel {
             pendingLevel = level(selected);
             requestedAt = Util.getMillis();
             confirm.active = false;
-            PartyNetwork.upgradeTalent(selected, pendingLevel);
+            PartyNetwork.upgradeTalent(owner, selected.id(), pendingLevel);
         });
         confirm.active = false;
     }
@@ -206,7 +196,7 @@ final class ActionTalentPanel {
             previousLevel = pendingLevel;
             advancedAt = Util.getMillis();
             confirm.active = false;
-            if (level(selected) == LightTalent.MAX) levelUp.active = false;
+            if (level(selected) == Talent.MAX) levelUp.active = false;
         }
         pendingLevel = 0;
     }
@@ -229,7 +219,7 @@ final class ActionTalentPanel {
         if (fade > 0.02F) {
             int white = ((int) (255 * fade) << 24) | 0xF6F3E9;
             Component rank = selected.upgradable() ? text("level", level(selected)) : Component.empty();
-            fit(g, text(selected.id()), 9, header + 9, leftWidth - 24 - mc.font.width(rank), white, false);
+            fit(g, selected.title(), 9, header + 9, leftWidth - 24 - mc.font.width(rank), white, false);
             right(g, rank, leftWidth - 9, header + 9, white);
             String type = selected.upgradable() ? selected.id() + ".type"
                     : selected.unlockAscension() > 0 ? "ascension.type" : "passive.type";
@@ -240,7 +230,7 @@ final class ActionTalentPanel {
             }
             g.enableScissor(5, textTop, leftWidth - 5, bottom);
             int start = textTop + 2 - (int) offset;
-            int end = attributes ? drawRows(g, start, white, now) : drawInfo(g, start, white, mx, my, now);
+            int end = attributes ? drawRows(g, start, white, now) : drawInfo(g, start, white, mx, my);
             maxOffset = Math.max(0, end - start - (bottom - textTop) + 3);
             scroll(0);
             g.disableScissor();
@@ -259,18 +249,18 @@ final class ActionTalentPanel {
         levelUp.setAlpha(fade);
     }
 
-    void renderTooltip(GuiGraphics graphics, int mx, int my, long now) {
+    void renderTooltip(GuiGraphics graphics, int mx, int my) {
         if (open() && !overlay && !attributes) {
-            description.renderTips(graphics, mc.font, mx, my, screen.width, screen.height, now);
+            description.renderTips(graphics, mc.font, mx, my, screen.width, screen.height);
         }
     }
 
-    private int drawInfo(GuiGraphics g, int y, int color, int mx, int my, long now) {
+    private int drawInfo(GuiGraphics g, int y, int color, int mx, int my) {
         String key = selected.id();
-        y = description.paragraph(g, mc.font, text(key + ".info"), 9, y, leftWidth - 20, color,
-                mx, inText(mx, my) ? my : Integer.MIN_VALUE, now);
-        if (selected == LightTalent.SKILL || selected == LightTalent.BURST) {
-            y = paragraph(g, text(key + ".story").copy().withStyle(ChatFormatting.ITALIC), y,
+        y = description.paragraph(g, mc.font, selected.text(key + ".info"), 9, y, leftWidth - 20, color,
+                mx, inText(mx, my) ? my : Integer.MIN_VALUE);
+        if (selected.hasStory()) {
+            y = paragraph(g, selected.text(key + ".story").copy().withStyle(ChatFormatting.ITALIC), y,
                     (color & 0xFF000000) | 0xE4C789);
         }
         return y;
@@ -286,7 +276,7 @@ final class ActionTalentPanel {
 
     private int drawRows(GuiGraphics g, int y, int color, long now) {
         for (var row : selected.rows()) {
-            Component name = text(row.key());
+            Component name = selected.text(row.key());
             Component value = row.value(level(selected));
             boolean wrap = mc.font.width(name) + mc.font.width(value) > leftWidth - 25;
             int h = wrap ? 29 : 17;
@@ -298,7 +288,7 @@ final class ActionTalentPanel {
         return y;
     }
 
-    private List<LightTalent.Row> changed() {
+    private List<Talent.Row> changed() {
         return selected.rows().stream().filter(row -> row.constant() == null).toList();
     }
 
@@ -306,16 +296,16 @@ final class ActionTalentPanel {
         float phase = previousLevel == 0 ? 1 : Mth.clamp((now - advancedAt) / 1500F, 0F, 1F);
         if (previousLevel > 0 && phase >= 1) {
             previousLevel = 0;
-            if (level(selected) == LightTalent.MAX) {
+            if (level(selected) == Talent.MAX) {
                 attributes = true;
                 offset = 0;
                 close();
                 return;
             }
-            costs = CharacterMaterials.talentCosts(LightTalent.upgradeFrom(level(selected)));
+            costs = owner.kit().upgradeFrom(level(selected)).items();
         }
         int current = previousLevel > 0 ? previousLevel : level(selected);
-        var price = LightTalent.upgradeFrom(current);
+        var price = owner.kit().upgradeFrom(current);
         if (price == null) {
             confirm.active = false;
             return;
@@ -328,16 +318,16 @@ final class ActionTalentPanel {
         int x = overlayX, y = overlayY, w = overlayWidth, center = screen.width / 2, end = y + overlayHeight;
         float fade = Mth.clamp((now - overlayAt) / 250F, 0F, 1F);
         g.fill(0, 0, screen.width, screen.height, (Math.round(222 * fade) << 24) | 0x111521);
-        g.drawCenteredString(mc.font, text(selected.id()), center, y + 9, GOLD);
+        g.drawCenteredString(mc.font, selected.title(), center, y + 9, GOLD);
         int from = previousLevel > 0 && phase >= 0.7F ? current + 1 : current;
-        g.drawCenteredString(mc.font, from == LightTalent.MAX ? Component.literal("MAX")
+        g.drawCenteredString(mc.font, from == Talent.MAX ? Component.literal("MAX")
                 : text("advance", from, from + 1), center, y + 23, WHITE);
         var changes = changed();
         int step = Math.min(19, (overlayHeight - 124) / changes.size());
         int rowY = y + 39;
         for (var row : changes) {
             int col = (w - 28) / 3;
-            fit(g, text(row.key()), x + 11, rowY, col, WHITE, false);
+            fit(g, selected.text(row.key()), x + 11, rowY, col, WHITE, false);
             int left = x + 3 + 2 * col, right = left + 23, space = col - 10;
             if (previousLevel == 0) {
                 fit(g, row.value(current), left, rowY, space, WHITE, true);
@@ -354,7 +344,7 @@ final class ActionTalentPanel {
                 fit(g, next, Math.round(Mth.lerp(move, right, target)), rowY, space,
                         0xFF000000 | (Math.round(Mth.lerp(move, 164, 246)) << 16)
                                 | (Math.round(Mth.lerp(move, 237, 243)) << 8) | Math.round(Mth.lerp(move, 172, 233)), false);
-                if (in > 0.02F && current + 1 < LightTalent.MAX) {
+                if (in > 0.02F && current + 1 < Talent.MAX) {
                     g.drawString(mc.font, "\u2192", left + 9, rowY, alpha(GOLD, in));
                     fit(g, row.value(current + 2), right, rowY, space, alpha(NEXT_COLOR, in), false);
                 }
@@ -372,7 +362,7 @@ final class ActionTalentPanel {
             confirm.render(g, mx, my, partialTick);
             return;
         }
-        boolean unlocked = party.configuration().levels().progress(OWNER).ascension() >= price.ascension();
+        boolean unlocked = party.configuration().levels().progress(owner).ascension() >= price.ascension();
         boolean enough = funds >= price.funds();
         ItemStack hovered = ItemStack.EMPTY;
         int slot = Math.min(56, (w - 16) / costs.size());
@@ -427,10 +417,10 @@ final class ActionTalentPanel {
     }
 
     private final class TalentButton extends Button {
-        private final LightTalent talent;
+        private final Talent talent;
 
-        TalentButton(LightTalent talent, int x, int y, int w, int h) {
-            super(x, y, w, h, text(talent.id()), b -> ActionTalentPanel.this.select(talent), DEFAULT_NARRATION);
+        TalentButton(Talent talent, int x, int y, int w, int h) {
+            super(x, y, w, h, talent.title(), b -> ActionTalentPanel.this.select(talent), DEFAULT_NARRATION);
             this.talent = talent;
         }
 
@@ -460,7 +450,7 @@ final class ActionTalentPanel {
             int size = getHeight() - 6;
             int x = getX() + size + 8, y = getY() + getHeight() / 2;
             graphics.setColor(1, 0.92F, 0.72F, 1);
-            graphics.blit(icon(talent), getX() + 4, getY() + 3, size, size, 0, 0, 64, 64, 64, 64);
+            graphics.blit(talent.icon(), getX() + 4, getY() + 3, size, size, 0, 0, 64, 64, 64, 64);
             graphics.setColor(1, 1, 1, 1);
             Component rank = talent.upgradable() ? text("level", level(talent))
                     : locked(talent) ? text("locked") : Component.empty();
