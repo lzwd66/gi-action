@@ -13,6 +13,7 @@ import net.minecraft.world.entity.projectile.AbstractArrow;
 import net.minecraft.world.phys.Vec3;
 import net.minecraftforge.api.distmarker.Dist;
 import net.minecraftforge.event.entity.living.LivingDamageEvent;
+import net.minecraftforge.event.entity.living.LivingHealEvent;
 import net.minecraftforge.event.entity.player.CriticalHitEvent;
 import net.minecraftforge.eventbus.api.Event;
 import net.minecraftforge.eventbus.api.EventPriority;
@@ -29,12 +30,14 @@ import java.util.WeakHashMap;
 
 @Mod.EventBusSubscriber(modid = GIAction.MOD_ID)
 public final class DamageNumbers {
+    private static final int HEAL_COLOR = 0x39FF80;
     private static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
-            ResourceLocation.fromNamespaceAndPath(GIAction.MOD_ID, "damage"), () -> "1", "1"::equals, "1"::equals);
+            ResourceLocation.fromNamespaceAndPath(GIAction.MOD_ID, "damage"), () -> "2", "2"::equals, "2"::equals);
     private record Melee(int tick, int target) {}
     private static final Map<ServerPlayer, Melee> CRITS = new WeakHashMap<>();
 
-    public record Hit(int entity, Vec3 point, double amount, int rgb, boolean critical) {}
+    public enum Kind { NORMAL, CRITICAL, HEALING }
+    public record Hit(int entity, Vec3 point, double amount, int rgb, Kind kind) {}
 
     private DamageNumbers() {}
 
@@ -47,10 +50,10 @@ public final class DamageNumbers {
                     buf.writeDouble(hit.point.z);
                     buf.writeDouble(hit.amount);
                     buf.writeInt(hit.rgb);
-                    buf.writeBoolean(hit.critical);
+                    buf.writeEnum(hit.kind);
                 })
                 .decoder(buf -> new Hit(buf.readVarInt(), new Vec3(buf.readDouble(), buf.readDouble(), buf.readDouble()),
-                        buf.readDouble(), buf.readInt(), buf.readBoolean()))
+                        buf.readDouble(), buf.readInt(), buf.readEnum(Kind.class)))
                 .consumerMainThread((hit, ctx) -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT,
                         () -> () -> DamageNumberHud.receive(hit)))
                 .add();
@@ -81,6 +84,17 @@ public final class DamageNumbers {
         return 0xFFFFFF;
     }
 
+    // Use the resolved event amounts before setHealth clamps lethal damage or excess healing.
+    @SubscribeEvent(priority = EventPriority.LOWEST)
+    public static void heal(LivingHealEvent event) {
+        var entity = event.getEntity();
+        if (entity.level().isClientSide || !entity.isAlive() || !(event.getAmount() > 0)) return;
+        var units = entity instanceof Player ? HealthUnits.CHARACTER : HealthUnits.MOB;
+        Hit hit = new Hit(entity.getId(), entity.getBoundingBox().getCenter(),
+                units.display(event.getAmount()), HEAL_COLOR, Kind.HEALING);
+        CHANNEL.send(PacketDistributor.TRACKING_ENTITY_AND_SELF.with(() -> entity), hit);
+    }
+
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void damage(LivingDamageEvent event) {
         var victim = event.getEntity();
@@ -89,9 +103,9 @@ public final class DamageNumbers {
         var units = victim instanceof Player ? HealthUnits.CHARACTER : HealthUnits.MOB;
         double amount = units.display(event.getAmount());
         Hit hit = source instanceof CharacterHit action
-                ? new Hit(victim.getId(), action.point, amount, action.color, action.critical)
+                ? new Hit(victim.getId(), action.point, amount, action.color, action.critical ? Kind.CRITICAL : Kind.NORMAL)
                 : new Hit(victim.getId(), victim.getBoundingBox().getCenter(), amount, color(source),
-                        vanillaCritical(source, victim.getId()));
+                        vanillaCritical(source, victim.getId()) ? Kind.CRITICAL : Kind.NORMAL);
         CHANNEL.send(PacketDistributor.TRACKING_ENTITY_AND_SELF.with(() -> victim), hit);
     }
 }

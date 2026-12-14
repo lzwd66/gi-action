@@ -31,7 +31,7 @@
   "gui.giaction.settings.keys": "按键绑定",
   "gui.giaction.settings.world": "世界设置",
   "gui.giaction.settings.client": "客户端",
-  "gui.giaction.settings.damage.visibility": "伤害数字显示范围",
+  "gui.giaction.settings.damage.visibility": "伤害与治疗数字显示范围",
   "gui.giaction.settings.bars.visibility": "血条显示范围",
   "gui.giaction.settings.bars.action_mode": "仅原神模式",
   "gui.giaction.settings.bars.never": "永不",

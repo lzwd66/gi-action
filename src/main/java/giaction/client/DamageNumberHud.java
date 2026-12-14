@@ -2,6 +2,7 @@ package giaction.client;
 
 import giaction.GIAction;
 import giaction.world.DamageNumbers.Hit;
+import giaction.world.DamageNumbers.Kind;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -53,7 +54,8 @@ public final class DamageNumberHud {
                 glyphs[i] = Component.literal(value.substring(i, i + 1)).withStyle(style -> style.withFont(FONT));
                 float advance = mc.font.getSplitter().stringWidth(glyphs[i]);
                 if (i > 0) {
-                    int gap = RIGHT[value.charAt(i - 1) - '0'] + LEFT[value.charAt(i) - '0'];
+                    char previous = value.charAt(i - 1);
+                    int gap = (previous == '+' ? 40 : RIGHT[previous - '0']) + LEFT[value.charAt(i) - '0'];
                     width -= advance * gap / 600F * (1 - GAP_SCALE);
                 }
                 offsets[i] = width;
@@ -98,7 +100,8 @@ public final class DamageNumberHud {
         bind(mc.level);
         if (level == null || mc.player == null || !visible()
                 || mc.player.position().distanceToSqr(hit.point()) > MAX_DISTANCE * MAX_DISTANCE) return;
-        var text = Digits.layout(mc, Long.toString(Math.round(hit.amount())));
+        String prefix = hit.kind() == Kind.HEALING ? "+" : "";
+        var text = Digits.layout(mc, prefix + Math.round(hit.amount()));
         ACTIVE.add(new Number(hit, text, (double) level.getGameTime() + mc.getFrameTime()));
     }
 
@@ -144,7 +147,7 @@ public final class DamageNumberHud {
             }
             float age = (float) Math.max(0, clock - number.born);
             float progress = Mth.sin(Math.min(1, age / POP) * Mth.HALF_PI);
-            float scale = hit.critical() ? Mth.lerp(progress, CRIT_POP_SIZE, CRIT_SIZE)
+            float scale = hit.kind() == Kind.CRITICAL ? Mth.lerp(progress, CRIT_POP_SIZE, CRIT_SIZE)
                     : Mth.lerp(progress, NORMAL_POP_SIZE, NORMAL_SIZE);
             scale *= h / 360F * distanceFactor;
             int alpha = Math.round(255 * Mth.clamp((POP + HOLD + FADE - age) / FADE, 0, 1));
