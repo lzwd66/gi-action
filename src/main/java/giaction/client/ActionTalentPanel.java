@@ -459,7 +459,12 @@ final class ActionTalentPanel {
             int size = getHeight() - 6;
             int x = getX() + size + 8, y = getY() + getHeight() / 2;
             graphics.setColor(1, 1, 1, 1);
-            graphics.blit(talent.icon(), getX() + 4, getY() + 3, size, size, 0, 0, 64, 64, 64, 64);
+            if (talent instanceof giaction.character.WaveTalent) {
+                graphics.drawCenteredString(font, switch (talent.id()) {
+                    case "normal" -> "A"; case "skill" -> "E"; case "burst" -> "Q";
+                    case "asc1" -> "Ⅰ"; case "asc2" -> "Ⅱ"; default -> "P";
+                }, getX() + 4 + size / 2, y - 4, WHITE);
+            } else graphics.blit(talent.icon(), getX() + 4, getY() + 3, size, size, 0, 0, 64, 64, 64, 64);
             Component rank = talent.upgradable() ? text("level", effective(talent))
                     : locked(talent) ? text("locked") : Component.empty();
             int baseline = y - font.lineHeight / 2;

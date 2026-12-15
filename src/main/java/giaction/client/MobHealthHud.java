@@ -75,6 +75,8 @@ public final class MobHealthHud {
             pose.mulPose(mc.getEntityRenderDispatcher().cameraOrientation());
             pose.scale(-0.025F, -0.025F, 0.025F);
             Matrix4f matrix = pose.last().pose();
+            int mask = ElementEffects.mask(entity);
+            if (mask != 0) ElementEffects.icons(mask, matrix, WORLD_BARS, showBar ? -22 : -13);
             if (showBar) {
                 float max = entity.getMaxHealth();
                 HealthBar bar = entityBar(entity, entity.getHealth() / max, max, now);
@@ -119,6 +121,16 @@ public final class MobHealthHud {
         }
         int y = event.getY() + (ActionMode.isActive() ? ACTION_MODE_BOSS_OFFSET : 0);
         bar.draw(graphics::fill, event.getX(), y, 182, 5, HealthBar.DARK_RED, HealthBar.RED, now);
+        if (entity != null) {
+            int mask = ElementEffects.mask(entity);
+            if (mask != 0) {
+                graphics.pose().pushPose();
+                graphics.pose().translate(event.getX() + 91, y, 0);
+                ElementEffects.icons(mask, graphics.pose().last().pose(), graphics.bufferSource(), -22);
+                graphics.flush();
+                graphics.pose().popPose();
+            }
+        }
         graphics.drawCenteredString(mc.font, label, event.getX() + 91, y - 9, TEXT);
     }
 

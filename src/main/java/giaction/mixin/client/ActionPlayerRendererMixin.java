@@ -1,6 +1,14 @@
 package giaction.mixin.client;
 
 import giaction.client.ClientActionMotion;
+import com.mojang.blaze3d.vertex.PoseStack;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.resources.ResourceLocation;
+import org.spongepowered.asm.mixin.Shadow;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 import giaction.client.CommonPlayerMotion;
 import net.minecraft.client.model.EntityModel;
 import net.minecraft.client.renderer.entity.LivingEntityRenderer;
@@ -13,6 +21,22 @@ import org.spongepowered.asm.mixin.injection.Redirect;
 
 @Mixin(LivingEntityRenderer.class)
 abstract class ActionPlayerRendererMixin {
+    @Shadow protected EntityModel<LivingEntity> model;
+
+    @Inject(method = "render(Lnet/minecraft/world/entity/LivingEntity;FFLcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;I)V",
+            at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/vertex/PoseStack;popPose()V", ordinal = 0))
+    private void giaction$ice(LivingEntity entity, float yaw, float partial, PoseStack pose,
+                              MultiBufferSource buffers, int light, CallbackInfo ci) {
+        if (!giaction.client.ElementEffects.frozen(entity) || entity.isInvisible()) return;
+        pose.pushPose();
+        pose.translate(0, -.013, 0);
+        pose.scale(1.018F, 1.018F, 1.018F);
+        var ice = ResourceLocation.fromNamespaceAndPath("minecraft", "textures/block/ice.png");
+        model.renderToBuffer(pose, buffers.getBuffer(RenderType.entityTranslucent(ice)),
+                0xF000F0, OverlayTexture.NO_OVERLAY, .78F, .98F, 1, .78F);
+        pose.popPose();
+    }
+
     @Redirect(method = "render(Lnet/minecraft/world/entity/LivingEntity;FFLcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;I)V",
             at = @At(value = "FIELD", target = "Lnet/minecraft/world/entity/LivingEntity;yBodyRot:F", ordinal = 0))
     private float giaction$currentFacing(LivingEntity entity) {

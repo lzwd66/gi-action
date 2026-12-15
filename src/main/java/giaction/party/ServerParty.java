@@ -9,7 +9,6 @@ import giaction.interaction.InteractionNetwork;
 import giaction.movement.ServerActionMotion;
 import giaction.weapon.WeaponProgress;
 import giaction.world.HealthUnits;
-import net.minecraft.Util;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.nbt.CompoundTag;
@@ -56,6 +55,7 @@ public final class ServerParty {
             save(player, session.party);
             applyCharacterHealth(player, session.party);
             PartyNetwork.sendParty(player, session.party);
+            giaction.element.ElementCombat.sync(player);
             PartyNetwork.broadcastAppearance(player, session.party.selected());
         } else {
             Session session = SESSIONS.remove(player.getUUID());
@@ -84,15 +84,16 @@ public final class ServerParty {
 
     public static boolean hasSwordCommon1(ServerPlayer player) {
         Session session = session(player);
-        return session != null && session.party.selected().kit().swordCommon1() != null;
+        return session != null && session.party.selected() != null && session.party.selected().kit().swordCommon1() != null;
     }
 
     static void select(ServerPlayer player, int slot) {
+        if (player == null || giaction.element.Reactions.frozen(player)) return;
         Session session = session(player);
         if (session == null || !player.isAlive()) {
             return;
         }
-        long now = Util.getMillis();
+        long now = player.level().getGameTime() * 50;
         if (now < session.switchReadyAt) {
             return;
         }
@@ -105,7 +106,7 @@ public final class ServerParty {
 
     static void edit(ServerPlayer player, int slot, PartyCharacter choice) {
         Session session = session(player);
-        if (session != null && (!player.isAlive() || !update(player, session, session.party.edit(slot, choice)))) {
+        if (session != null && (!player.isAlive() || giaction.element.Reactions.frozen(player) || !update(player, session, session.party.edit(slot, choice)))) {
             PartyNetwork.sendParty(player, session.party);
         }
     }
@@ -395,6 +396,7 @@ public final class ServerParty {
         if (event.getEntity() instanceof ServerPlayer player) {
             Session session = session(player);
             if (session != null) {
+                giaction.element.ElementCombat.sync(player);
                 applyCharacterHealth(player, session.party);
             }
         }

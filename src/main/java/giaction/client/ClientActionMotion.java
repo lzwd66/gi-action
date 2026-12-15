@@ -79,6 +79,10 @@ public final class ClientActionMotion {
     }
 
     private static void queueJump(Minecraft minecraft) {
+        if (minecraft.screen == null && ElementEffects.frozen(minecraft.player)) {
+            giaction.element.ElementNetwork.escape();
+            return;
+        }
         if (ActionMode.isActive() && minecraft.player != null && minecraft.screen == null && minecraft.getOverlay() == null) {
             ensurePlayer(minecraft.player);
             jumpPressedBetweenTicks = true;
@@ -98,6 +102,13 @@ public final class ClientActionMotion {
 
     @SubscribeEvent
     public static void onInput(MovementInputUpdateEvent event) {
+        if (ElementEffects.frozen(event.getEntity())) {
+            var input = event.getInput();
+            input.leftImpulse = input.forwardImpulse = 0;
+            input.jumping = input.up = input.down = input.left = input.right = false;
+            jumpPressedBetweenTicks = false;
+            return;
+        }
         var minecraft = Minecraft.getInstance();
         if (!ActionMode.isActive() || !(event.getEntity() instanceof LocalPlayer local) || local != minecraft.player) {
             return;

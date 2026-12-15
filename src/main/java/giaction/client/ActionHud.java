@@ -63,13 +63,14 @@ final class ActionHud {
     void render(Minecraft mc, GuiGraphics graphics, ActionParty party, boolean hotbar, boolean cursor,
                 int width, int height) {
         long now = Util.getMillis();
+        long gameTime = ActionParty.clock();
         Point mouse = cursor ? cursor(mc) : new Point(-1, -1);
         Target hovered = null;
         for (Target target : layout(width, height, party.members().size())) {
             boolean highlighted = target.contains(mouse);
             switch (target.action) {
-                case PARTY_1, PARTY_2, PARTY_3, PARTY_4 -> drawMember(graphics, mc, target, party, now, highlighted);
-                case SKILL, BURST -> drawSkill(graphics, mc.font, target, party, now, highlighted);
+                case PARTY_1, PARTY_2, PARTY_3, PARTY_4 -> drawMember(graphics, mc, target, party, gameTime, highlighted);
+                case SKILL, BURST -> drawSkill(graphics, mc.font, target, party, gameTime, highlighted);
                 default -> drawButton(graphics, mc, target, highlighted, hotbar);
             }
             if (highlighted) {
@@ -188,7 +189,7 @@ final class ActionHud {
             }
             ActionParty.Cooldown cooldown = party.switchCooldown(now);
             if (cooldown.isRunning()) {
-                drawCooldownRing(graphics, portraitX + 6, target.y + 9, 7, 24, cooldown.progress());
+                drawCooldownRing(graphics, portraitX + 6, target.y + 9, 7, cooldown.progress());
                 graphics.drawString(font, seconds(cooldown), target.x - (burstReady ? 40 : 21), target.y + 6, MUTED);
             }
         }
@@ -236,6 +237,19 @@ final class ActionHud {
             tintedSprite(graphics, texture, index, column, target.x, target.y, size, skillTint, 1);
         }
 
+        float gain = (now - member.gainAt) / 520F;
+        if (burst && gain >= 0 && gain < 1) {
+            int cx = target.x + size / 2, cy = target.y + size / 2;
+            for (int side = -1; side <= 1; side += 2) {
+                for (int i = 0; i < 12; i++) {
+                    float a = gain * 1.3F - i * .025F;
+                    if (a < 0 || a > 1) continue;
+                    arc(graphics, cx, cy, size * .40F, Mth.PI + side * a * Mth.PI,
+                            side * .088F, 1.8F, ((12 - i) * 13 << 24) | 0xFFFFD9);
+                }
+            }
+            graphics.flush();
+        }
         if (coolingDown) {
             drawCooldown(graphics, font, target, cooldown);
         }
@@ -250,21 +264,32 @@ final class ActionHud {
     private static void drawCooldown(GuiGraphics graphics, Font font, Target target, ActionParty.Cooldown cooldown) {
         int centerX = target.centerX();
         int centerY = target.y + target.height / 2;
-        drawCooldownRing(graphics, centerX, centerY, target.width / 2 - 3, 40, cooldown.progress());
+        drawCooldownRing(graphics, centerX, centerY, target.width / 2 - 3, cooldown.progress());
         String label = seconds(cooldown);
         int halfLabel = (font.width(label) + 3) / 2;
         graphics.fill(centerX - halfLabel, centerY - 5, centerX + halfLabel + 1, centerY + 5, 0xEE1A232B);
         graphics.drawCenteredString(font, label, centerX, centerY - 4, TEXT);
     }
 
-    private static void drawCooldownRing(GuiGraphics graphics, int centerX, int centerY, int radius, int segments,
+    private static void drawCooldownRing(GuiGraphics graphics, int centerX, int centerY, int radius,
                                          float progress) {
-        int remaining = Math.round(segments * progress);
-        for (int i = 0; i < remaining; i++) {
-            double angle = i * 2 * Math.PI / segments;
-            int x = centerX + (int) Math.round(radius * Math.sin(angle));
-            int y = centerY - (int) Math.round(radius * Math.cos(angle));
-            graphics.fill(x, y, x + 1, y + 1, 0xEAF5F0D9);
+        arc(graphics, centerX, centerY, radius, 0, progress * Mth.TWO_PI, 1.2F, 0xEAF5F0D9);
+        graphics.flush();
+    }
+
+    private static void arc(GuiGraphics g, float x, float y, float radius, float start, float length,
+                            float thickness, int color) {
+        int steps = Math.max(1, Mth.ceil(Math.abs(length) * radius / 2));
+        var matrix = g.pose().last().pose();
+        var v = g.bufferSource().getBuffer(net.minecraft.client.renderer.RenderType.gui());
+        for (int i = 0; i < steps; i++) {
+            float a = start + Math.min(length, 0) + Math.abs(length) * i / steps;
+            float b = a + Math.abs(length) / steps;
+            float inner = radius - thickness / 2, outer = radius + thickness / 2;
+            v.vertex(matrix, x + Mth.sin(a)*outer, y - Mth.cos(a)*outer, 0).color(color).endVertex();
+            v.vertex(matrix, x + Mth.sin(a)*inner, y - Mth.cos(a)*inner, 0).color(color).endVertex();
+            v.vertex(matrix, x + Mth.sin(b)*inner, y - Mth.cos(b)*inner, 0).color(color).endVertex();
+            v.vertex(matrix, x + Mth.sin(b)*outer, y - Mth.cos(b)*outer, 0).color(color).endVertex();
         }
     }
 

@@ -104,10 +104,14 @@ public final class ActionMode {
         INTERACTIONS.receiveUse(requestId, completed);
     }
 
+    static void energy(net.minecraft.nbt.CompoundTag state) {
+        if (party != null) party.energy(state);
+    }
+
     static void updateParty(PartyConfiguration configuration) {
         if (party != null) {
             var before = party.configuration().selected();
-            party.update(configuration, Util.getMillis());
+            party.update(configuration, ActionParty.clock());
             var player = Minecraft.getInstance().player;
             if (player != null && before != configuration.selected()) {
                 attackPressed = -1;
@@ -167,7 +171,7 @@ public final class ActionMode {
                 } else if (p != stepPlayer || p.tickCount - stepTick >= 2 || !isActive()) {
                     stepPlayer = null;
                 }
-                party.updateBurstAvailability(now);
+                party.updateBurstAvailability(ActionParty.clock());
             }
             return;
         }
@@ -270,8 +274,8 @@ public final class ActionMode {
     }
 
     private static boolean canAttack(Minecraft mc) {
-        return showsInteractions(mc) && !cursorReleased && mc.isWindowActive()
-                && party.configuration().selected().kit().swordCommon1() != null
+        return showsInteractions(mc) && !ElementEffects.frozen(mc.player) && !cursorReleased && mc.isWindowActive()
+                && party.configuration().selected() != null
                 && !conflictsWithAction(mc.options.keyAttack);
     }
 
@@ -405,7 +409,7 @@ public final class ActionMode {
     }
 
     private static void activate(Minecraft mc, ActionKeys.Action action) {
-        long now = Util.getMillis();
+        long now = ActionParty.clock();
         switch (action) {
             case MENU -> {
                 cursorReleased = false;

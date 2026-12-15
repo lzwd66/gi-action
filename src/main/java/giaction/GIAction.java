@@ -33,6 +33,7 @@ public final class GIAction {
         WorldLevelNetwork.register();
         MotionNetwork.register();
         giaction.world.DamageNumbers.register();
+        giaction.element.ElementNetwork.register();
         InteractionNetwork.register();
         DistExecutor.unsafeRunWhenOn(Dist.CLIENT, () -> () -> ClientSettings.register(context));
     }

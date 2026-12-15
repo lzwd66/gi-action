@@ -1,5 +1,6 @@
 package giaction.world;
 
+import giaction.world.TargetRules.Group;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.nbt.ListTag;
 import net.minecraft.nbt.StringTag;
@@ -23,17 +24,19 @@ public final class WorldLevel extends SavedData {
     public static final List<ResourceLocation> DEFAULT_UNCLIMBABLE = List.of(
             ResourceLocation.withDefaultNamespace("packed_ice"), ResourceLocation.withDefaultNamespace("blue_ice"));
 
+    private TargetRules immune = TargetRules.parse(TargetRules.IMMUNE);
     private TargetRules noLock = TargetRules.parse(TargetRules.NO_LOCK);
     private TargetRules protectedMobs = TargetRules.parse(TargetRules.PROTECTED);
 
-    public TargetRules rules(boolean protect) {
-        return protect ? protectedMobs : noLock;
+    public TargetRules rules(Group group) {
+        return switch (group) { case ATTACK -> protectedMobs; case FREEZE -> immune; case LOCK -> noLock; };
     }
 
-    boolean setRules(boolean protect, List<String> lines) {
+    boolean setRules(Group group, List<String> lines) {
         var parsed = TargetRules.parse(lines);
         if (parsed == null) return false;
-        if (protect) protectedMobs = parsed;
+        if (group == Group.FREEZE) immune = parsed;
+        else if (group == Group.ATTACK) protectedMobs = parsed;
         else noLock = parsed;
         setDirty();
         return true;
@@ -89,11 +92,16 @@ public final class WorldLevel extends SavedData {
                 data.unclimbable.add(id);
             }
         }
-        for (boolean protect : new boolean[]{false, true}) {
-            String key = protect ? "Unattackable" : "Untargetable";
+        for (Group group : Group.values()) {
+            String key = group.key;
             if (tag.contains(key, Tag.TAG_LIST)) {
-                data.setRules(protect, tag.getList(key, Tag.TAG_STRING).stream().map(Tag::getAsString).toList());
+                data.setRules(group, tag.getList(key, Tag.TAG_STRING).stream().map(Tag::getAsString).toList());
             }
+        }
+        if (!tag.contains("Unfreezable") && !data.protectedMobs.lines().contains("minecraft:player")) {
+            var migrated = new java.util.ArrayList<>(data.protectedMobs.lines());
+            migrated.add("minecraft:player");
+            data.setRules(Group.ATTACK, migrated);
         }
         return data;
     }
@@ -104,10 +112,10 @@ public final class WorldLevel extends SavedData {
         ListTag entries = new ListTag();
         unclimbable.forEach(id -> entries.add(StringTag.valueOf(id.toString())));
         tag.put(UNCLIMBABLE_TAG, entries);
-        for (boolean protect : new boolean[]{false, true}) {
+        for (Group group : Group.values()) {
             var list = new ListTag();
-            rules(protect).lines().forEach(line -> list.add(StringTag.valueOf(line)));
-            tag.put(protect ? "Unattackable" : "Untargetable", list);
+            rules(group).lines().forEach(line -> list.add(StringTag.valueOf(line)));
+            tag.put(group.key, list);
         }
         return tag;
     }

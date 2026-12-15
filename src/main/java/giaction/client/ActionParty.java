@@ -12,7 +12,29 @@ import java.util.Map;
 final class ActionParty {
     private static final long SKILL_COOLDOWN = 3000;
     private static final long BURST_COOLDOWN = 8000;
-    private static final float SKILL_CHARGE = 0.5F;
+    private boolean synced;
+
+    private static long lastFrame;
+
+    static long clock() {
+        var mc = net.minecraft.client.Minecraft.getInstance();
+        if (mc.level == null) return 0;
+        if (!mc.isPaused()) lastFrame = 50 * mc.level.getGameTime() + (long)(50 * mc.getFrameTime());
+        return lastFrame;
+    }
+
+    void energy(net.minecraft.nbt.CompoundTag tag) {
+        for (var m : roster.values()) {
+            String key = m.character.id();
+            float next = (float)(tag.getDouble(key) / giaction.element.Element.capacity(m.character));
+            if (synced && m == selected() && next > m.charge) m.gainAt = clock();
+            m.charge = next;
+            m.skillEnds = tag.getLong(key + ".e") * 50;
+            m.burstEnds = tag.getLong(key + ".q") * 50;
+            if (!synced) m.burstWasReady = m.burstReady(clock());
+        }
+        synced = true;
+    }
 
     private final Map<PartyCharacter, Member> roster = new EnumMap<>(PartyCharacter.class);
     private PartyConfiguration configuration = PartyConfiguration.DEFAULT;
@@ -96,23 +118,21 @@ final class ActionParty {
     void useSkill(long now) {
         Member member = selected();
         if (member != null && !member.skillCooldown(now).isRunning()) {
-            member.skillEnds = now + member.skillDuration();
-            member.charge = Math.min(1, member.charge + SKILL_CHARGE);
+            giaction.element.ElementNetwork.cast(member.character, false);
         }
     }
 
     void useBurst(long now) {
         Member member = selected();
         if (member != null && member.burstReady(now)) {
-            member.burstEnds = now + member.burstDuration();
-            member.charge = 0;
-            member.burstWasReady = false;
+            giaction.element.ElementNetwork.cast(member.character, true);
         }
     }
 
     static final class Member {
         final PartyCharacter character;
-        private float charge = 1;
+        private float charge;
+        long gainAt = -1000;
         private long skillEnds;
         private long burstEnds;
         private boolean burstWasReady = true;

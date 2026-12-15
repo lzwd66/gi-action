@@ -1,5 +1,6 @@
 package giaction.world;
 
+import giaction.world.TargetRules.Group;
 import com.mojang.brigadier.arguments.BoolArgumentType;
 import com.mojang.brigadier.arguments.IntegerArgumentType;
 import giaction.GIAction;
@@ -22,10 +23,10 @@ public final class WorldSettingsCommands {
     @SubscribeEvent
     public static void register(RegisterCommandsEvent event) {
         var dispatcher = event.getDispatcher();
-        for (boolean protect : new boolean[]{false, true}) {
-            var cmd = Commands.literal(protect ? "gi_unattackable" : "gi_untargetable");
+        for (Group group : Group.values()) {
+            var cmd = Commands.literal("gi_" + group.key.toLowerCase(java.util.Locale.ROOT));
             cmd.then(Commands.literal("get").executes(ctx -> {
-                var lines = WorldLevel.get(ctx.getSource().getServer()).rules(protect).lines();
+                var lines = WorldLevel.get(ctx.getSource().getServer()).rules(group).lines();
                 ctx.getSource().sendSuccess(() -> Component.literal(lines.toString()), false);
                 return lines.size();
             }));
@@ -35,10 +36,10 @@ public final class WorldSettingsCommands {
                                 .executes(ctx -> {
                                     var source = ctx.getSource();
                                     var settings = WorldLevel.get(source.getServer());
-                                    var lines = new LinkedHashSet<>(settings.rules(protect).lines());
+                                    var lines = new LinkedHashSet<>(settings.rules(group).lines());
                                     String line = ctx.getArgument("rule", String.class).strip();
                                     boolean changed = add ? lines.add(line) : lines.remove(line);
-                                    if (!changed || !settings.setRules(protect, java.util.List.copyOf(lines))) {
+                                    if (!changed || !settings.setRules(group, java.util.List.copyOf(lines))) {
                                         source.sendFailure(Component.translatable("gui.giaction.settings.list.rule_invalid"));
                                         return 0;
                                     }

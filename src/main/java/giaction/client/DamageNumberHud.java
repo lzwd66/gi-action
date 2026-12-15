@@ -35,7 +35,7 @@ public final class DamageNumberHud {
     private static final int[] RIGHT = {35, 220, 42, 25, 23, 35, 42, 52, 42, 42};
     private static final double BASE_DISTANCE = 8;
     private static final double MAX_DISTANCE = 32;
-    private static final int POP = 6, HOLD = 24, FADE = 6;
+    private static final int POP = 6, FADE = 6;
     private static final ResourceLocation FONT = ResourceLocation.fromNamespaceAndPath(GIAction.MOD_ID, "damage");
     private static final List<Number> ACTIVE = new ArrayList<>();
     private static final Matrix4f VIEW = new Matrix4f();
@@ -43,7 +43,11 @@ public final class DamageNumberHud {
     private static Vec3 camera;
     private static double clock;
 
-    private record Number(Hit hit, Digits text, double born) {}
+    private record Number(Hit hit, Digits text, double born, int lane) {
+        int lifetime() {
+            return hit.kind() == Kind.NORMAL || hit.kind() == Kind.CRITICAL ? 30 : 36;
+        }
+    }
 
     private record Digits(Component[] glyphs, float[] offsets) {
         static Digits layout(Minecraft mc, String value) {
@@ -53,7 +57,7 @@ public final class DamageNumberHud {
             for (int i = 0; i < value.length(); i++) {
                 glyphs[i] = Component.literal(value.substring(i, i + 1)).withStyle(style -> style.withFont(FONT));
                 float advance = mc.font.getSplitter().stringWidth(glyphs[i]);
-                if (i > 0) {
+                if (i > 0 && Character.isDigit(value.charAt(i)) && (value.charAt(i-1) == '+' || Character.isDigit(value.charAt(i-1)))) {
                     char previous = value.charAt(i - 1);
                     int gap = (previous == '+' ? 40 : RIGHT[previous - '0']) + LEFT[value.charAt(i) - '0'];
                     width -= advance * gap / 600F * (1 - GAP_SCALE);
@@ -101,8 +105,17 @@ public final class DamageNumberHud {
         if (level == null || mc.player == null || !visible()
                 || mc.player.position().distanceToSqr(hit.point()) > MAX_DISTANCE * MAX_DISTANCE) return;
         String prefix = hit.kind() == Kind.HEALING ? "+" : "";
-        var text = Digits.layout(mc, prefix + Math.round(hit.amount()));
-        ACTIVE.add(new Number(hit, text, (double) level.getGameTime() + mc.getFrameTime()));
+        var text = Digits.layout(mc, hit.kind().label()
+                ? Component.translatable("giaction." + hit.kind().name().toLowerCase(java.util.Locale.ROOT)).getString()
+                : prefix + Math.round(hit.amount()));
+        double born = (double) level.getGameTime() + mc.getFrameTime();
+        int taken = 0;
+        for (var previous : ACTIVE) {
+            if (previous.hit.entity() == hit.entity() && previous.hit.kind().label() == hit.kind().label()
+                    && born - previous.born < previous.lifetime() - FADE) taken |= 1 << previous.lane;
+        }
+        int lane = Integer.numberOfTrailingZeros(~taken) % 4;
+        ACTIVE.add(new Number(hit, text, born, lane));
     }
 
     @SubscribeEvent
@@ -116,7 +129,7 @@ public final class DamageNumberHud {
             return;
         }
         clock = (double) level.getGameTime() + event.getPartialTick();
-        ACTIVE.removeIf(n -> clock - n.born >= POP + HOLD + FADE);
+        ACTIVE.removeIf(n -> clock - n.born >= n.lifetime());
         camera = event.getCamera().getPosition();
         VIEW.set(event.getProjectionMatrix()).mul(event.getPoseStack().last().pose());
     }
@@ -127,10 +140,17 @@ public final class DamageNumberHud {
         bind(mc.level);
         if (camera == null || ACTIVE.isEmpty() || mc.player == null || mc.options.hideGui || !visible()) return;
         GuiGraphics g = event.getGuiGraphics();
+        // Batch glyphs and outlines, retaining the explicit flush after each number.
+        g.drawManaged(() -> renderNumbers(g, mc, event.getPartialTick()));
+    }
+
+    private static void renderNumbers(GuiGraphics g, Minecraft mc, float partialTick) {
         int w = g.guiWidth(), h = g.guiHeight();
-        var playerPos = mc.player.getPosition(event.getPartialTick());
+        var playerPos = mc.player.getPosition(partialTick);
         // Flush each label in arrival order, so later outlines can cover earlier glyphs.
-        for (var number : ACTIVE) {
+        for (int layer = 0; layer < 2; layer++) for (var number : ACTIVE) {
+            boolean reaction = number.hit.kind().label();
+            if (reaction != (layer == 1)) continue;
             Hit hit = number.hit;
             float distanceFactor = distanceScale(hit.point().distanceTo(playerPos));
             if (distanceFactor == 0) continue;
@@ -150,8 +170,11 @@ public final class DamageNumberHud {
             float scale = hit.kind() == Kind.CRITICAL ? Mth.lerp(progress, CRIT_POP_SIZE, CRIT_SIZE)
                     : Mth.lerp(progress, NORMAL_POP_SIZE, NORMAL_SIZE);
             scale *= h / 360F * distanceFactor;
-            int alpha = Math.round(255 * Mth.clamp((POP + HOLD + FADE - age) / FADE, 0, 1));
+            int alpha = Math.round(255 * Mth.clamp((number.lifetime() - age) / FADE, 0, 1));
             if (alpha < 4) continue;
+            if (reaction) y += (23 + number.lane * 17) * h / 360F * distanceFactor;
+            else if (number.lane != 0) x += (number.lane % 2 == 0 ? -1 : 1) *
+                    (30 + number.lane * 8) * h / 360F * distanceFactor;
             draw(g, mc, number.text, x, y, scale, alpha, hit.rgb());
         }
     }

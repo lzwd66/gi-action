@@ -1170,7 +1170,8 @@ final class ActionCharacterScreen extends ActionFullScreen {
             rows.add(new Detail(text(type), null, null, false));
             for (String element : ELEMENTS) {
                 var stat = ArtifactStat.valueOf(element.toUpperCase(Locale.ROOT));
-                Component value = type.equals("damage") ? percent(stat, stats.total(stat)) : Component.literal("0%");
+                Component value = type.equals("damage") ? percent(stat, stats.total(stat))
+                        : Component.literal(giaction.element.Element.of(character).wave() && character.id().equals(element) ? "20%" : "0%");
                 rows.add(new Detail(text(type + "_element", text("element." + element)), value, null, false));
             }
         }

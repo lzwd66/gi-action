@@ -70,7 +70,7 @@ public final class ServerActionMotion {
     }
 
     static void receive(ServerPlayer player, MotionNetwork.Input input) {
-        if (player == null || !input.valid() || !ActionMotion.of(player).giaction$active()) {
+        if (player == null || giaction.element.Reactions.frozen(player) || !input.valid() || !ActionMotion.of(player).giaction$active()) {
             return;
         }
         var motion = ActionMotion.of(player);
@@ -131,6 +131,14 @@ public final class ServerActionMotion {
         }
         var session = SESSIONS.computeIfAbsent(player, ignored -> new Session());
         int now = player.server.getTickCount();
+        if (giaction.element.Reactions.frozen(player)) {
+            session.input = null;
+            session.dashRequest = null;
+            motion.giaction$setDashing(false);
+            motion.giaction$setGliding(false);
+            stopClimb(motion, session);
+            return;
+        }
         tickMotion(player, motion, session, now);
         tickAttack(player, motion, session, now);
         int stamina = motion.giaction$stamina();
@@ -141,7 +149,11 @@ public final class ServerActionMotion {
     }
 
     private static boolean canAttack(ServerPlayer player, ActionMotion motion) {
-        return motion.giaction$active() && ServerParty.hasSwordCommon1(player)
+        return ServerParty.hasSwordCommon1(player) && attackAllowed(player, motion);
+    }
+
+    private static boolean attackAllowed(ServerPlayer player, ActionMotion motion) {
+        return motion.giaction$active()
                 && !InteractionNetwork.hotbarVisible(player) && player.containerMenu == player.inventoryMenu
                 && player.isAlive() && !player.isSpectator() && !player.isPassenger() && !player.isSleeping()
                 && !player.isInWater() && !player.isInLava() && !player.getAbilities().flying && !player.isFallFlying()
@@ -151,9 +163,18 @@ public final class ServerActionMotion {
     static void attack(ServerPlayer player, SwordStage.Input request) {
         if (player == null) return;
         var motion = ActionMotion.of(player);
-        if (!canAttack(player, motion) || motion.giaction$attack() == SwordStage.PLUNGE) return;
+        if (giaction.element.Reactions.frozen(player) || !attackAllowed(player, motion) || motion.giaction$attack() == SwordStage.PLUNGE) return;
         var session = SESSIONS.computeIfAbsent(player, ignored -> new Session());
         int now = player.server.getTickCount();
+        if (!ServerParty.hasSwordCommon1(player)) {
+            int cost = ActionStamina.units(20);
+            if (request == SwordStage.Input.HOLD && player.onGround() && now >= session.nextTestCharge
+                    && motion.giaction$stamina() >= cost && spendStamina(motion, session, cost, now)) {
+                session.nextTestCharge = now + 10;
+                giaction.element.ElementCombat.charged(player);
+            }
+            return;
+        }
         if (request == SwordStage.Input.AIR) {
             if (player.onGround() || !ActionMotion.clearsGround(player, 2)) return;
             interruptDash(player, motion, session);
@@ -251,6 +272,7 @@ public final class ServerActionMotion {
                 int cost = ActionStamina.units(points);
                 return motion.giaction$stamina() >= cost && spendStamina(motion, session, cost, now);
             });
+            if (next == SwordStage.CHARGED) giaction.element.ElementCombat.charged(player);
             startAttack(player, session, next, now);
             return;
         }
@@ -527,6 +549,7 @@ public final class ServerActionMotion {
         private final java.util.Set<Integer> plungeHits = new java.util.HashSet<>();
         private giaction.weapon.WeaponDefinition.Type weapon;
         private int unlockAt, expires;
+        private int nextTestCharge;
         private SwordStage.Input buffered;
         private int recoverAt;
         private int climbJumpUntil;

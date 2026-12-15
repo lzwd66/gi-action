@@ -62,7 +62,7 @@ public final class MobStatsEvents {
             return;
         }
         var owner = event.getSource().getEntity();
-        if (event.getSource() instanceof CharacterHit) return; // Already resolved by the talent.
+        if (event.getSource() instanceof CharacterHit || event.getSource() instanceof giaction.element.ReactionDamage) return; // Already resolved by the talent.
         double amount = event.getAmount();
         if (owner instanceof LivingEntity living) {
             int attackerLevel = combatLevel(living);
@@ -80,6 +80,20 @@ public final class MobStatsEvents {
             }
         } else if (!(victim instanceof Player)) {
             amount *= MOB_ENVIRONMENTAL_DAMAGE_MULTIPLIER;
+        }
+        if (victim.getPersistentData().getLong("GISuperconduct") > victim.level().getGameTime()
+                && (event.getSource().is(DamageTypes.PLAYER_ATTACK) || event.getSource().is(DamageTypes.MOB_ATTACK)
+                || event.getSource().is(DamageTypes.ARROW) || event.getSource().is(DamageTypes.TRIDENT))) {
+            double baseRes = victim instanceof Player ? 0 : .1;
+            amount *= DamageFormula.resistance(baseRes - .4) / DamageFormula.resistance(baseRes);
+        }
+        if (victim instanceof ServerPlayer p && ActionMotion.of(p).giaction$active()) {
+            var active = ServerParty.combatParty(p).selected();
+            var source = event.getSource();
+            if (active == PartyCharacter.PYRO && source.is(net.minecraft.tags.DamageTypeTags.IS_FIRE)
+                    || active == PartyCharacter.CRYO && source.is(DamageTypes.FREEZE)
+                    || active == PartyCharacter.ELECTRO && source.is(DamageTypes.LIGHTNING_BOLT)
+                    || active == PartyCharacter.HYDRO && source.is(DamageTypes.DROWN)) amount *= DamageFormula.resistance(.2);
         }
         event.setAmount((float) Math.min(amount, Float.MAX_VALUE));
     }

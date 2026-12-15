@@ -15,6 +15,18 @@ abstract class GlideMovementListenerMixin {
     @Shadow public ServerPlayer player;
     @Shadow private boolean clientIsFloating;
 
+    @Inject(method = "handleMovePlayer", at = @At("HEAD"), cancellable = true)
+    private void giaction$holdPosition(ServerboundMovePlayerPacket packet, CallbackInfo ci) {
+        if (player.server.isSameThread() && giaction.element.Reactions.frozen(player)) {
+            float yaw = packet.getYRot(player.getYRot()), pitch = packet.getXRot(player.getXRot());
+            if (!Float.isFinite(yaw) || !Float.isFinite(pitch)) return;
+            player.setYRot(yaw);
+            player.setXRot(net.minecraft.util.Mth.clamp(pitch, -90F, 90F));
+            clientIsFloating = false;
+            ci.cancel();
+        }
+    }
+
     @Inject(method = "handleMovePlayer", at = @At("TAIL"))
     private void giaction$allowSlowGlide(ServerboundMovePlayerPacket packet, CallbackInfo callback) {
         if (ActionMotion.of(player).giaction$gliding() && ActionMotion.canGlide(player, false)) {

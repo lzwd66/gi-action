@@ -26,14 +26,14 @@ public final class SwordTargeting {
     }
 
     private static boolean allowed(ServerPlayer player, LivingEntity mob) {
-        return MobStats.appliesTo(mob) && mob.isAlive() && mob.isAttackable() && !mob.isSpectator()
-                && !WorldLevel.get(player.server).rules(true).matches(player, mob);
+        return mob != player && mob.isAlive() && mob.isAttackable() && !mob.isSpectator()
+                && !WorldLevel.get(player.server).rules(TargetRules.Group.ATTACK).matches(player, mob);
     }
 
     private static boolean candidate(ServerPlayer player, LivingEntity mob, double range) {
         return !TargetRules.friendly(mob) && mob.getBoundingBox().distanceToSqr(player.position()) <= range * range
                 && allowed(player, mob) && !player.isAlliedTo(mob)
-                && !WorldLevel.get(player.server).rules(false).matches(player, mob);
+                && !WorldLevel.get(player.server).rules(TargetRules.Group.LOCK).matches(player, mob);
     }
 
     // Acquire once per swing. Keep that target through the windup to avoid flipping between two mobs.
@@ -136,7 +136,8 @@ public final class SwordTargeting {
                 };
                 point = new Vec3(point.x, Mth.lerp(fraction, low, high), point.z);
             }
-            attack.hit(mob, point);
+            if (stage == SwordStage.IMPACT) giaction.element.Reactions.shatter(player, mob);
+            if (!(mob instanceof net.minecraft.world.entity.decoration.ArmorStand)) attack.hit(mob, point);
         }
     }
 
@@ -145,6 +146,8 @@ public final class SwordTargeting {
         for (var mob : player.level().getEntitiesOfClass(LivingEntity.class, path)) {
             if (!struck.contains(mob.getId()) && allowed(player, mob)) {
                 struck.add(mob.getId());
+                giaction.element.Reactions.shatter(player, mob);
+                if (mob instanceof net.minecraft.world.entity.decoration.ArmorStand) continue;
                 SwordCommon1.attack(player, SwordStage.PLUNGE, false)
                         .hit(mob, path.intersect(mob.getBoundingBox()).getCenter());
             }

@@ -1,5 +1,6 @@
 package giaction.world;
 
+import giaction.world.TargetRules.Group;
 import giaction.GIAction;
 import giaction.client.ClientWorldLevel;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -21,7 +22,7 @@ import java.util.List;
 
 @Mod.EventBusSubscriber(modid = GIAction.MOD_ID)
 public final class WorldLevelNetwork {
-    private static final String VERSION = "3";
+    private static final String VERSION = "4";
     private static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
             ResourceLocation.fromNamespaceAndPath(GIAction.MOD_ID, "world_level"), () -> VERSION,
             VERSION::equals, VERSION::equals);
@@ -40,11 +41,12 @@ public final class WorldLevelNetwork {
                     buffer.writeCollection(message.unclimbable, FriendlyByteBuf::writeResourceLocation);
                     buffer.writeCollection(message.noLock, FriendlyByteBuf::writeUtf);
                     buffer.writeCollection(message.protectedMobs, FriendlyByteBuf::writeUtf);
+                    buffer.writeCollection(message.immune, FriendlyByteBuf::writeUtf);
                 })
                 .decoder(buffer -> new State(buffer.readUnsignedByte(), buffer.readList(FriendlyByteBuf::readResourceLocation),
-                        readRules(buffer), readRules(buffer)))
+                        readRules(buffer), readRules(buffer), readRules(buffer)))
                 .consumerMainThread((message, context) -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT,
-                        () -> () -> ClientWorldLevel.receive(message.value, message.unclimbable, message.noLock, message.protectedMobs)))
+                        () -> () -> ClientWorldLevel.receive(message.value, message.unclimbable, message.noLock, message.protectedMobs, message.immune)))
                 .add();
         CHANNEL.messageBuilder(ChangeBlocks.class, 2, NetworkDirection.PLAY_TO_SERVER)
                 .encoder((message, buffer) -> buffer.writeCollection(message.ids, FriendlyByteBuf::writeResourceLocation))
@@ -65,15 +67,15 @@ public final class WorldLevelNetwork {
                 .add();
         CHANNEL.messageBuilder(ChangeRules.class, 3, NetworkDirection.PLAY_TO_SERVER)
                 .encoder((message, buffer) -> {
-                    buffer.writeBoolean(message.protect);
+                    buffer.writeEnum(message.group);
                     buffer.writeCollection(message.lines, FriendlyByteBuf::writeUtf);
                 })
-                .decoder(buffer -> new ChangeRules(buffer.readBoolean(), readRules(buffer)))
+                .decoder(buffer -> new ChangeRules(buffer.readEnum(Group.class), readRules(buffer)))
                 .consumerMainThread((message, context) -> {
                     ServerPlayer player = context.get().getSender();
                     if (player == null) return;
                     var settings = WorldLevel.get(player.server);
-                    if (mayEdit(player) && settings.setRules(message.protect, message.lines)) broadcast(player.server);
+                    if (mayEdit(player) && settings.setRules(message.group, message.lines)) broadcast(player.server);
                     else send(player, settings);
                 }).add();
     }
@@ -82,10 +84,10 @@ public final class WorldLevelNetwork {
         return buffer.readCollection(FriendlyByteBuf.limitValue(java.util.ArrayList::new, TargetRules.MAX), b -> b.readUtf(512));
     }
 
-    private record ChangeRules(boolean protect, List<String> lines) {}
+    private record ChangeRules(Group group, List<String> lines) {}
 
-    public static void requestRules(boolean protect, List<String> lines) {
-        CHANNEL.sendToServer(new ChangeRules(protect, lines));
+    public static void requestRules(Group group, List<String> lines) {
+        CHANNEL.sendToServer(new ChangeRules(group, lines));
     }
 
     public static void requestBlocks(List<ResourceLocation> ids) {
@@ -123,16 +125,16 @@ public final class WorldLevelNetwork {
 
     static void broadcast(MinecraftServer server) {
         WorldLevel settings = WorldLevel.get(server);
-        State message = new State(settings.value(), settings.unclimbable(), settings.rules(false).lines(), settings.rules(true).lines());
+        State message = new State(settings.value(), settings.unclimbable(), settings.rules(Group.LOCK).lines(), settings.rules(Group.ATTACK).lines(), settings.rules(Group.FREEZE).lines());
         CHANNEL.send(PacketDistributor.ALL.noArg(), message);
     }
 
     private static void send(ServerPlayer player, WorldLevel settings) {
         CHANNEL.send(PacketDistributor.PLAYER.with(() -> player),
-                new State(settings.value(), settings.unclimbable(), settings.rules(false).lines(), settings.rules(true).lines()));
+                new State(settings.value(), settings.unclimbable(), settings.rules(Group.LOCK).lines(), settings.rules(Group.ATTACK).lines(), settings.rules(Group.FREEZE).lines()));
     }
 
     private record Change(int value) {}
-    private record State(int value, List<ResourceLocation> unclimbable, List<String> noLock, List<String> protectedMobs) {}
+    private record State(int value, List<ResourceLocation> unclimbable, List<String> noLock, List<String> protectedMobs, List<String> immune) {}
     private record ChangeBlocks(List<ResourceLocation> ids) {}
 }

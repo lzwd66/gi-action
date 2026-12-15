@@ -1,5 +1,6 @@
 package giaction.client;
 
+import giaction.world.TargetRules.Group;
 import giaction.GIAction;
 import giaction.world.WorldLevel;
 import giaction.world.WorldLevelNetwork;
@@ -60,21 +61,22 @@ public final class ClientWorldLevel {
         }
     }
 
-    private static List<String> noLock = List.of(), protectedMobs = List.of();
+    private static List<String> noLock = List.of(), protectedMobs = List.of(), immune = List.of();
 
-    static List<String> rules(boolean protect) {
-        return protect ? protectedMobs : noLock;
+    static List<String> rules(Group group) {
+        return switch (group) { case ATTACK -> protectedMobs; case FREEZE -> immune; case LOCK -> noLock; };
     }
 
-    static void requestRules(Minecraft minecraft, boolean protect, List<String> lines) {
+    static void requestRules(Minecraft minecraft, Group group, List<String> lines) {
         if (!canEdit(minecraft)) return;
         awaitingUpdate = true;
-        WorldLevelNetwork.requestRules(protect, lines);
+        WorldLevelNetwork.requestRules(group, lines);
     }
 
-    public static void receive(int level, List<ResourceLocation> ids, List<String> lock, List<String> protect) {
+    public static void receive(int level, List<ResourceLocation> ids, List<String> lock, List<String> group, List<String> freeze) {
+        immune = List.copyOf(freeze);
         noLock = List.copyOf(lock);
-        protectedMobs = List.copyOf(protect);
+        protectedMobs = List.copyOf(group);
         if (level >= WorldLevel.MIN && level <= WorldLevel.MAX) {
             value = level;
             unclimbable = List.copyOf(ids);
@@ -86,7 +88,7 @@ public final class ClientWorldLevel {
     @SubscribeEvent
     public static void onLogout(ClientPlayerNetworkEvent.LoggingOut event) {
         value = 0;
-        noLock = protectedMobs = List.of();
+        noLock = protectedMobs = immune = List.of();
         unclimbable = WorldLevel.DEFAULT_UNCLIMBABLE;
         revision++;
         awaitingUpdate = false;

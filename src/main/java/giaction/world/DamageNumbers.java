@@ -32,11 +32,13 @@ import java.util.WeakHashMap;
 public final class DamageNumbers {
     private static final int HEAL_COLOR = 0x39FF80;
     private static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
-            ResourceLocation.fromNamespaceAndPath(GIAction.MOD_ID, "damage"), () -> "2", "2"::equals, "2"::equals);
+            ResourceLocation.fromNamespaceAndPath(GIAction.MOD_ID, "damage"), () -> "4", "4"::equals, "4"::equals);
     private record Melee(int tick, int target) {}
     private static final Map<ServerPlayer, Melee> CRITS = new WeakHashMap<>();
 
-    public enum Kind { NORMAL, CRITICAL, HEALING }
+    public enum Kind { NORMAL, CRITICAL, HEALING, MELT, VAPORIZE, FROZEN, OVERLOADED, SUPERCONDUCT, ELECTRO_CHARGED, WET, SWIRL;
+        public boolean label() { return this != NORMAL && this != CRITICAL && this != HEALING; }
+    }
     public record Hit(int entity, Vec3 point, double amount, int rgb, Kind kind) {}
 
     private DamageNumbers() {}
@@ -77,6 +79,8 @@ public final class DamageNumbers {
     }
 
     private static int color(DamageSource source) {
+        if (source instanceof giaction.element.ReactionDamage hit)
+            return hit.reaction == giaction.element.ElementGauge.Reaction.OVERLOADED ? 0xFF7B91 : hit.element.color();
         if (source.is(DamageTypeTags.IS_FIRE)) return PartyCharacter.PYRO.color();
         if (source.is(DamageTypes.LIGHTNING_BOLT)) return PartyCharacter.ELECTRO.color();
         if (source.is(DamageTypes.FREEZE)) return PartyCharacter.CRYO.color();
@@ -107,5 +111,19 @@ public final class DamageNumbers {
                 : new Hit(victim.getId(), victim.getBoundingBox().getCenter(), amount, color(source),
                         vanillaCritical(source, victim.getId()) ? Kind.CRITICAL : Kind.NORMAL);
         CHANNEL.send(PacketDistributor.TRACKING_ENTITY_AND_SELF.with(() -> victim), hit);
+    }
+
+    public static void label(net.minecraft.world.entity.LivingEntity target, giaction.element.ElementGauge.Reaction effect) {
+        int color = switch (effect) {
+            case OVERLOADED -> 0xFF7B91;
+            case SUPERCONDUCT -> 0xB09CFF;
+            case ELECTRO_CHARGED -> 0xE5A3FF;
+            case WET -> 0x47CFFF;
+            case FROZEN -> 0x9DF5FF;
+            case SWIRL -> 0x62F4CE;
+            default -> 0xFFCA75;
+        };
+        CHANNEL.send(PacketDistributor.TRACKING_ENTITY_AND_SELF.with(() -> target),
+                new Hit(target.getId(), target.getBoundingBox().getCenter(), 0, color, Kind.valueOf(effect.name())));
     }
 }

@@ -20,7 +20,14 @@ import java.util.List;
 public final class TargetRules {
     public static final int MAX = 256;
     public static final List<String> NO_LOCK = List.of("*{GINeutral:1b,GIHostile:0b}");
-    public static final List<String> PROTECTED = List.of("minecraft:villager", "minecraft:wandering_trader",
+    public static final List<String> IMMUNE = List.of("minecraft:ender_dragon", "minecraft:wither");
+    public enum Group {
+        LOCK("Untargetable", NO_LOCK), ATTACK("Unattackable", PROTECTED), FREEZE("Unfreezable", IMMUNE);
+        public final String key;
+        public final List<String> defaults;
+        Group(String key, List<String> defaults) { this.key = key; this.defaults = defaults; }
+    }
+    public static final List<String> PROTECTED = List.of("minecraft:player", "minecraft:villager", "minecraft:wandering_trader",
             "minecraft:horse{Tame:1b}", "minecraft:donkey{Tame:1b}", "minecraft:mule{Tame:1b}",
             "minecraft:llama{Tame:1b}", "minecraft:trader_llama{Tame:1b}",
             "minecraft:skeleton_horse{Tame:1b}", "minecraft:zombie_horse{Tame:1b}",
@@ -70,7 +77,7 @@ public final class TargetRules {
     }
 
     private static boolean hostile(ServerPlayer player, LivingEntity mob) {
-        return mob instanceof Mob m && m.getTarget() == player || mob instanceof NeutralMob n && n.isAngryAt(player);
+        return player != null && (mob instanceof Mob m && m.getTarget() == player || mob instanceof NeutralMob n && n.isAngryAt(player));
     }
 
     // Vanilla does not serialize a mob's current target. Add observer-relative flags to the

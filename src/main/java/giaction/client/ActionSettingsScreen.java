@@ -1,5 +1,6 @@
 package giaction.client;
 
+import giaction.world.TargetRules.Group;
 import com.mojang.blaze3d.platform.InputConstants;
 import giaction.world.WorldLevel;
 import net.minecraft.ChatFormatting;
@@ -42,7 +43,7 @@ final class ActionSettingsScreen extends ActionFullScreen {
     private Button increase;
     private Button resetLevel;
     private Button applyLevel;
-    private Button unclimbable, untargetable, unattackable;
+    private Button unclimbable, untargetable, unattackable, immune;
 
     ActionSettingsScreen(Screen parent) {
         super(text("title"), parent);
@@ -76,12 +77,14 @@ final class ActionSettingsScreen extends ActionFullScreen {
                     () -> ClientWorldLevel.requestChange(minecraft, draftLevel));
             int controlWidth = Math.min(270, panelWidth - 20);
             unclimbable = worldButton(text("world.unclimbable"), center - controlWidth / 2, y + 61,
-                    controlWidth, this::openUnclimbable);
+                    controlWidth / 2 - 2, this::openUnclimbable);
             int half = controlWidth / 2 - 2;
             untargetable = worldButton(text("world.untargetable"), center - half - 2, y + 84, half,
-                    () -> ActionFullScreen.open(minecraft, new ResourceListScreen(this, text("world.untargetable"), false)));
+                    () -> ActionFullScreen.open(minecraft, new ResourceListScreen(this, text("world.untargetable"), Group.LOCK)));
             unattackable = worldButton(text("world.unattackable"), center + 2, y + 84, half,
-                    () -> ActionFullScreen.open(minecraft, new ResourceListScreen(this, text("world.unattackable"), true)));
+                    () -> ActionFullScreen.open(minecraft, new ResourceListScreen(this, text("world.unattackable"), Group.ATTACK)));
+            immune = worldButton(text("world.unfreezable"), center + 2, y + 61, half,
+                    () -> ActionFullScreen.open(minecraft, new ResourceListScreen(this, text("world.unfreezable"), Group.FREEZE)));
             updateWorldWidgets();
         } else {
             initClient();
@@ -164,7 +167,7 @@ final class ActionSettingsScreen extends ActionFullScreen {
         increase.active = editable && draftLevel < WorldLevel.MAX;
         resetLevel.active = editable && draftLevel != WorldLevel.MIN;
         applyLevel.active = editable && draftLevel != ClientWorldLevel.value();
-        unattackable.active = untargetable.active = unclimbable.active = ClientWorldLevel.value() != 0 && !ClientWorldLevel.awaitingUpdate();
+        immune.active = unattackable.active = untargetable.active = unclimbable.active = ClientWorldLevel.value() != 0 && !ClientWorldLevel.awaitingUpdate();
     }
 
     @Override

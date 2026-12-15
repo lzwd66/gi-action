@@ -65,6 +65,11 @@ public final class PlayerStagger {
         int bonus = source.getDirectEntity() instanceof AbstractArrow arrow ? arrow.getKnockback()
                 : source.getDirectEntity() instanceof LivingEntity attacker && !source.is(DamageTypeTags.IS_EXPLOSION)
                 ? EnchantmentHelper.getKnockbackBonus(attacker) : 0;
+        if (source instanceof giaction.element.ReactionDamage hit) {
+            if (hit.reaction != giaction.element.ElementGauge.Reaction.OVERLOADED) return;
+            base = 1;
+            bonus = 2;
+        }
         meter.value += Math.max(0, base * (1 + bonus) - RESISTANCE);
         meter.interrupted = meter.value >= 1 - 1e-9;
         if (meter.interrupted) meter.value = 0;

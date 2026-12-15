@@ -1,5 +1,6 @@
 package giaction.client;
 
+import giaction.world.TargetRules.Group;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.AbstractWidget;
 import net.minecraft.client.gui.components.Button;
@@ -44,13 +45,13 @@ final class ResourceListScreen extends ActionFullScreen {
         this.save = lines -> save.accept(lines.stream().map(ResourceLocation::tryParse).toList());
     }
 
-    ResourceListScreen(Screen parent, Component title, boolean protect) {
+    ResourceListScreen(Screen parent, Component title, Group group) {
         super(title, parent);
-        this.draft = new ArrayList<>(ClientWorldLevel.rules(protect));
-        defaults = protect ? giaction.world.TargetRules.PROTECTED : giaction.world.TargetRules.NO_LOCK;
+        this.draft = new ArrayList<>(ClientWorldLevel.rules(group));
+        defaults = group.defaults;
         validId = null;
         editable = () -> ClientWorldLevel.canEdit(minecraft);
-        save = lines -> ClientWorldLevel.requestRules(minecraft, protect, lines);
+        save = lines -> ClientWorldLevel.requestRules(minecraft, group, lines);
     }
 
     @Override
