@@ -99,23 +99,31 @@ final class ActionSettingsScreen extends ActionFullScreen {
     private void initClient() {
         int controlWidth = Math.min(300, panelWidth - 20);
         int x = (width - controlWidth) / 2;
+        int step = Math.min(28, (height - PANEL_TOP - 70) / 4);
+        int first = PANEL_TOP + (height - PANEL_TOP - 39 - 20 - 4 * step) / 2;
         var healthBars = ClientSettings.HEALTH_BARS;
         addRenderableWidget(CycleButton.<HealthBarSettings.Visibility>builder(value -> text("bars." + value.id()))
                 .withValues(HealthBarSettings.Visibility.values()).withInitialValue(healthBars.visibility())
-                .create(x, PANEL_TOP + 12, controlWidth, 20, text("bars.visibility"),
+                .create(x, first, controlWidth, 20, text("bars.visibility"),
                         (button, value) -> healthBars.visibility(value)));
-        worldButton(text("bars.exclude"), x, PANEL_TOP + 40, controlWidth, () ->
+        worldButton(text("bars.exclude"), x, first + step, controlWidth, () ->
                 ActionFullScreen.open(minecraft, new ResourceListScreen(this, text("bars.exclude"),
                         healthBars.exclusions(), List.of(HealthBarSettings.DEFAULT_EXCLUDED),
                         BuiltInRegistries.ENTITY_TYPE::containsKey, () -> true,
                         ids -> healthBars.exclusions(ids.stream().map(Object::toString).toList()))));
         addRenderableWidget(CycleButton.<Boolean>builder(global -> text(global ? "bars.always" : "bars.action_mode"))
                 .withValues(false, true).withInitialValue(ClientSettings.GLOBAL_DAMAGE.get())
-                .create(x, PANEL_TOP + 96, controlWidth, 20, text("damage.visibility"), (button, global) -> {
+                .create(x, first + 3 * step, controlWidth, 20, text("damage.visibility"), (button, global) -> {
                     ClientSettings.GLOBAL_DAMAGE.set(global);
                     ClientSettings.save();
                 }));
-        worldButton(text("interactions.keep_order"), x, PANEL_TOP + 68, controlWidth, () ->
+        addRenderableWidget(CycleButton.onOffBuilder(ClientSettings.DAMAGE_DEBUG.get())
+                .create(x, first + 4 * step, controlWidth, 20, text("damage.debug"), (button, enabled) -> {
+                    ClientSettings.DAMAGE_DEBUG.set(enabled);
+                    ClientSettings.save();
+                    if (minecraft.getConnection() != null) giaction.world.DamageNumbers.debug(enabled);
+                }));
+        worldButton(text("interactions.keep_order"), x, first + 2 * step, controlWidth, () ->
                 ActionFullScreen.open(minecraft, new ResourceListScreen(this, text("interactions.keep_order"),
                         ClientSettings.interactionOrderExclusions(), ClientSettings.DEFAULT_KEEP_INTERACTION_ORDER,
                         BuiltInRegistries.BLOCK::containsKey, () -> true,

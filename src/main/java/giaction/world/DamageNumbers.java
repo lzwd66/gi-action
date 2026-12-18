@@ -30,20 +30,32 @@ import java.util.WeakHashMap;
 
 @Mod.EventBusSubscriber(modid = GIAction.MOD_ID)
 public final class DamageNumbers {
-    private static final int HEAL_COLOR = 0x39FF80;
+    public static final int OVERLOAD_COLOR = 0xFF7B91, AMPLIFY_COLOR = 0xFFCA75;
+    public static final int HEAL_COLOR = 0x39FF80;
     private static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
-            ResourceLocation.fromNamespaceAndPath(GIAction.MOD_ID, "damage"), () -> "4", "4"::equals, "4"::equals);
+            ResourceLocation.fromNamespaceAndPath(GIAction.MOD_ID, "damage"), () -> "5", "5"::equals, "5"::equals);
     private record Melee(int tick, int target) {}
     private static final Map<ServerPlayer, Melee> CRITS = new WeakHashMap<>();
 
-    public enum Kind { NORMAL, CRITICAL, HEALING, MELT, VAPORIZE, FROZEN, OVERLOADED, SUPERCONDUCT, ELECTRO_CHARGED, WET, SWIRL;
+    public enum Kind { NORMAL, CRITICAL, HEALING, MELT, VAPORIZE, FROZEN, OVERLOADED, SUPERCONDUCT, ELECTRO_CHARGED, WET, SWIRL, CRYSTALLIZE, QUICKEN, AGGRAVATE, SPREAD, BURNING;
         public boolean label() { return this != NORMAL && this != CRITICAL && this != HEALING; }
     }
     public record Hit(int entity, Vec3 point, double amount, int rgb, Kind kind) {}
 
     private DamageNumbers() {}
 
+    private record DebugOption(boolean enabled) {}
+
+    public static void debug(boolean enabled) {
+        CHANNEL.sendToServer(new DebugOption(enabled));
+    }
+
     public static void register() {
+        CHANNEL.messageBuilder(DebugOption.class, 1, NetworkDirection.PLAY_TO_SERVER)
+                .encoder((msg, buf) -> buf.writeBoolean(msg.enabled()))
+                .decoder(buf -> new DebugOption(buf.readBoolean()))
+                .consumerMainThread((msg, ctx) -> DamageDebug.subscribe(ctx.get().getSender(), msg.enabled()))
+                .add();
         CHANNEL.messageBuilder(Hit.class, 0, NetworkDirection.PLAY_TO_CLIENT)
                 .encoder((hit, buf) -> {
                     buf.writeVarInt(hit.entity);
@@ -80,7 +92,7 @@ public final class DamageNumbers {
 
     private static int color(DamageSource source) {
         if (source instanceof giaction.element.ReactionDamage hit)
-            return hit.reaction == giaction.element.ElementGauge.Reaction.OVERLOADED ? 0xFF7B91 : hit.element.color();
+            return hit.reaction == giaction.element.ElementGauge.Reaction.OVERLOADED ? OVERLOAD_COLOR : hit.element.color();
         if (source.is(DamageTypeTags.IS_FIRE)) return PartyCharacter.PYRO.color();
         if (source.is(DamageTypes.LIGHTNING_BOLT)) return PartyCharacter.ELECTRO.color();
         if (source.is(DamageTypes.FREEZE)) return PartyCharacter.CRYO.color();
@@ -110,20 +122,31 @@ public final class DamageNumbers {
                 ? new Hit(victim.getId(), action.point, amount, action.color, action.critical ? Kind.CRITICAL : Kind.NORMAL)
                 : new Hit(victim.getId(), victim.getBoundingBox().getCenter(), amount, color(source),
                         vanillaCritical(source, victim.getId()) ? Kind.CRITICAL : Kind.NORMAL);
+        DamageDebug.record(victim, source, amount, hit.rgb());
         CHANNEL.send(PacketDistributor.TRACKING_ENTITY_AND_SELF.with(() -> victim), hit);
     }
 
     public static void label(net.minecraft.world.entity.LivingEntity target, giaction.element.ElementGauge.Reaction effect) {
-        int color = switch (effect) {
-            case OVERLOADED -> 0xFF7B91;
+        int color = reactionColor(effect);
+        CHANNEL.send(PacketDistributor.TRACKING_ENTITY_AND_SELF.with(() -> target),
+                new Hit(target.getId(), target.getBoundingBox().getCenter(), 0, color, Kind.valueOf(effect.name())));
+    }
+
+    static int reactionColor(giaction.element.ElementGauge.Reaction effect) {
+        return switch (effect) {
+            case OVERLOADED -> OVERLOAD_COLOR;
             case SUPERCONDUCT -> 0xB09CFF;
             case ELECTRO_CHARGED -> 0xE5A3FF;
             case WET -> 0x47CFFF;
             case FROZEN -> 0x9DF5FF;
+            case QUICKEN -> 0xA5E663;
+            case AGGRAVATE -> 0xDD99FF;
+            case SPREAD -> PartyCharacter.DENDRO.color();
+            case BURNING -> 0xFF941E;
+            case CRYSTALLIZE -> PartyCharacter.GEO.color();
             case SWIRL -> 0x62F4CE;
-            default -> 0xFFCA75;
+            case SHATTER -> 0xFFFFFF;
+            default -> AMPLIFY_COLOR;
         };
-        CHANNEL.send(PacketDistributor.TRACKING_ENTITY_AND_SELF.with(() -> target),
-                new Hit(target.getId(), target.getBoundingBox().getCenter(), 0, color, Kind.valueOf(effect.name())));
     }
 }

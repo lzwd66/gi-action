@@ -18,6 +18,13 @@ abstract class DashFovMixin {
     @Shadow private float oldFov;
     @Unique private boolean giaction$wasDashing;
 
+    @Inject(method = "bobHurt", at = @At("HEAD"), cancellable = true)
+    private void giaction$filterHurtShake(CallbackInfo callback) {
+        var camera = minecraft.getCameraEntity();
+        if (camera instanceof giaction.world.PlayerStagger.Access player && camera.isAlive()
+                && !player.giaction$hurtShake()) callback.cancel();
+    }
+
     @Inject(method = "tickFov", at = @At("HEAD"), cancellable = true)
     private void giaction$holdDashFov(CallbackInfo callback) {
         var player = minecraft.player;

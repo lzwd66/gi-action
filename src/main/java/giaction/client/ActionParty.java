@@ -1,5 +1,6 @@
 package giaction.client;
 
+import giaction.element.ElementCombat;
 import giaction.party.PartyCharacter;
 import giaction.party.PartyConfiguration;
 import giaction.party.PartyNetwork;
@@ -10,7 +11,6 @@ import java.util.List;
 import java.util.Map;
 
 final class ActionParty {
-    private static final long SKILL_COOLDOWN = 3000;
     private static final long BURST_COOLDOWN = 8000;
     private boolean synced;
 
@@ -153,16 +153,12 @@ final class ActionParty {
             return isCharged() && !burstCooldown(now).isRunning();
         }
 
-        private long skillDuration() {
-            return !character.kit().talents().isEmpty() ? character.kit().skill().cooldownMillis() : SKILL_COOLDOWN;
-        }
-
         private long burstDuration() {
             return !character.kit().talents().isEmpty() ? character.kit().burst().cooldownMillis() : BURST_COOLDOWN;
         }
 
         Cooldown skillCooldown(long now) {
-            return new Cooldown(Math.max(0, skillEnds - now), skillDuration());
+            return new Cooldown(Math.max(0, skillEnds - now), ElementCombat.SKILL_COOLDOWN_TICKS * 50L);
         }
 
         Cooldown burstCooldown(long now) {

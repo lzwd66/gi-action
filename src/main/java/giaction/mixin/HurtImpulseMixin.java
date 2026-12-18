@@ -1,6 +1,8 @@
 package giaction.mixin;
 
 import giaction.world.PlayerStagger;
+import giaction.element.ReactionDamage;
+import org.spongepowered.asm.mixin.Shadow;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageSource;
@@ -22,12 +24,37 @@ import net.minecraft.world.phys.Vec3;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Redirect;
+import org.spongepowered.asm.mixin.injection.ModifyVariable;
 
 // Gate only attack impulses. Ordinary collisions, shield recoil and player movement stay vanilla.
 @Mixin(LivingEntity.class)
-abstract class HurtImpulseMixin {
+abstract class HurtImpulseMixin implements ReactionDamage.BurnTarget {
+    @Shadow protected float lastHurt;
+
+    // Periodic pulses must not restart lava's vanilla hit cooldown or reduce its next hit.
+    @Override public void giaction$burn(ReactionDamage source, float amount) {
+        LivingEntity target = (LivingEntity) (Object) this;
+        int cooldown = target.invulnerableTime;
+        float previous = lastHurt;
+        try {
+            target.hurt(source, amount);
+        } finally {
+            target.invulnerableTime = cooldown;
+            lastHurt = previous;
+        }
+    }
+
+    // Forge 1.20.1 hurt(): after actuallyHurt, the fresh-hit flag gates the damage
+    // packet, impact, directional animation and sound. Leave combat bookkeeping intact.
+    @ModifyVariable(method = "hurt", at = @At(value = "LOAD", ordinal = 0), index = 6)
+    private boolean giaction$feedback(boolean fresh, DamageSource source, float amount) {
+        return fresh && (!PlayerStagger.silent(source) || ((LivingEntity) (Object) this).isDeadOrDying());
+    }
+
     @Redirect(method = "hurt", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/entity/LivingEntity;knockback(DDD)V"))
-    private void giaction$hurtImpulse(LivingEntity victim, double power, double x, double z) {
+    private void giaction$hurtImpulse(LivingEntity victim, double power, double x, double z,
+                                      DamageSource source, float amount) {
+        if (PlayerStagger.silent(source)) return;
         if (PlayerStagger.allows(victim)) victim.knockback(power, x, z);
     }
 }
@@ -85,6 +112,7 @@ abstract class ExplosionImpulseMixin {
     // This multiplier feeds both the server velocity and the explosion packet.
     @Redirect(method = "explode", at = @At(value = "INVOKE", target = "Lnet/minecraft/world/item/enchantment/ProtectionEnchantment;getExplosionKnockbackAfterDampener(Lnet/minecraft/world/entity/LivingEntity;D)D"))
     private double giaction$blast(LivingEntity victim, double power) {
+        if (PlayerStagger.blocked(victim)) return 0;
         Entity source = ((Explosion) (Object) this).getDirectSourceEntity();
         if (!(source instanceof Creeper || source instanceof PrimedTnt) && !PlayerStagger.allows(victim)) return 0;
         return ProtectionEnchantment.getExplosionKnockbackAfterDampener(victim, power);

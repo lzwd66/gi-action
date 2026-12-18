@@ -136,13 +136,21 @@ abstract class LivingMobStatsMixin implements MobStats {
         boolean plunge = attack == SwordStage.PLUNGE || attack == SwordStage.IMPACT;
         double fraction = plunge ? Math.min(0.5, Math.max(0, distance - 20.0) * 0.025)
                 : Math.max(0, distance - 10.0) * 0.05;
-        fraction *= Math.pow(0.8, featherFalling);
-        float damage = (float) Math.min(Float.MAX_VALUE, entity.getMaxHealth() * fraction * surfaceMultiplier);
+        double feather = Math.pow(0.8, featherFalling);
+        float damage = (float) Math.min(Float.MAX_VALUE, entity.getMaxHealth() * (fraction * feather) * surfaceMultiplier);
         if (damage <= 0) {
             callback.setReturnValue(false);
             return;
         }
 
+        var trace = giaction.world.DamageDebug.begin(entity, source);
+        if (trace != null) {
+            var units = entity instanceof Player ? giaction.world.HealthUnits.CHARACTER : giaction.world.HealthUnits.MOB;
+            trace.base("max_health", units.display(entity.getMaxHealth()));
+            trace.factor("fall", fraction);
+            if (feather != 1) trace.factor("feather", feather);
+            if (surfaceMultiplier != 1) trace.factor("surface", surfaceMultiplier);
+        }
         entity.playSound(getFallDamageSound((int) Math.ceil(damage)), 1, 1);
         playBlockFallSound();
         DamageSource previousSource = giaction$landingSource;
@@ -159,6 +167,12 @@ abstract class LivingMobStatsMixin implements MobStats {
             "Lnet/minecraft/world/item/enchantment/EnchantmentHelper;getDamageProtection(Ljava/lang/Iterable;Lnet/minecraft/world/damagesource/DamageSource;)I"))
     private int giaction$excludeVanillaFeatherFalling(Iterable<ItemStack> armor, DamageSource source) {
         int protection = EnchantmentHelper.getDamageProtection(armor, source);
+        // The highest Fire Protection level is already included in Pyro resistance.
+        if (source.is(net.minecraft.tags.DamageTypeTags.IS_FIRE)) {
+            var fire = Enchantments.FIRE_PROTECTION;
+            for (ItemStack stack : armor)
+                protection -= fire.getDamageProtection(EnchantmentHelper.getItemEnchantmentLevel(fire, stack), source);
+        }
         if (giaction$isLandingDamage(source)) {
             for (ItemStack stack : armor) {
                 var featherFalling = Enchantments.FALL_PROTECTION;

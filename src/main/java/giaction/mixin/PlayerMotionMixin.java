@@ -23,7 +23,26 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 import java.util.List;
 
 @Mixin(Player.class)
-abstract class PlayerMotionMixin implements ActionMotion, PlayerStagger.Access {
+abstract class PlayerMotionMixin implements ActionMotion, PlayerStagger.Access, giaction.element.Crystals.Access {
+    @Unique private static final EntityDataAccessor<Integer> giaction$shield =
+            SynchedEntityData.defineId(Player.class, EntityDataSerializers.INT);
+    @Override public int giaction$shieldColor() { return giaction$data().get(giaction$shield); }
+    @Override public void giaction$shieldColor(int color) { giaction$data().set(giaction$shield, color); }
+
+    @Unique private static final EntityDataAccessor<Byte> giaction$feedback =
+            SynchedEntityData.defineId(Player.class, EntityDataSerializers.BYTE);
+
+    @Override public byte giaction$hurtFeedback() { return giaction$data().get(giaction$feedback); }
+    @Override public void giaction$hurtFeedback(byte feedback) {
+        if (giaction$hurtFeedback() == feedback) return;
+        giaction$data().set(giaction$feedback, feedback);
+        // Send changes before vanilla's damage packet so even the first frame uses the correct flag.
+        if ((Object) this instanceof ServerPlayer player) {
+            player.connection.send(new ClientboundSetEntityDataPacket(player.getId(), List.of(
+                    SynchedEntityData.DataValue.create(giaction$feedback, feedback))));
+        }
+    }
+
     @Unique private final PlayerStagger giaction$stagger = new PlayerStagger();
 
     @Override public PlayerStagger giaction$stagger() { return giaction$stagger; }
@@ -52,6 +71,7 @@ abstract class PlayerMotionMixin implements ActionMotion, PlayerStagger.Access {
     @Inject(method = "defineSynchedData", at = @At("TAIL"))
     private void giaction$defineMotion(CallbackInfo callback) {
         var data = giaction$data();
+        data.define(giaction$feedback, PlayerStagger.NORMAL);
         data.define(giaction$active, false);
         data.define(giaction$facing, 0F);
         data.define(giaction$wall, (byte) -1);
@@ -62,6 +82,7 @@ abstract class PlayerMotionMixin implements ActionMotion, PlayerStagger.Access {
         data.define(giaction$climbJump, 0);
         data.define(giaction$stamina, ActionStamina.MAX);
         data.define(giaction$glide, false);
+        data.define(giaction$shield, 0);
     }
 
     @Inject(method = "travel", at = @At("HEAD"), cancellable = true)

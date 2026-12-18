@@ -15,7 +15,8 @@ import net.minecraftforge.network.simple.SimpleChannel;
 
 public final class ElementNetwork {
     private static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
-            ResourceLocation.fromNamespaceAndPath(GIAction.MOD_ID, "elements"), () -> "2", "2"::equals, "2"::equals);
+            ResourceLocation.fromNamespaceAndPath(GIAction.MOD_ID, "elements"), () -> "4", "4"::equals, "4"::equals);
+    public record Shards(java.util.List<Crystals.Shard> values) {}
     private record Escape() {}
     public record Cast(PartyCharacter caster, boolean burst) {}
     public record State(CompoundTag data) {}
@@ -25,6 +26,15 @@ public final class ElementNetwork {
     public static void escape() { CHANNEL.sendToServer(new Escape()); }
 
     public static void register() {
+        CHANNEL.messageBuilder(Shards.class, 5, NetworkDirection.PLAY_TO_CLIENT)
+                .encoder((m,b) -> b.writeCollection(m.values, (buf,s) -> {
+                    buf.writeDouble(s.pos().x); buf.writeDouble(s.pos().y); buf.writeDouble(s.pos().z);
+                    buf.writeEnum(s.element()); buf.writeLong(s.born());
+                }))
+                .decoder(b -> new Shards(b.readList(buf -> new Crystals.Shard(
+                        new Vec3(buf.readDouble(), buf.readDouble(), buf.readDouble()), buf.readEnum(Element.class), buf.readLong()))))
+                .consumerMainThread((m,c) -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT,
+                        () -> () -> giaction.client.CrystalEffects.update(m.values))).add();
         CHANNEL.messageBuilder(Escape.class, 4, NetworkDirection.PLAY_TO_SERVER)
                 .encoder((m,b) -> {}).decoder(b -> new Escape())
                 .consumerMainThread((m,c) -> Reactions.jump(c.get().getSender())).add();

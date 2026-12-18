@@ -20,12 +20,14 @@ public final class CharacterHit extends DamageSource {
     final boolean critical;
     final Vec3 point;
     final int color;
+    public final Element element;
 
-    private CharacterHit(ServerPlayer player, boolean critical, Vec3 point, int color) {
+    private CharacterHit(ServerPlayer player, boolean critical, Vec3 point, int color, Element element) {
         super(player.level().registryAccess().registryOrThrow(Registries.DAMAGE_TYPE).getHolderOrThrow(STRIKE), player);
         this.critical = critical;
         this.point = point;
         this.color = color;
+        this.element = element;
     }
 
     public static boolean wave(ServerPlayer player, PartyConfiguration party, LivingEntity mob, Element element,
@@ -34,17 +36,35 @@ public final class CharacterHit extends DamageSource {
         var stats = party.stats(character);
         var crit = player.getRandom().nextDouble() < stats.total(ArtifactStat.CRIT_RATE) / 100;
         var point = mob.getBoundingBox().getCenter();
-        var hit = new CharacterHit(player, crit, point, element.color());
-        var reaction = Reactions.apply(mob, element, units, ReactionDamage.Origin.player(player, party));
-        double em = stats.total(ArtifactStat.ELEMENTAL_MASTERY);
-        double amp = Reactions.amplification(reaction, em);
+        var hit = new CharacterHit(player, crit, point, element.color(), element);
+        var origin = new ReactionDamage.Origin(player.getUUID(), character.id(), party.levels().level(character),
+                stats.total(ArtifactStat.ELEMENTAL_MASTERY));
+        var reaction = Reactions.apply(mob, element, units, origin);
+        double amp = Reactions.amplification(reaction, origin.mastery());
         double defense = ReactionDamage.defense(mob,
                 party.levels().level(character));
-        double damage = DamageFormula.damage(stats.total(ArtifactStat.ATK), scale,
-                1 + bonus + stats.total(ArtifactStat.valueOf(element.name())) / 100,
-                crit, stats.total(ArtifactStat.CRIT_DMG) / 100, ReactionDamage.resistance(mob, element), defense, 0, amp);
         if (mob instanceof net.minecraft.world.entity.decoration.ArmorStand) return true;
+        double damage = hit.calculate(mob, stats.total(ArtifactStat.ATK), scale,
+                1 + bonus + stats.total(ArtifactStat.valueOf(element.name())) / 100,
+                stats.total(ArtifactStat.CRIT_DMG) / 100, defense, reaction, origin, amp);
         return mob.hurt(hit, (float) (mob instanceof ServerPlayer ? HealthUnits.CHARACTER : HealthUnits.MOB).vanilla(damage));
+    }
+
+    private double calculate(LivingEntity target, double power, double scale, double bonus, double critDamage,
+                             double defense, ElementGauge.Result reaction, ReactionDamage.Origin origin, double amp) {
+        double extra = reaction == null ? 0 : ReactionDamage.additive(reaction, origin);
+        double resistance = ReactionDamage.resistance(target, element);
+        var trace = DamageDebug.begin(target, this);
+        if (trace != null) {
+            trace.base("attack", power);
+            trace.factor("talent", scale);
+            if (reaction != null) trace.reactions(reaction, origin.mastery(), extra, amp);
+            if (bonus != 1) trace.factor("bonus", Math.max(0, bonus));
+            if (critical) trace.factor("crit", 1 + critDamage);
+            trace.factor("defense", defense);
+            if (resistance != 0) trace.factor("resistance", DamageFormula.resistance(resistance));
+        }
+        return DamageFormula.damage(power * scale + extra, 1, bonus, critical, critDamage, resistance, defense, 0, amp);
     }
 
     public record Attack(ServerPlayer player, double power, double rate, double critDamage,
@@ -52,8 +72,10 @@ public final class CharacterHit extends DamageSource {
         public void hit(LivingEntity mob, Vec3 point) {
             boolean crit = player.getRandom().nextDouble() < rate;
             double defense = ReactionDamage.defense(mob, level);
-            double damage = DamageFormula.damage(power, multiplier, 1 + ElementCombat.bonus(player) + physical, crit, critDamage, ReactionDamage.resistance(mob, Element.NEUTRAL), defense, 0);
-            mob.hurt(new CharacterHit(player, crit, point, color), (float) (mob instanceof ServerPlayer ? HealthUnits.CHARACTER : HealthUnits.MOB).vanilla(damage));
+            var hit = new CharacterHit(player, crit, point, color, Element.NEUTRAL);
+            double damage = hit.calculate(mob, power, multiplier, 1 + ElementCombat.bonus(player) + physical,
+                    critDamage, defense, null, null, 1);
+            mob.hurt(hit, (float) (mob instanceof ServerPlayer ? HealthUnits.CHARACTER : HealthUnits.MOB).vanilla(damage));
         }
     }
 

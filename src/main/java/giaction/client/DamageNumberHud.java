@@ -99,6 +99,11 @@ public final class DamageNumberHud {
         }
     }
 
+    @SubscribeEvent
+    public static void login(net.minecraftforge.client.event.ClientPlayerNetworkEvent.LoggingIn event) {
+        if (ClientSettings.DAMAGE_DEBUG.get()) giaction.world.DamageNumbers.debug(true);
+    }
+
     public static void receive(Hit hit) {
         var mc = Minecraft.getInstance();
         bind(mc.level);

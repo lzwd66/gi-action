@@ -48,6 +48,7 @@ public final class ServerParty {
         }
         ServerActionMotion.setActive(player, active);
         if (!active) {
+            giaction.element.Crystals.clearShield(player);
             InteractionNetwork.clear(player);
         }
         if (active) {

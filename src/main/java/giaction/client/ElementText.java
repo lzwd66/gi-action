@@ -1,6 +1,7 @@
 package giaction.client;
 
 import giaction.party.PartyCharacter;
+import giaction.world.DamageNumbers;
 import net.minecraft.network.chat.FormattedText;
 import net.minecraft.network.chat.Style;
 import net.minecraft.network.chat.TextColor;
@@ -13,7 +14,7 @@ import java.util.regex.Pattern;
 /** Inline client markup, e.g. ⟡pyro{Pyro DMG}. Unknown or unclosed tags stay literal. */
 public final class ElementText {
     private static final char PREFIX = '⟡';
-    private static final Pattern TAG = Pattern.compile("⟡(pyro|hydro|anemo|electro|cryo|dendro|geo|light)\\{([^{}]*)}");
+    private static final Pattern TAG = Pattern.compile("⟡(pyro|hydro|anemo|electro|cryo|dendro|geo|light|overloaded|melt|vaporize|heal)\\{([^{}]*)}");
     // Identity distinguishes marked glyphs from unrelated text with the same RGB.
     private static final TextColor LIGHT = TextColor.fromRgb(0xFFFBE1);
     private static final TextColor LIGHT_LINK = TextColor.fromRgb(0xFFF6AE);
@@ -28,8 +29,13 @@ public final class ElementText {
         boolean link = base.isUnderlined() && base.getInsertion() != null;
         if (element.equals("light")) return base.withColor(link ? LIGHT_LINK : LIGHT);
         if (link) return base;
-        PartyCharacter type = PartyCharacter.valueOf(element.toUpperCase(java.util.Locale.ROOT));
-        return base.withColor(type.color() & 0xFFFFFF);
+        int rgb = switch (element) {
+            case "overloaded" -> DamageNumbers.OVERLOAD_COLOR;
+            case "melt", "vaporize" -> DamageNumbers.AMPLIFY_COLOR;
+            case "heal" -> DamageNumbers.HEAL_COLOR;
+            default -> PartyCharacter.valueOf(element.toUpperCase(java.util.Locale.ROOT)).color();
+        };
+        return base.withColor(rgb & 0xFFFFFF);
     }
 
     // Forward original indices so vanilla cursor and width calculations use source offsets.

@@ -13,7 +13,9 @@ import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.server.ServerStoppedEvent;
 import net.minecraftforge.event.entity.EntityStruckByLightningEvent;
 import net.minecraftforge.event.entity.living.LivingEvent;
-import net.minecraftforge.event.entity.living.LivingHurtEvent;
+import net.minecraftforge.event.entity.living.LivingAttackEvent;
+import net.minecraft.world.item.enchantment.EnchantmentHelper;
+import net.minecraft.world.item.enchantment.Enchantments;
 import net.minecraftforge.event.entity.player.AttackEntityEvent;
 import net.minecraftforge.eventbus.api.EventPriority;
 import net.minecraftforge.eventbus.api.SubscribeEvent;
@@ -27,6 +29,14 @@ import static giaction.element.ElementGauge.Reaction.*;
 public final class Reactions {
     static final String KEY = "GIActionAura";
     private static final Set<LivingEntity> PENDING_SYNC = new LinkedHashSet<>();
+
+    public static double fireProtectionResistance(LivingEntity target) {
+        return .10 * fireProtection(target);
+    }
+
+    private static int fireProtection(LivingEntity target) {
+        return EnchantmentHelper.getEnchantmentLevel(Enchantments.FIRE_PROTECTION, target);
+    }
 
     private static CompoundTag data(LivingEntity target) {
         return target.getPersistentData().getCompound(KEY);
@@ -47,6 +57,10 @@ public final class Reactions {
     }
 
     private static void sync(LivingEntity target, CompoundTag layers) {
+        if (target.getPersistentData().getBoolean("GIConvertedFire") && !layers.contains("NativeFire")) {
+            target.getPersistentData().remove("GIConvertedFire");
+            target.clearFire();
+        }
         target.getPersistentData().put(KEY, layers);
         // Subsequent reactions read the updated gauge immediately. Only defer the client snapshot.
         PENDING_SYNC.add(target);
@@ -77,12 +91,23 @@ public final class Reactions {
     }
 
     static ElementGauge.Result apply(LivingEntity target, Element element, double units, Origin source, boolean simultaneous) {
-        if (target.level().isClientSide || !target.isAlive() || !(units > 0) || element == GEO || element == NEUTRAL)
+        if (target.level().isClientSide || !target.isAlive() || !(units > 0) || element == NEUTRAL)
             return new ElementGauge.Result(NONE, 1);
         long now = target.level().getGameTime();
         var layers = data(target);
-        var gauge = new ElementGauge(layers);
+        var gauge = new ElementGauge(layers, element == PYRO || element == DENDRO || layers.contains("Burn")
+                ? fireProtection(target) : 0);
         advance(target, layers, gauge, now);
+        if (element == GEO) {
+            if (gauge.frozen(now) > 0) shatter(target, source);
+            var shard = gauge.crystallize(units, now);
+            if (shard != NEUTRAL) {
+                sync(target, layers);
+                DamageNumbers.label(target, CRYSTALLIZE);
+                Crystals.spawn(target, shard, source);
+            }
+            return new ElementGauge.Result(NONE, 1);
+        }
         if (element == ANEMO) {
             var spread = gauge.swirl(units, now);
             if (!spread.isEmpty()) {
@@ -93,6 +118,9 @@ public final class Reactions {
             return new ElementGauge.Result(NONE, 1);
         }
         var result = gauge.apply(element, units, now, (element == CRYO || element == HYDRO) && immune(target), simultaneous);
+        if (layers.contains("NextFlame") && gauge.burning(now) && (element == PYRO || element == DENDRO)) {
+            layers.put("BurnSource", source.save());
+        }
         if (gauge.charged(now) && (element == HYDRO || element == ELECTRO))
             layers.put("ShockSource", source.save());
         sync(target, layers);
@@ -107,6 +135,28 @@ public final class Reactions {
     }
 
     private static void advance(LivingEntity target, CompoundTag layers, ElementGauge gauge, long now) {
+        if (layers.contains("NextBurn")) {
+            long end = layers.getLong("BurnUntil");
+            // Weak Pyro reapplication has its own clock, independent of damage pulses.
+            long flame = layers.getLong("NextFlame");
+            if (flame > 0 && flame <= now && now < end) {
+                layers.putLong("NextFlame", now + 40);
+                gauge.apply(PYRO, 1, now);
+                sync(target, layers);
+            }
+            long next = layers.getLong("NextBurn");
+            if (next <= now && next <= end) {
+                int interval = ElementGauge.BURN_INTERVAL;
+                long due = next + interval * ((Math.min(now, end) - next) / interval);
+                layers.putLong("NextBurn", due + interval);
+                ReactionDamage.trigger(target, BURNING, layers.contains("BurnSource")
+                        ? Origin.load(layers.getCompound("BurnSource")) : Origin.naturalFire(target));
+            }
+            if (now >= end) {
+                gauge.extinguish(now);
+                sync(target, layers);
+            }
+        }
         if (!layers.contains("NextShock") || now < layers.getLong("NextShock")) return;
         if (!gauge.charged(now)) {
             layers.remove("NextShock");
@@ -120,6 +170,10 @@ public final class Reactions {
 
     public static void shatter(ServerPlayer caster, LivingEntity target) {
         if (!frozen(target)) return;
+        shatter(target, Origin.player(caster, ServerParty.combatParty(caster)));
+    }
+
+    private static void shatter(LivingEntity target, Origin source) {
         var layers = data(target);
         var gauge = new ElementGauge(layers);
         long now = target.level().getGameTime();
@@ -127,7 +181,7 @@ public final class Reactions {
         gauge.ice(now, 0);
         sync(target, layers);
         if (amount < .5) return;
-        ReactionDamage.trigger(target, SHATTER, Origin.player(caster, ServerParty.combatParty(caster)));
+        ReactionDamage.trigger(target, SHATTER, source);
     }
 
     static void jump(ServerPlayer player) {
@@ -150,9 +204,39 @@ public final class Reactions {
         var target = event.getEntity();
         if (target.level().isClientSide || !target.isAlive() || target.isSpectator()) return;
         long now = target.level().getGameTime();
+        int fire = target.getRemainingFireTicks();
+        if (target instanceof Player player && player.isCreative() && fire > 0) {
+            player.clearFire();
+            fire = 0;
+        }
+        if (fire > 0 && !target.fireImmune()) {
+            var layers = data(target);
+            long until = now + fire;
+            if (until != layers.getLong("NativeFire")) {
+                var gauge = new ElementGauge(layers, fireProtection(target));
+                var reaction = gauge.reactIgnition(now);
+                if (reaction != NONE) {
+                    target.clearFire();
+                    fire = 0;
+                    if (layers.contains("NativeFire")) gauge.extinguish(now);
+                    DamageNumbers.label(target, reaction);
+                } else {
+                    if (gauge.ignite(now, until)) layers.remove("BurnSource");
+                    target.getPersistentData().putBoolean("GIConvertedFire", true);
+                }
+                sync(target, layers);
+            }
+        }
         if (target.getPersistentData().contains(KEY)) {
             var layers = data(target);
-            var gauge = new ElementGauge(layers);
+            var gauge = new ElementGauge(layers, layers.contains("Burn") ? fireProtection(target) : 0);
+            if (fire <= 0 && layers.getLong("NativeFire") > now) {
+                layers.remove("NativeFire");
+                if (layers.contains("NextFlame") && (gauge.remaining(DENDRO, now) > 0 || gauge.quicken(now) > 0))
+                    gauge.ignite(now, 0);
+                else gauge.extinguish(now);
+                sync(target, layers);
+            }
             advance(target, layers, gauge, now);
             if (gauge.frozen(now) > 0) {
                 if (immune(target)) {
@@ -161,16 +245,18 @@ public final class Reactions {
                 } else target.setDeltaMovement(0, 0, 0);
             }
         }
-        if (now % 10 == 0 && target.level().isRainingAt(target.blockPosition()))
+        if (now % 10 == 0 && target.isInWaterRainOrBubble())
             ElementCombat.apply(target, HYDRO, 2);
     }
 
-    @SubscribeEvent(priority = EventPriority.LOWEST)
-    public static void lava(LivingHurtEvent event) {
-        var target = event.getEntity();
-        if (target.level().isClientSide || event.getAmount() <= 0 || !event.getSource().is(DamageTypes.LAVA)) return;
-        var result = ElementCombat.apply(target, PYRO, 2);
-        event.setAmount((float)(event.getAmount() * amplification(result, 50)));
+    @SubscribeEvent(priority = EventPriority.HIGHEST)
+    public static void fire(LivingAttackEvent event) {
+        var source = event.getSource();
+        if (source.is(DamageTypes.IN_FIRE) || source.is(DamageTypes.ON_FIRE)) event.setCanceled(true);
+    }
+
+    public static boolean burning(LivingEntity target) {
+        return target.getPersistentData().contains(KEY) && new ElementGauge(data(target)).burning(target.level().getGameTime());
     }
 
     @SubscribeEvent(priority = EventPriority.LOWEST)

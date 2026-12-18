@@ -21,9 +21,10 @@ import java.util.*;
 
 @Mod.EventBusSubscriber(modid = GIAction.MOD_ID)
 public final class ElementCombat {
+    // Temporary cast cooldown for testing elemental application ICD.
+    public static final int SKILL_COOLDOWN_TICKS = 1;
     private static final String AURA = Reactions.KEY;
     private static final int NEARBY = 32;
-    private static final List<Wave> WAVES = new ArrayList<>();
     private static final List<Delivery> DELIVERIES = new ArrayList<>();
     private static final Map<ServerPlayer, Map<Source, Buff>> BUFFS = new WeakHashMap<>();
     private record Source(UUID player, PartyCharacter character) {}
@@ -103,7 +104,7 @@ public final class ElementCombat {
         if (tag.getLong(key) > now || burst && tag.getDouble(c.id()) < Element.capacity(c)) return;
         var kit = c.kit();
         var talent = kit.talents().isEmpty() ? null : burst ? kit.burst() : kit.skill();
-        long cooldown = talent == null ? (burst ? 160 : 60) : talent.cooldownMillis() / 50;
+        long cooldown = burst ? (talent == null ? 160 : talent.cooldownMillis() / 50) : SKILL_COOLDOWN_TICKS;
         tag.putLong(key, now + cooldown);
         if (burst) tag.putDouble(c.id(), 0);
         sync(p);
@@ -113,7 +114,7 @@ public final class ElementCombat {
         int duration = radius * 20 / 12;
         double scale = talent.multiplier(burst ? "large" : "wave", party.levels().effectiveTalent(c, talent), false);
         var center = p.position();
-        WAVES.add(new Wave(p, p.serverLevel(), party, center, el, scale, radius, now));
+        resolveWave(p, party, el, scale, radius, burst);
         ElementNetwork.broadcast(p, new ElementNetwork.Effect(center.add(0, .25, 0), el, radius, duration, 0));
     }
 
@@ -149,67 +150,37 @@ public final class ElementCombat {
         }
     }
 
-    private static final class Wave {
-        final ServerPlayer caster;
-        final ServerLevel level;
-        final PartyConfiguration party;
-        final Vec3 center;
-        final Element element;
-        final double scale;
-        final int radius;
-        final long start;
-        final Set<Integer> hit = new HashSet<>();
-        boolean generated;
-
-        Wave(ServerPlayer caster, ServerLevel level, PartyConfiguration party, Vec3 center, Element element,
-             double scale, int radius, long start) {
-            this.caster = caster;
-            this.level = level;
-            this.party = party;
-            this.center = center;
-            this.element = element;
-            this.scale = scale;
-            this.radius = radius;
-            this.start = start;
+    // Preserve the outward hit order while resolving every target at cast time.
+    private static void resolveWave(ServerPlayer caster, PartyConfiguration party, Element element,
+                                    double scale, int radius, boolean burst) {
+        var center = caster.position();
+        var area = new AABB(center, center).inflate(radius, 3, radius);
+        var rules = WorldLevel.get(caster.server).rules(TargetRules.Group.ATTACK);
+        var hits = caster.level().getEntitiesOfClass(LivingEntity.class, area, mob ->
+                mob != caster && mob.isAlive() && mob.isAttackable() && !mob.isSpectator()
+                && !caster.isAlliedTo(mob) && !(MobStats.appliesTo(mob) && TargetRules.friendly(mob))
+                && horizontalDistanceSquared(mob, center) <= radius * radius && !rules.matches(caster, mob));
+        hits.sort(Comparator.comparingDouble(m -> horizontalDistanceSquared(m, center)));
+        double bonus = bonus(caster);
+        boolean damaged = false;
+        for (var mob : hits) {
+            if (!mob.isAlive() || !CharacterHit.wave(caster, party, mob, element, scale, burst ? 2 : 1, bonus)) continue;
+            if (!burst && !damaged) particles(mob, element, 2);
+            damaged = true;
         }
+        if (damaged) empower(caster, party);
+    }
 
-        boolean tick() {
-            if (caster.isRemoved() || caster.level() != level || !caster.isAlive()) return true;
-            long age = level.getGameTime() - start;
-            if (age <= 0) return false;
-            double outer = Math.min(radius, age * .6);
-            double inner = Math.max(0, outer - .6);
-            var area = new AABB(center, center).inflate(outer, 3, outer);
-            var rules = WorldLevel.get(caster.server).rules(TargetRules.Group.ATTACK);
-            double bonus = bonus(caster);
-            boolean damaged = false;
-            for (var mob : level.getEntitiesOfClass(LivingEntity.class, area)) {
-                if (mob == caster || !mob.isAlive() || !mob.isAttackable() || mob.isSpectator()
-                        || caster.isAlliedTo(mob) || (MobStats.appliesTo(mob) && TargetRules.friendly(mob)) || hit.contains(mob.getId())
-                        || rules.matches(caster, mob)) continue;
-                AABB b = mob.getBoundingBox().move(center.scale(-1));
-                double x = Math.max(0, Math.max(b.minX, -b.maxX)), z = Math.max(0, Math.max(b.minZ, -b.maxZ));
-                double farX = Math.max(-b.minX, b.maxX), farZ = Math.max(-b.minZ, b.maxZ);
-                if (x*x + z*z > outer*outer || farX*farX + farZ*farZ < inner*inner) continue;
-                hit.add(mob.getId());
-                boolean skill = radius == 6;
-                if (CharacterHit.wave(caster, party, mob, element, scale, skill ? 1 : 2, bonus)) {
-                    damaged = true;
-                    if (skill && !generated) {
-                        particles(mob, element, 2);
-                        generated = true;
-                    }
-                }
-            }
-            if (damaged) empower(caster, party);
-            return outer >= radius;
-        }
+    private static double horizontalDistanceSquared(LivingEntity mob, Vec3 center) {
+        var b = mob.getBoundingBox();
+        double x = Math.max(0, Math.max(b.minX - center.x, center.x - b.maxX));
+        double z = Math.max(0, Math.max(b.minZ - center.z, center.z - b.maxZ));
+        return x*x + z*z;
     }
 
     @SubscribeEvent
     public static void tick(TickEvent.ServerTickEvent event) {
         if (event.phase != TickEvent.Phase.END) return;
-        WAVES.removeIf(Wave::tick);
         DELIVERIES.removeIf(d -> {
             if (d.recipient.isRemoved() || !d.recipient.isAlive()) return true;
             if (d.recipient.level().getGameTime() < d.arrival) return false;
@@ -220,7 +191,6 @@ public final class ElementCombat {
 
     @SubscribeEvent
     public static void stop(ServerStoppedEvent event) {
-        WAVES.clear();
         DELIVERIES.clear();
         BUFFS.clear();
     }

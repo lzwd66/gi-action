@@ -6,6 +6,7 @@ import giaction.world.*;
 import giaction.movement.ActionMotion;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.LivingEntity;
@@ -39,6 +40,10 @@ public final class ReactionDamage extends DamageSource {
             968.634, 991.029, 1013.527, 1036.132, 1066.623, 1089.964, 1114.964, 1141.662, 1171.941, 1202.813,
             1233.939, 1264.699, 1305.689, 1346.084, 1411.738, 1468.874, 1524.041, 1576.966, 1627.613, 1674.809};
 
+    private static final String NATURAL_FIRE = "natural_fire";
+    private static final double ENVIRONMENT_MASTERY = 50;
+    private static final int[] FIRE_LEVELS = {1, 20, 20, 40, 40, 50, 65, 80, 80};
+
     public record Origin(UUID owner, String character, int level, double mastery) {
         public static Origin player(ServerPlayer player, PartyConfiguration party) {
             var c = party.selected();
@@ -46,7 +51,11 @@ public final class ReactionDamage extends DamageSource {
                     party.stats(c).total(ArtifactStat.ELEMENTAL_MASTERY));
         }
         public static Origin environment(LivingEntity target) {
-            return new Origin(null, "", levelOf(target), 50);
+            return new Origin(null, "", levelOf(target), ENVIRONMENT_MASTERY);
+        }
+        static Origin naturalFire(LivingEntity target) {
+            int world = WorldLevel.get(target.level().getServer()).value();
+            return new Origin(null, NATURAL_FIRE, FIRE_LEVELS[world - WorldLevel.MIN], ENVIRONMENT_MASTERY);
         }
         CompoundTag save() {
             var tag = new CompoundTag();
@@ -73,6 +82,7 @@ public final class ReactionDamage extends DamageSource {
 
     public static double resistance(LivingEntity target, Element type) {
         double res = target instanceof Player ? 0 : .1;
+        if (type == Element.PYRO) res += Reactions.fireProtectionResistance(target);
         if (type == Element.NEUTRAL) {
             if (target.getPersistentData().getLong("GISuperconduct") > target.level().getGameTime()) res -= .4;
         } else if (target instanceof ServerPlayer p && ActionMotion.of(p).giaction$active()) {
@@ -91,20 +101,57 @@ public final class ReactionDamage extends DamageSource {
         return DamageFormula.monsterDefense(levelOf(target), level, 0, 0);
     }
 
+    private static double masteryFactor(double mastery) {
+        return 1 + 16 * mastery / (2000 + mastery);
+    }
+
+    private static double base(Origin source) {
+        return (source.owner == null ? ENVIRONMENT : CHARACTER)[Math.min(100, Math.max(1, source.level))];
+    }
+
+    public static double additive(ElementGauge.Result result, Origin source) {
+        double ratio = result.effects().contains(AGGRAVATE) ? 1.15 : result.effects().contains(SPREAD) ? 1.25 : 0;
+        return ratio * base(source) * (1 + 5 * source.mastery / (1200 + source.mastery));
+    }
+
+    public interface BurnTarget {
+        void giaction$burn(ReactionDamage source, float amount);
+    }
+
     public final ElementGauge.Reaction reaction;
     public final Element element;
 
-    private ReactionDamage(LivingEntity target, ElementGauge.Reaction reaction, Element element, ServerPlayer owner) {
+    private final UUID ownerId;
+
+    private ReactionDamage(LivingEntity target, ElementGauge.Reaction reaction, Element element, ServerPlayer owner, UUID ownerId) {
         super(target.level().registryAccess().registryOrThrow(Registries.DAMAGE_TYPE).getHolderOrThrow(CharacterHit.STRIKE), owner);
         this.reaction = reaction;
         this.element = element;
+        this.ownerId = ownerId;
+    }
+
+    @Override
+    public Component getLocalizedDeathMessage(LivingEntity victim) {
+        if (reaction != BURNING) return super.getLocalizedDeathMessage(victim);
+        // Do not let a previous attacker take credit for environmental or self-inflicted fire.
+        if (ownerId != null && !ownerId.equals(victim.getUUID())) {
+            Component name = getEntity() == null ? null : getEntity().getDisplayName();
+            var server = victim.getServer();
+            if (name == null && server != null && server.getProfileCache() != null) {
+                name = server.getProfileCache().get(ownerId)
+                        .<Component>map(profile -> Component.literal(profile.getName())).orElse(null);
+            }
+            if (name != null)
+                return Component.translatable("death.attack.giaction.burning", victim.getDisplayName(), name);
+        }
+        return Component.translatable("death.attack.inFire", victim.getDisplayName());
     }
 
     // Damage ICD is independent of gauge consumption.
     private record Gate(ElementGauge.Reaction reaction, Element kind, UUID owner, String character) {}
     private static final Map<LivingEntity, Map<Gate, Deque<Long>>> recent = new WeakHashMap<>();
     private static boolean accepts(LivingEntity target, ElementGauge.Reaction reaction, Origin source, long now, Element kind) {
-        if (reaction == SHATTER) return true;
+        if (reaction == SHATTER || reaction == BURNING) return true;
         var gates = recent.computeIfAbsent(target, k -> new HashMap<>());
         gates.values().removeIf(h -> h.getLast() <= now - 10);
         // All casters share the target's Swirl window for each infused element.
@@ -126,6 +173,7 @@ public final class ReactionDamage extends DamageSource {
     static void spread(LivingEntity center, ElementGauge.Reaction reaction, Origin source, List<ElementGauge.Spread> batch) {
         int radius = switch (reaction) {
             case SHATTER -> 0;
+            case BURNING -> 1;
             case ELECTRO_CHARGED -> 8;
             case SWIRL -> 6;
             default -> 5;
@@ -138,7 +186,7 @@ public final class ReactionDamage extends DamageSource {
                 new net.minecraft.world.phys.AABB(point, point).inflate(radius));
         for (var target : targets) {
             if (!target.isAlive() || target.isSpectator() || target.getBoundingBox().distanceToSqr(point) > radius*radius) continue;
-            if (source.owner != null && (source.owner.equals(target.getUUID()) || owner != null && owner.isAlliedTo(target)
+            if (reaction != BURNING && source.owner != null && (source.owner.equals(target.getUUID()) || owner != null && owner.isAlliedTo(target)
                     || WorldLevel.get(server).rules(TargetRules.Group.ATTACK).matches(owner, target))) continue;
             if (reaction == ELECTRO_CHARGED && target != center && !Reactions.wet(target)) continue;
             // Only simultaneous transfers to a previously empty target share this exception.
@@ -154,18 +202,20 @@ public final class ReactionDamage extends DamageSource {
         var point = center.getBoundingBox().getCenter();
         long now = target.level().getGameTime();
         if (reaction == SUPERCONDUCT) target.getPersistentData().putLong("GISuperconduct", now + 240);
-        double amp = 1;
+        double amp = 1, extra = 0;
+        ElementGauge.Result result = null;
         if (swirl != null && target != center) {
-            var result = Reactions.apply(target, swirl.element(), swirl.units(), source, simultaneous);
+            result = Reactions.apply(target, swirl.element(), swirl.units(), source, simultaneous);
             if (swirl.element() == Element.HYDRO) return;
             amp = Reactions.amplification(result, source.mastery);
+            extra = additive(result, source);
         }
         boolean allowed = accepts(target, reaction, source, now, swirl == null ? null : swirl.element());
         if (allowed && !(target instanceof ArmorStand)) {
-            double base = (source.owner == null ? ENVIRONMENT : CHARACTER)[Math.min(100, Math.max(1, source.level))];
+            double base = base(source);
             Element element = switch (reaction) {
                 case SWIRL -> swirl.element();
-                case OVERLOADED -> Element.PYRO;
+                case OVERLOADED, BURNING -> Element.PYRO;
                 case SUPERCONDUCT -> Element.CRYO;
                 case ELECTRO_CHARGED -> Element.ELECTRO;
                 default -> Element.NEUTRAL;
@@ -173,14 +223,31 @@ public final class ReactionDamage extends DamageSource {
             double coefficient = switch (reaction) {
                 case SWIRL -> .6;
                 case OVERLOADED -> 2.75;
+                case BURNING -> .25;
                 case SUPERCONDUCT -> 1.5;
                 case ELECTRO_CHARGED -> 2;
                 default -> 3;
             };
-            double damage = amp * base * coefficient * (1 + 16 * source.mastery / (2000 + source.mastery))
-                    * DamageFormula.resistance(resistance(target, element));
+            boolean natural = reaction == BURNING && source.owner == null && NATURAL_FIRE.equals(source.character);
+            double defense = natural ? defense(target, source.level) : 1;
+            if (natural) base = 100 / masteryFactor(50);
+            double mastery = masteryFactor(source.mastery);
+            double res = DamageFormula.resistance(resistance(target, element));
+            double raw = base * defense * coefficient * mastery + extra;
+            double damage = amp * raw * res;
             var units = target instanceof Player ? HealthUnits.CHARACTER : HealthUnits.MOB;
-            target.hurt(new ReactionDamage(target, reaction, element, owner), (float)units.vanilla(damage));
+            var hit = new ReactionDamage(target, reaction, element, owner, source.owner);
+            var trace = DamageDebug.begin(target, hit);
+            if (trace != null) {
+                trace.base("level", base);
+                trace.reaction(reaction, source.mastery, coefficient * mastery, false);
+                if (natural) trace.factor("defense", defense);
+                if (result != null) trace.reactions(result, source.mastery, extra, amp);
+                if (res != 1) trace.factor("resistance", res);
+            }
+            float amount = (float) units.vanilla(damage);
+            if (reaction == BURNING) ((BurnTarget) target).giaction$burn(hit, amount);
+            else target.hurt(hit, amount);
         }
         if (allowed && reaction == OVERLOADED && PlayerStagger.allows(target)) {
             var from = target == center && owner != null ? owner.position() : point;

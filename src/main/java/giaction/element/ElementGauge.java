@@ -9,9 +9,16 @@ import static giaction.element.ElementGauge.Reaction.*;
 public final class ElementGauge {
     private final CompoundTag layers;
     private static final double EPS = 1e-9, BASE = .02, ACCEL = .00025;
-    public ElementGauge(CompoundTag layers) { this.layers = layers; }
+    static final int BURN_INTERVAL = 5;
+    private static final double BURN_UNITS = 2;
+    private final double burnRate;
+    public ElementGauge(CompoundTag layers) { this(layers, 0); }
+    ElementGauge(CompoundTag layers, int protection) {
+        this.layers = layers;
+        this.burnRate = .02 / Math.max(.01, 1 - .15 * protection);
+    }
 
-    public enum Reaction { NONE, MELT, VAPORIZE, FROZEN, SHATTER, OVERLOADED, SUPERCONDUCT, ELECTRO_CHARGED, WET, SWIRL }
+    public enum Reaction { NONE, MELT, VAPORIZE, FROZEN, SHATTER, OVERLOADED, SUPERCONDUCT, ELECTRO_CHARGED, WET, SWIRL, CRYSTALLIZE, QUICKEN, AGGRAVATE, SPREAD, BURNING }
     public record Result(Reaction reaction, double factor, EnumSet<Reaction> effects) {
         public Result(Reaction reaction, double factor) { this(reaction, factor, EnumSet.noneOf(Reaction.class)); }
     }
@@ -26,6 +33,8 @@ public final class ElementGauge {
     public int mask(long now) {
         int mask = 0;
         for (var e : Element.values()) if (remaining(e, now) > 0) mask |= 1 << e.ordinal();
+        if (quicken(now) > 0) mask |= 1 << DENDRO.ordinal();
+        if (burning(now)) mask |= 1 << PYRO.ordinal();
         if (frozen(now) > 0) mask |= 1 << CRYO.ordinal();
         return mask;
     }
@@ -79,15 +88,125 @@ public final class ElementGauge {
         ice(now, left - layers.getDouble("JumpCost"));
     }
 
+    public double quicken(long now) {
+        double elapsed = Math.max(0, now - layers.getLong("QuickTick"));
+        double left = layers.getDouble("Quick") - elapsed * layers.getDouble("QuickRate");
+        return left > EPS ? left : 0;
+    }
+
+    private void quicken(long now, double value, double rate) {
+        layers.putLong("QuickTick", now);
+        layers.putDouble("Quick", value);
+        layers.putDouble("QuickRate", rate);
+    }
+
+    public boolean burning(long now) {
+        return layers.getDouble("Burn") > EPS && now < layers.getLong("BurnUntil");
+    }
+
+    private double consumeCryo(long now, double amount) {
+        double used = consume(CRYO, now, amount);
+        double ice = frozen(now);
+        if (ice > 0 && amount > used) {
+            double spent = Math.min(ice, amount - used);
+            ice(now, ice - spent);
+            used += spent;
+        }
+        return used;
+    }
+
+    // Native ignition brings 2U of burning but never leaves a separate Pyro aura.
+    Reaction reactIgnition(long now) {
+        if (consumeCryo(now, BURN_UNITS * 2) > 0) return MELT;
+        if (consume(HYDRO, now, BURN_UNITS * .5) > 0) {
+            if (!charged(now)) layers.remove("NextShock");
+            return VAPORIZE;
+        }
+        return NONE;
+    }
+
+    // Vanilla ignition provides a separate finite fuel supply, never a fake Dendro aura.
+    boolean ignite(long now, long nativeEnd) {
+        boolean fresh = !burning(now);
+        if (fresh) {
+            layers.putDouble("Burn", BURN_UNITS);
+            layers.putLong("NextBurn", now + BURN_INTERVAL);
+        }
+        // Native ignition supplies time only. It neither consumes grass nor applies Pyro.
+        if (nativeEnd > now) {
+            layers.putLong("NativeFire", nativeEnd);
+            layers.putLong("BurnUntil", fresh || !layers.contains("NextFlame") ? nativeEnd
+                    : Math.max(nativeEnd, layers.getLong("BurnUntil")));
+            return fresh;
+        }
+        if (fresh || !layers.contains("NextFlame")) layers.putLong("NextFlame", now + BURN_INTERVAL);
+        double grass = remaining(DENDRO, now), quick = quicken(now);
+        if (grass > 0) {
+            var tag = layers.getCompound(DENDRO.name());
+            if (!layers.contains("GrassRate")) layers.putDouble("GrassRate", tag.getDouble("Rate"));
+            set(DENDRO, now, grass, burnRate);
+        }
+        if (quick > 0) {
+            if (!layers.contains("OldQuickRate")) layers.putDouble("OldQuickRate", layers.getDouble("QuickRate"));
+            quicken(now, quick, burnRate);
+        }
+        long fuelEnd = now + (long)Math.ceil(Math.max(grass, quick) / burnRate - EPS);
+        layers.putLong("BurnUntil", Math.max(fuelEnd, layers.getLong("NativeFire")));
+        return fresh;
+    }
+
+    void extinguish(long now) {
+        if (layers.contains("GrassRate")) set(DENDRO, now, remaining(DENDRO, now), layers.getDouble("GrassRate"));
+        if (layers.contains("OldQuickRate")) quicken(now, quicken(now), layers.getDouble("OldQuickRate"));
+        for (String key : new String[]{"Burn","BurnUntil","NextBurn","NextFlame","BurnSource",
+                "GrassRate","OldQuickRate","NativeFire"}) layers.remove(key);
+    }
+
+    private double aura(Element base, long now) {
+        double amount = remaining(base, now);
+        return base == PYRO && burning(now) ? Math.max(amount, layers.getDouble("Burn")) : amount;
+    }
+
+    // Incoming units act in parallel on the burning layer and its underlying Pyro.
+    private double reactWith(Element base, long now, double amount) {
+        double used = consume(base, now, amount);
+        if (base == PYRO && burning(now)) {
+            double burn = layers.getDouble("Burn");
+            double spent = Math.min(amount, burn);
+            if (burn - spent <= EPS) extinguish(now);
+            else layers.putDouble("Burn", burn - spent);
+            used = Math.max(used, spent);
+        }
+        return used;
+    }
+
+    // A shared one-second lock prevents both gauge consumption and shard generation.
+    public Element crystallize(double units, long now) {
+        if (units <= EPS || now < layers.getLong("NextCrystal")) return NEUTRAL;
+        Element shard = NEUTRAL;
+        for (Element base : new Element[]{ELECTRO, PYRO, CRYO, HYDRO}) {
+            double used = reactWith(base, now, units * .5);
+            if (used <= EPS) continue;
+            if (shard == NEUTRAL) shard = base;
+            units -= used * 2;
+            if (units <= EPS) break;
+        }
+        if (shard != NEUTRAL) {
+            layers.putLong("NextCrystal", now + 20);
+            if (!charged(now)) layers.remove("NextShock");
+        }
+        return shard;
+    }
+
     public record Spread(Element element, double units) {}
     public java.util.List<Spread> swirl(double units, long now) {
         var spread = new java.util.ArrayList<Spread>();
         for (Element base : new Element[]{ELECTRO, PYRO, CRYO, HYDRO}) {
             if (units <= EPS) break;
-            double old = remaining(base, now);
+            double old = aura(base, now);
             if (old <= 0) continue;
             spread.add(new Spread(base, 1.25 * (old >= units / 2 ? units : old) + .95));
-            units -= consume(base, now, units / 2) * 2;
+            units -= reactWith(base, now, units / 2) * 2;
         }
         double ice = frozen(now);
         if (units > EPS && ice > 0) {
@@ -130,27 +249,37 @@ public final class ElementGauge {
         }
         if (units > EPS && (input == PYRO || input == ELECTRO)) {
             double m = input == PYRO ? 2 : 1;
-            double hidden = consume(CRYO, now, units*m);
-            units -= hidden/m;
-            double ice = frozen(now);
-            if (ice > 0 && units > EPS) ice(now, ice - units*m);
-            if (hidden > 0 || ice > 0) {
+            double spent = consumeCryo(now, units * m);
+            units -= spent / m;
+            if (spent > 0) {
                 if (input == PYRO) { amp = MELT; factor = 2; }
                 else effects.add(SUPERCONDUCT);
                 reacted = true;
-                units = 0;
+                if (quicken(now) == 0 && remaining(DENDRO, now) == 0) units = 0;
             }
         }
-        if (units > EPS && input == PYRO && consume(HYDRO, now, units*.5) > 0) {
-            amp = VAPORIZE; factor = 1.5; reacted = true;
+        if (units > EPS && input == PYRO && amp != MELT && consume(HYDRO, now, units*.5) > 0) {
+            amp = VAPORIZE; factor = 1.5; reacted = true; units = 0;
         }
         if (input == HYDRO || input == CRYO || input == ELECTRO) {
             double m = input == HYDRO ? 2 : input == CRYO ? .5 : 1;
-            if (units > EPS && consume(PYRO, now, units*m) > 0) {
+            double spent = units > EPS ? reactWith(PYRO, now, units*m) : 0;
+            if (spent > 0) {
                 if (input == ELECTRO) effects.add(OVERLOADED);
                 else { amp = input == CRYO ? MELT : VAPORIZE; factor = input == HYDRO ? 2 : 1.5; }
                 reacted = true;
-                units = 0;
+                units = input == ELECTRO ? units - spent/m : 0;
+            }
+        }
+        if (units > EPS && (input == ELECTRO || input == DENDRO)) {
+            double old = quicken(now);
+            if (old > 0) effects.add(input == ELECTRO ? AGGRAVATE : SPREAD);
+            double used = consume(input == ELECTRO ? DENDRO : ELECTRO, now, units);
+            if (used > 0) {
+                effects.add(QUICKEN);
+                if (used > old) quicken(now, used, used / (100 * used + 120));
+                reacted = true;
+                units -= used;
             }
         }
         if (units > EPS && (input == HYDRO || input == CRYO)) {
@@ -166,7 +295,9 @@ public final class ElementGauge {
                 }
             }
         }
-        if (!reacted) {
+        boolean ignite = units > EPS && (input == PYRO && (remaining(DENDRO,now) > 0 || quicken(now) > 0)
+                || input == DENDRO && aura(PYRO,now) > 0);
+        if (!reacted || ignite) {
             double old = remaining(input, now);
             double fresh = .8 * units;
             if (input == HYDRO && old == 0) effects.add(WET);
@@ -176,6 +307,7 @@ public final class ElementGauge {
                 set(input, now, fresh, rate);
             }
         }
+        if (ignite && ignite(now, 0)) effects.add(BURNING);
         if (!charged(now)) layers.remove("NextShock");
         else if (!simultaneous && !layers.contains("NextShock") && (input == HYDRO || input == ELECTRO)) {
             effects.add(ELECTRO_CHARGED);
