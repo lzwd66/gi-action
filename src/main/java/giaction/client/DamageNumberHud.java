@@ -23,11 +23,12 @@ import java.util.List;
 
 @Mod.EventBusSubscriber(modid = GIAction.MOD_ID, value = Dist.CLIENT)
 public final class DamageNumberHud {
-    // Settled and initial scales within 8 blocks, relative to a 360-unit GUI height.
+    // Settled scales within 8 blocks, relative to a 360-unit GUI height.
     private static final float NORMAL_SIZE = 1.0F;
-    private static final float NORMAL_POP_SIZE = 1.5F;
     private static final float CRIT_SIZE = 2.0F;
-    private static final float CRIT_POP_SIZE = 4.0F;
+    private static final float RISE_BLOCKS = .4F;
+    // Rise for the full second. Fade overlaps the final two ticks of the fixed-size phase.
+    private static final int LIFETIME = 20, POP = 5, FADE = 2;
     private static final float GAP_SCALE = 0.5F;
     private static final float OUTLINE = 0.105F;
     // HYWenHei-85W digit side bearings, in units of the font's 600-unit digit advance.
@@ -35,7 +36,6 @@ public final class DamageNumberHud {
     private static final int[] RIGHT = {35, 220, 42, 25, 23, 35, 42, 52, 42, 42};
     private static final double BASE_DISTANCE = 8;
     private static final double MAX_DISTANCE = 32;
-    private static final int POP = 6, FADE = 6;
     private static final ResourceLocation FONT = ResourceLocation.fromNamespaceAndPath(GIAction.MOD_ID, "damage");
     private static final List<Number> ACTIVE = new ArrayList<>();
     private static final Matrix4f VIEW = new Matrix4f();
@@ -44,9 +44,14 @@ public final class DamageNumberHud {
     private static double clock;
 
     private record Number(Hit hit, Digits text, double born, int lane) {
-        int lifetime() {
-            return hit.kind() == Kind.NORMAL || hit.kind() == Kind.CRITICAL ? 30 : 36;
+        float scale(float age) {
+            boolean critical = hit.kind() == Kind.CRITICAL;
+            float size = critical ? CRIT_SIZE : NORMAL_SIZE;
+            if (age >= POP) return size;
+            float start = critical ? 3F : hit.kind().label() ? 2F : 1.5F;
+            return size * Mth.lerp(Mth.sin(age / POP * Mth.HALF_PI), start, 1F);
         }
+
     }
 
     private record Digits(Component[] glyphs, float[] offsets) {
@@ -117,7 +122,7 @@ public final class DamageNumberHud {
         int taken = 0;
         for (var previous : ACTIVE) {
             if (previous.hit.entity() == hit.entity() && previous.hit.kind().label() == hit.kind().label()
-                    && born - previous.born < previous.lifetime() - FADE) taken |= 1 << previous.lane;
+                    && born - previous.born < LIFETIME - FADE) taken |= 1 << previous.lane;
         }
         int lane = Integer.numberOfTrailingZeros(~taken) % 4;
         ACTIVE.add(new Number(hit, text, born, lane));
@@ -134,7 +139,7 @@ public final class DamageNumberHud {
             return;
         }
         clock = (double) level.getGameTime() + event.getPartialTick();
-        ACTIVE.removeIf(n -> clock - n.born >= n.lifetime());
+        ACTIVE.removeIf(n -> clock - n.born >= LIFETIME);
         camera = event.getCamera().getPosition();
         VIEW.set(event.getProjectionMatrix()).mul(event.getPoseStack().last().pose());
     }
@@ -159,23 +164,22 @@ public final class DamageNumberHud {
             Hit hit = number.hit;
             float distanceFactor = distanceScale(hit.point().distanceTo(playerPos));
             if (distanceFactor == 0) continue;
-            Vec3 delta = hit.point().subtract(camera);
-            Vector4f clip = VIEW.transform(new Vector4f((float) delta.x, (float) delta.y, (float) delta.z, 1));
+            float age = (float) Math.max(0, clock - number.born);
+            float rise = RISE_BLOCKS * Math.min(1F, age / LIFETIME);
             float x, y;
             if (hit.entity() == mc.player.getId() && mc.options.getCameraType().isFirstPerson()) {
                 x = w * .5F;
-                y = h * .66F;
+                // Self hits have no world-space depth in first person. Use a fixed HUD scale.
+                y = h * (.66F - rise * .2F);
             } else {
+                Vec3 delta = hit.point().subtract(camera);
+                Vector4f clip = VIEW.transform(new Vector4f((float) delta.x, (float) delta.y + rise, (float) delta.z, 1));
                 if (clip.w <= 0 || Math.abs(clip.z) > clip.w) continue;
                 x = (1 + clip.x / clip.w) * w * .5F;
                 y = (1 - clip.y / clip.w) * h * .5F;
             }
-            float age = (float) Math.max(0, clock - number.born);
-            float progress = Mth.sin(Math.min(1, age / POP) * Mth.HALF_PI);
-            float scale = hit.kind() == Kind.CRITICAL ? Mth.lerp(progress, CRIT_POP_SIZE, CRIT_SIZE)
-                    : Mth.lerp(progress, NORMAL_POP_SIZE, NORMAL_SIZE);
-            scale *= h / 360F * distanceFactor;
-            int alpha = Math.round(255 * Mth.clamp((number.lifetime() - age) / FADE, 0, 1));
+            float scale = number.scale(age) * h / 360F * distanceFactor;
+            int alpha = Math.round(255 * Mth.clamp((LIFETIME - age) / FADE, 0, 1));
             if (alpha < 4) continue;
             if (reaction) y += (23 + number.lane * 17) * h / 360F * distanceFactor;
             else if (number.lane != 0) x += (number.lane % 2 == 0 ? -1 : 1) *
