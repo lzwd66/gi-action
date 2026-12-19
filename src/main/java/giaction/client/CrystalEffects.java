@@ -84,7 +84,7 @@ public final class CrystalEffects {
         BUFFER.endBatch();
     }
 
-    private static void draw(PoseStack pose, GeoBone bone, VertexConsumer buffer, int color) {
+    static void draw(PoseStack pose, GeoBone bone, VertexConsumer buffer, int color) {
         pose.pushPose();
         RenderUtils.prepMatrixForBone(pose, bone);
         CUBES.renderCubesOfBone(pose, bone, buffer, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY,

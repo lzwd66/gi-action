@@ -132,6 +132,8 @@ public final class ReactionDamage extends DamageSource {
 
     @Override
     public Component getLocalizedDeathMessage(LivingEntity victim) {
+        if (victim instanceof Player && (reaction == BLOOM || reaction == BURGEON || reaction == HYPERBLOOM))
+            return Component.translatable("death.attack.generic", victim.getDisplayName());
         if (reaction != BURNING) return super.getLocalizedDeathMessage(victim);
         // Do not let a previous attacker take credit for environmental or self-inflicted fire.
         if (ownerId != null && !ownerId.equals(victim.getUUID())) {
@@ -156,12 +158,13 @@ public final class ReactionDamage extends DamageSource {
         gates.values().removeIf(h -> h.getLast() <= now - 10);
         // All casters share the target's Swirl window for each infused element.
         var key = switch (reaction) {
+            case BLOOM, BURGEON, HYPERBLOOM -> new Gate(BLOOM, null, source.owner, source.character);
             case ELECTRO_CHARGED, SWIRL -> new Gate(reaction, kind, null, "");
             default -> new Gate(reaction, kind, source.owner, source.character);
         };
         var times = gates.computeIfAbsent(key, k -> new ArrayDeque<>());
         while (!times.isEmpty() && times.getFirst() <= now-10) times.removeFirst();
-        if (times.size() >= (reaction == SUPERCONDUCT || reaction == SWIRL ? 2 : 1)) return false;
+        if (times.size() >= (reaction == SUPERCONDUCT || reaction == SWIRL || key.reaction == BLOOM ? 2 : 1)) return false;
         times.addLast(now);
         return true;
     }
@@ -182,6 +185,8 @@ public final class ReactionDamage extends DamageSource {
         var server = level.getServer();
         var owner = source.owner == null ? null : server.getPlayerList().getPlayer(source.owner);
         var point = center.getBoundingBox().getCenter();
+        if (level instanceof net.minecraft.server.level.ServerLevel serverLevel)
+            for (var part : batch) DendroCore.area(serverLevel, point, radius, radius, part.element(), source);
         var targets = radius == 0 ? List.of(center) : level.getEntitiesOfClass(LivingEntity.class,
                 new net.minecraft.world.phys.AABB(point, point).inflate(radius));
         for (var target : targets) {
@@ -194,6 +199,22 @@ public final class ReactionDamage extends DamageSource {
                     target.getPersistentData().getCompound(Reactions.KEY)).mask(level.getGameTime()) == 0;
             if (batch.isEmpty()) resolve(center, target, reaction, source, owner, null, false);
             for (var part : batch) resolve(center, target, reaction, source, owner, part, simultaneous);
+        }
+    }
+
+    static void bloom(net.minecraft.server.level.ServerLevel level, net.minecraft.world.phys.Vec3 point,
+                      ElementGauge.Reaction kind, Origin source) {
+        int radius = kind == HYPERBLOOM ? 1 : 5;
+        var owner = source.owner == null ? null : level.getServer().getPlayerList().getPlayer(source.owner);
+        var rules = WorldLevel.get(level.getServer()).rules(TargetRules.Group.ATTACK);
+        var area = new net.minecraft.world.phys.AABB(point, point).inflate(radius);
+        for (var target : level.getEntitiesOfClass(LivingEntity.class, area)) {
+            if (!target.isAlive() || target.isSpectator() || target instanceof ArmorStand
+                    || target.getBoundingBox().distanceToSqr(point) > radius * radius) continue;
+            if (!(target instanceof Player) && (rules.matches(owner, target)
+                    || owner != null && owner.isAlliedTo(target))) continue;
+            // The 0U hit never feeds back into attachment or core creation.
+            resolve(target, target, kind, source, owner, null, false);
         }
     }
 
@@ -214,6 +235,7 @@ public final class ReactionDamage extends DamageSource {
         if (allowed && !(target instanceof ArmorStand)) {
             double base = base(source);
             Element element = switch (reaction) {
+                case BLOOM, BURGEON, HYPERBLOOM -> Element.DENDRO;
                 case SWIRL -> swirl.element();
                 case OVERLOADED, BURNING -> Element.PYRO;
                 case SUPERCONDUCT -> Element.CRYO;
@@ -225,7 +247,8 @@ public final class ReactionDamage extends DamageSource {
                 case OVERLOADED -> 2.75;
                 case BURNING -> .25;
                 case SUPERCONDUCT -> 1.5;
-                case ELECTRO_CHARGED -> 2;
+                case ELECTRO_CHARGED, BLOOM -> 2;
+                case BURGEON, HYPERBLOOM -> 3;
                 default -> 3;
             };
             boolean natural = reaction == BURNING && source.owner == null && NATURAL_FIRE.equals(source.character);
@@ -234,9 +257,12 @@ public final class ReactionDamage extends DamageSource {
             double mastery = masteryFactor(source.mastery);
             double res = DamageFormula.resistance(resistance(target, element));
             double raw = base * defense * coefficient * mastery + extra;
-            double damage = amp * raw * res;
+            boolean recoil = target instanceof Player && (reaction == BLOOM || reaction == BURGEON || reaction == HYPERBLOOM);
+            double damage = amp * raw * res * (recoil ? .05 : 1);
             var units = target instanceof Player ? HealthUnits.CHARACTER : HealthUnits.MOB;
-            var hit = new ReactionDamage(target, reaction, element, owner, source.owner);
+            // Player recoil comes from the core. A player attacker here makes vanilla
+            // reject even self-damage on PvP-disabled servers and friendly-fire-disabled teams.
+            var hit = new ReactionDamage(target, reaction, element, recoil ? null : owner, source.owner);
             var trace = DamageDebug.begin(target, hit);
             if (trace != null) {
                 trace.base("level", base);
@@ -244,6 +270,7 @@ public final class ReactionDamage extends DamageSource {
                 if (natural) trace.factor("defense", defense);
                 if (result != null) trace.reactions(result, source.mastery, extra, amp);
                 if (res != 1) trace.factor("resistance", res);
+                if (recoil) trace.factor("bloom_recoil", .05);
             }
             float amount = (float) units.vanilla(damage);
             if (reaction == BURNING) ((BurnTarget) target).giaction$burn(hit, amount);

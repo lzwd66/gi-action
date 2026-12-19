@@ -92,6 +92,28 @@ public final class ElementEffects {
         world = null;
     }
 
+    // Preserve the entity view, but composite after clouds and water so distant
+    // translucent surfaces cannot paint over a nearby star. Keep terrain depth testing.
+    private record LightPass(Matrix4f matrix, Vec3 eye, ElementNetwork.Effect effect, float progress) {}
+    private static final List<LightPass> lights = new ArrayList<>();
+
+    @SubscribeEvent
+    public static void renderLights(RenderLevelStageEvent event) {
+        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_WEATHER || lights.isEmpty()) return;
+        var view = RenderSystem.getModelViewStack();
+        view.pushPose();
+        try {
+            view.setIdentity();
+            RenderSystem.applyModelViewMatrix();
+            for (var pass : lights)
+                LightRealmEffects.draw(pass.matrix, pass.eye, pass.effect.radius(), pass.progress, pass.effect.seed());
+        } finally {
+            view.popPose();
+            RenderSystem.applyModelViewMatrix();
+            lights.clear();
+        }
+    }
+
     private record Orb(float x, float y, float radius, int color) {}
     private static final List<Orb> projected = new ArrayList<>();
 
@@ -99,6 +121,7 @@ public final class ElementEffects {
     public static void render(RenderLevelStageEvent event) {
         if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_ENTITIES) return;
         projected.clear();
+        lights.clear();
         if (active.isEmpty()) return;
         var mc = Minecraft.getInstance();
         if (mc.level != world || mc.player == null) { active.clear(); world = null; return; }
@@ -127,6 +150,12 @@ public final class ElementEffects {
             var pos = e.origin().subtract(camera);
             pose.pushPose();
             pose.translate(pos.x, pos.y, pos.z);
+            if (e.element() == Element.NEUTRAL) {
+                if (pos.lengthSqr() < 64*64)
+                    lights.add(new LightPass(new Matrix4f(RenderSystem.getModelViewMatrix()).mul(pose.last().pose()), pos.reverse(), e, t / e.duration()));
+                pose.popPose();
+                continue;
+            }
             pose.mulPose(com.mojang.math.Axis.XP.rotation(-Mth.HALF_PI));
             var m = pose.last().pose();
             var vertices = buffer.getBuffer(RenderType.textBackground());

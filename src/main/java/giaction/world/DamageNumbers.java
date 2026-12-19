@@ -37,7 +37,7 @@ public final class DamageNumbers {
     private record Melee(int tick, int target) {}
     private static final Map<ServerPlayer, Melee> CRITS = new WeakHashMap<>();
 
-    public enum Kind { NORMAL, CRITICAL, HEALING, MELT, VAPORIZE, FROZEN, OVERLOADED, SUPERCONDUCT, ELECTRO_CHARGED, WET, SWIRL, CRYSTALLIZE, QUICKEN, AGGRAVATE, SPREAD, BURNING;
+    public enum Kind { NORMAL, CRITICAL, HEALING, MELT, VAPORIZE, FROZEN, OVERLOADED, SUPERCONDUCT, ELECTRO_CHARGED, WET, SWIRL, CRYSTALLIZE, QUICKEN, AGGRAVATE, SPREAD, BURNING, BLOOM, BURGEON, HYPERBLOOM;
         public boolean label() { return this != NORMAL && this != CRITICAL && this != HEALING; }
     }
     public record Hit(int entity, Vec3 point, double amount, int rgb, Kind kind) {}
@@ -92,7 +92,10 @@ public final class DamageNumbers {
 
     private static int color(DamageSource source) {
         if (source instanceof giaction.element.ReactionDamage hit)
-            return hit.reaction == giaction.element.ElementGauge.Reaction.OVERLOADED ? OVERLOAD_COLOR : hit.element.color();
+            return switch (hit.reaction) {
+                case OVERLOADED, BURGEON, HYPERBLOOM -> reactionColor(hit.reaction);
+                default -> hit.element.color();
+            };
         if (source.is(DamageTypeTags.IS_FIRE)) return PartyCharacter.PYRO.color();
         if (source.is(DamageTypes.LIGHTNING_BOLT)) return PartyCharacter.ELECTRO.color();
         if (source.is(DamageTypes.FREEZE)) return PartyCharacter.CRYO.color();
@@ -132,6 +135,11 @@ public final class DamageNumbers {
                 new Hit(target.getId(), target.getBoundingBox().getCenter(), 0, color, Kind.valueOf(effect.name())));
     }
 
+    public static void core(ServerPlayer player, Vec3 point, giaction.element.ElementGauge.Reaction reaction, int id) {
+        CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), new Hit(-id, point, 0, reactionColor(reaction),
+                Kind.valueOf(reaction.name())));
+    }
+
     static int reactionColor(giaction.element.ElementGauge.Reaction effect) {
         return switch (effect) {
             case OVERLOADED -> OVERLOAD_COLOR;
@@ -141,7 +149,9 @@ public final class DamageNumbers {
             case FROZEN -> 0x9DF5FF;
             case QUICKEN -> 0xA5E663;
             case AGGRAVATE -> 0xDD99FF;
-            case SPREAD -> PartyCharacter.DENDRO.color();
+            case SPREAD, BLOOM -> PartyCharacter.DENDRO.color();
+            case BURGEON -> PartyCharacter.PYRO.color();
+            case HYPERBLOOM -> PartyCharacter.ELECTRO.color();
             case BURNING -> 0xFF941E;
             case CRYSTALLIZE -> PartyCharacter.GEO.color();
             case SWIRL -> 0x62F4CE;

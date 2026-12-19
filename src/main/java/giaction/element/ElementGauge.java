@@ -18,9 +18,9 @@ public final class ElementGauge {
         this.burnRate = .02 / Math.max(.01, 1 - .15 * protection);
     }
 
-    public enum Reaction { NONE, MELT, VAPORIZE, FROZEN, SHATTER, OVERLOADED, SUPERCONDUCT, ELECTRO_CHARGED, WET, SWIRL, CRYSTALLIZE, QUICKEN, AGGRAVATE, SPREAD, BURNING }
-    public record Result(Reaction reaction, double factor, EnumSet<Reaction> effects) {
-        public Result(Reaction reaction, double factor) { this(reaction, factor, EnumSet.noneOf(Reaction.class)); }
+    public enum Reaction { NONE, MELT, VAPORIZE, FROZEN, SHATTER, OVERLOADED, SUPERCONDUCT, ELECTRO_CHARGED, WET, SWIRL, CRYSTALLIZE, QUICKEN, AGGRAVATE, SPREAD, BURNING, BLOOM, BURGEON, HYPERBLOOM }
+    public record Result(Reaction reaction, double factor, EnumSet<Reaction> effects, int cores) {
+        public Result(Reaction reaction, double factor) { this(reaction, factor, EnumSet.noneOf(Reaction.class), 0); }
     }
 
     public double remaining(Element e, long now) {
@@ -98,6 +98,13 @@ public final class ElementGauge {
         layers.putLong("QuickTick", now);
         layers.putDouble("Quick", value);
         layers.putDouble("QuickRate", rate);
+    }
+
+    private double consumeQuicken(long now, double units) {
+        double old = quicken(now);
+        double used = Math.min(old, units);
+        if (used > 0) quicken(now, old - used, layers.getDouble("QuickRate"));
+        return used;
     }
 
     public boolean burning(long now) {
@@ -239,6 +246,7 @@ public final class ElementGauge {
         var effects = EnumSet.noneOf(Reaction.class);
         if (units <= EPS || input == NEUTRAL || input == ANEMO || input == GEO) return new Result(NONE, 1);
         boolean reacted = false;
+        int cores = 0;
         Reaction amp = NONE;
         double factor = 1;
         // Electro-Charged: spend only the part needed for Electro before touching Hydro.
@@ -268,9 +276,10 @@ public final class ElementGauge {
                 if (input == ELECTRO) effects.add(OVERLOADED);
                 else { amp = input == CRYO ? MELT : VAPORIZE; factor = input == HYDRO ? 2 : 1.5; }
                 reacted = true;
-                units = input == ELECTRO ? units - spent/m : 0;
+                units = input == CRYO ? 0 : units - spent/m;
             }
         }
+        boolean chargedGrass = input == DENDRO && charged(now);
         if (units > EPS && (input == ELECTRO || input == DENDRO)) {
             double old = quicken(now);
             if (old > 0) effects.add(input == ELECTRO ? AGGRAVATE : SPREAD);
@@ -285,6 +294,7 @@ public final class ElementGauge {
         if (units > EPS && (input == HYDRO || input == CRYO)) {
             double used = consume(input == HYDRO ? CRYO : HYDRO, now, units);
             if (used > 0) {
+                units -= used;
                 reacted = true;
                 if (!immune) {
                     double amount = Math.max(frozen(now), 2 * used);
@@ -294,6 +304,31 @@ public final class ElementGauge {
                     effects.remove(SUPERCONDUCT);
                 }
             }
+        }
+        if (input == HYDRO && units > EPS) {
+            // One Hydro application consumes the two underlying auras in parallel.
+            double grass = consume(DENDRO, now, units / 2);
+            double quick = consumeQuicken(now, units / 2);
+            if (grass + quick > 0) cores++;
+        } else if (input == DENDRO) {
+            if (units > EPS) {
+                double water = consume(HYDRO, now, units * 2);
+                if (water > 0) cores++;
+                units -= water / 2;
+            }
+            // Electro-Charged: the remaining Hydro can also react with newly formed Quicken.
+            if (chargedGrass && effects.contains(QUICKEN)) {
+                double quick = consumeQuicken(now, remaining(HYDRO, now) / 2);
+                if (quick > 0) {
+                    consume(HYDRO, now, quick * 2);
+                    cores++;
+                }
+            }
+        }
+        if (cores > 0) {
+            effects.add(BLOOM);
+            reacted = true;
+            units = 0;
         }
         boolean ignite = units > EPS && (input == PYRO && (remaining(DENDRO,now) > 0 || quicken(now) > 0)
                 || input == DENDRO && aura(PYRO,now) > 0);
@@ -313,6 +348,6 @@ public final class ElementGauge {
             effects.add(ELECTRO_CHARGED);
             discharge(now);
         }
-        return simultaneous ? new Result(NONE, 1, effects) : new Result(amp, factor, effects);
+        return simultaneous ? new Result(NONE, 1, effects, cores) : new Result(amp, factor, effects, cores);
     }
 }

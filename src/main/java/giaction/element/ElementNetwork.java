@@ -15,7 +15,9 @@ import net.minecraftforge.network.simple.SimpleChannel;
 
 public final class ElementNetwork {
     private static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
-            ResourceLocation.fromNamespaceAndPath(GIAction.MOD_ID, "elements"), () -> "4", "4"::equals, "4"::equals);
+            ResourceLocation.fromNamespaceAndPath(GIAction.MOD_ID, "elements"), () -> "5", "5"::equals, "5"::equals);
+    public enum BloomStage { BLOOM, BURGEON, HYPERBLOOM, IMPACT }
+    public record Bloom(int id, BloomStage stage, Vec3 point, long tick, Vec3 launch, int target, int duration) {}
     public record Shards(java.util.List<Crystals.Shard> values) {}
     private record Escape() {}
     public record Cast(PartyCharacter caster, boolean burst) {}
@@ -26,6 +28,24 @@ public final class ElementNetwork {
     public static void escape() { CHANNEL.sendToServer(new Escape()); }
 
     public static void register() {
+        CHANNEL.messageBuilder(Bloom.class, 6, NetworkDirection.PLAY_TO_CLIENT)
+                .encoder((m,b) -> {
+                    b.writeVarInt(m.id); b.writeEnum(m.stage); b.writeDouble(m.point.x); b.writeDouble(m.point.y); b.writeDouble(m.point.z); b.writeLong(m.tick);
+                    if (m.stage == BloomStage.HYPERBLOOM) {
+                        b.writeDouble(m.launch.x); b.writeDouble(m.launch.y); b.writeDouble(m.launch.z); b.writeInt(m.target); b.writeVarInt(m.duration);
+                    }
+                })
+                .decoder(b -> {
+                    int id = b.readVarInt();
+                    BloomStage stage = b.readEnum(BloomStage.class);
+                    Vec3 point = new Vec3(b.readDouble(), b.readDouble(), b.readDouble());
+                    long tick = b.readLong();
+                    return stage == BloomStage.HYPERBLOOM
+                            ? new Bloom(id, stage, point, tick, new Vec3(b.readDouble(), b.readDouble(), b.readDouble()), b.readInt(), b.readVarInt())
+                            : new Bloom(id, stage, point, tick, Vec3.ZERO, -1, 0);
+                })
+                .consumerMainThread((m,c) -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT,
+                        () -> () -> giaction.client.BloomEffects.receive(m))).add();
         CHANNEL.messageBuilder(Shards.class, 5, NetworkDirection.PLAY_TO_CLIENT)
                 .encoder((m,b) -> b.writeCollection(m.values, (buf,s) -> {
                     buf.writeDouble(s.pos().x); buf.writeDouble(s.pos().y); buf.writeDouble(s.pos().z);

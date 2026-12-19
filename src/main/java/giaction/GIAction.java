@@ -23,6 +23,7 @@ public final class GIAction {
 
     public GIAction(FMLJavaModLoadingContext context) {
         GeckoLib.initialize();
+        giaction.element.DendroCore.TYPES.register(context.getModEventBus());
         Weapons.register(context.getModEventBus());
         Artifacts.register(context.getModEventBus());
         ReturningTable.register(context.getModEventBus());

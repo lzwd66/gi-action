@@ -124,6 +124,7 @@ public final class Reactions {
         if (gauge.charged(now) && (element == HYDRO || element == ELECTRO))
             layers.put("ShockSource", source.save());
         sync(target, layers);
+        for (int i = 0; i < result.cores(); i++) DendroCore.spawn(target, source);
         if (result.reaction() != NONE) DamageNumbers.label(target, result.reaction());
         for (var effect : result.effects()) {
             DamageNumbers.label(target, effect);
@@ -142,6 +143,9 @@ public final class Reactions {
             if (flame > 0 && flame <= now && now < end) {
                 layers.putLong("NextFlame", now + 40);
                 gauge.apply(PYRO, 1, now);
+                if (target.level() instanceof net.minecraft.server.level.ServerLevel level)
+                    DendroCore.area(level, target.getBoundingBox().getCenter(), 1, 1, PYRO,
+                            Origin.load(layers.getCompound("BurnSource")));
                 sync(target, layers);
             }
             long next = layers.getLong("NextBurn");

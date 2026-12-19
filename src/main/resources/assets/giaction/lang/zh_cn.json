@@ -1,4 +1,9 @@
 {
+  "entity.giaction.dendro_core": "草原核",
+  "giaction.debug.bloom_recoil": "绽放反伤",
+  "giaction.bloom": "绽放",
+  "giaction.burgeon": "烈绽放",
+  "giaction.hyperbloom": "超绽放",
   "gui.giaction.settings.damage.debug": "伤害调试",
   "giaction.shatter": "碎冰",
   "giaction.debug.title": "附近最高伤害 · %s",

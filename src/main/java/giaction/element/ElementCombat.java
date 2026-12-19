@@ -109,6 +109,14 @@ public final class ElementCombat {
         if (burst) tag.putDouble(c.id(), 0);
         sync(p);
         Element el = Element.of(c);
+        if (c == PartyCharacter.TRAVELER_LIGHT) {
+            // Cosmetic only. A neutral effect with zero radius remains an energy particle.
+            var forward = ActionMotion.forward(ActionMotion.of(p).giaction$facing());
+            var origin = p.position().add(forward.scale(burst ? 0 : 1.65)).add(0, burst ? 2.65 : 1.48, 0);
+            ElementNetwork.broadcast(p, new ElementNetwork.Effect(origin, el, burst ? 3 : 2,
+                    burst ? 36 : 22, p.getRandom().nextLong()));
+            return;
+        }
         if (!el.wave()) return;
         int radius = burst ? 12 : 6;
         int duration = radius * 20 / 12;
@@ -155,6 +163,8 @@ public final class ElementCombat {
                                     double scale, int radius, boolean burst) {
         var center = caster.position();
         var area = new AABB(center, center).inflate(radius, 3, radius);
+        if (element == Element.PYRO || element == Element.ELECTRO)
+            DendroCore.area(caster.serverLevel(), center, radius, 3, element, ReactionDamage.Origin.player(caster, party));
         var rules = WorldLevel.get(caster.server).rules(TargetRules.Group.ATTACK);
         var hits = caster.level().getEntitiesOfClass(LivingEntity.class, area, mob ->
                 mob != caster && mob.isAlive() && mob.isAttackable() && !mob.isSpectator()

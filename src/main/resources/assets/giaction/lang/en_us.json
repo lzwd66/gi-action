@@ -1,4 +1,9 @@
 {
+  "entity.giaction.dendro_core": "Dendro Core",
+  "giaction.debug.bloom_recoil": "Bloom self-damage",
+  "giaction.bloom": "Bloom",
+  "giaction.burgeon": "Burgeon",
+  "giaction.hyperbloom": "Hyperbloom",
   "gui.giaction.settings.damage.debug": "Damage debug",
   "giaction.shatter": "Shatter",
   "giaction.debug.title": "Highest nearby damage · %s",
