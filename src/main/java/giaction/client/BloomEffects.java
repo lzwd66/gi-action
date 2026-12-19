@@ -149,11 +149,11 @@ public final class BloomEffects {
         }
 
         void wave(Glow g, double t) {
-            double r = .2+4.8*Math.sin(t*Math.PI*.5);
+            double r = .12+.88*Math.sin(t*Math.PI*.5);
             for (int i=0;i<80;i++) {
                 double a = i*Math.PI/40,b = (i+1)*Math.PI/40;
                 Vec3 p = rim(a,r,t), q = rim(b,r,t);
-                g.beam(p,q,.24*(1-t),LIME,.42*(1-t));
+                g.beam(p,q,.11*(1-t),LIME,.42*(1-t));
                 g.beam(p,q,.06*(1-t),LIME,.9*(1-t*t));
                 g.beam(p.scale(.83),q.scale(.83),.055*(1-t),GOLD,.58*(1-t));
                 if (i%3==0) g.beam(p,p.scale(.88).add(0,(1-t)*(.28+.23*Math.sin(7*a)),0),.055*(1-t),LIME,1-t);

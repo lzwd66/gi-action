@@ -93,7 +93,7 @@ public final class DamageNumbers {
     private static int color(DamageSource source) {
         if (source instanceof giaction.element.ReactionDamage hit)
             return switch (hit.reaction) {
-                case OVERLOADED, BURGEON, HYPERBLOOM -> reactionColor(hit.reaction);
+                case OVERLOADED -> reactionColor(hit.reaction);
                 default -> hit.element.color();
             };
         if (source.is(DamageTypeTags.IS_FIRE)) return PartyCharacter.PYRO.color();

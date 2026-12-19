@@ -2,6 +2,7 @@ package giaction.client;
 
 import com.mojang.blaze3d.platform.Window;
 import giaction.GIAction;
+import giaction.element.Element;
 import giaction.party.PartyCharacter;
 import giaction.world.HealthUnits;
 import net.minecraft.Util;
@@ -308,14 +309,24 @@ final class ActionHud {
         int level = configuration.selected() == null ? 0 : configuration.levels().level(configuration.selected());
         graphics.drawCenteredString(mc.font, Component.translatable("gui.giaction.vitals", level,
                 Math.round(health), Math.round(maxHealth)), center, y - 11, TEXT);
-        drawEffects(mc, graphics, center, y - 30);
+        drawEffects(mc, graphics, x, y - 30, barWidth);
     }
 
-    private static void drawEffects(Minecraft mc, GuiGraphics graphics, int center, int y) {
+    private static void drawEffects(Minecraft mc, GuiGraphics graphics, int left, int y, int width) {
         List<MobEffectInstance> effects = mc.player.getActiveEffects().stream()
                 .filter(MobEffectInstance::showIcon).sorted().toList();
-        int x = center - effects.size() * 9;
+        int x = left;
+        int mask = ElementEffects.mask(mc.player);
+        for (var element : Element.values()) {
+            if ((mask & (1 << element.ordinal())) == 0) continue;
+            tintedSprite(graphics, ElementEffects.icon(element), 0, 0, x, y, 16, element.color(), 1);
+            x += 18;
+        }
         for (MobEffectInstance effect : effects) {
+            if (x + 16 > left + width) {
+                x = left;
+                y -= 18;
+            }
             if (effect.getEffect().isBeneficial()) {
                 graphics.fill(x, y, x + 16, y + 16, 0xE53A6054);
             } else {
