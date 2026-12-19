@@ -1,5 +1,7 @@
 package giaction.client;
 
+import giaction.character.traveler_light.TravelerCast;
+
 import giaction.attack.sword_common_1.client.SwordWaves;
 import giaction.GIAction;
 import giaction.movement.ActionMotion;
@@ -55,6 +57,8 @@ public final class CommonPlayerMotion implements GeoAnimatable {
     private int releaseKneesUntil;
     private SwordStage attack = SwordStage.NONE;
     private int attackAt;
+    private TravelerCast cast=TravelerCast.NONE;
+    private int castAt;
     private boolean leftHanded;
     private boolean airborne;
     private int landUntil;
@@ -173,6 +177,16 @@ public final class CommonPlayerMotion implements GeoAnimatable {
         SwordWaves.tick(player, attack, elapsed, facing, left, local);
         airborne = inAir && stage != SwordStage.IMPACT;
         boolean climbJump = local ? ClientActionMotion.isClimbJumping(player) : tick < climbJumpUntil;
+        var nextCast=TravelerEffects.cast(player);
+        // Recovery blends out once, never resumes after a movement or combat interrupt.
+        if (!TravelerEffects.locked(player) && (cast==TravelerCast.NONE || attack!=SwordStage.NONE ||
+                step.horizontalDistanceSqr()>.001 || airborne || dashing || wall!=null || mantling || gliding))
+            nextCast=TravelerCast.NONE;
+        if (cast!=nextCast) {
+            if (nextCast==TravelerCast.NONE) releaseKneesUntil=tick+2;
+            cast=nextCast;
+            castAt=tick;
+        }
         clip = select(player, step, mantling, climbJump, dashing);
         if (clip != previous && (clip == Clip.WALK || clip == Clip.RUN)) {
             // Both gaits start at right-foot contact, before either timeline marker has run.
@@ -182,6 +196,12 @@ public final class CommonPlayerMotion implements GeoAnimatable {
     }
 
     private Clip select(Player player, Vec3 step, boolean mantling, boolean climbJump, boolean dashing) {
+        if (cast!=TravelerCast.NONE) return switch (cast) {
+            case SKILL -> Clip.LIGHT_SKILL;
+            case RAIN -> Clip.LIGHT_RAIN;
+            case SLASH -> Clip.LIGHT_SLASH;
+            default -> throw new IllegalStateException();
+        };
         Clip action = switch (attack) {
             case HIT_1 -> Clip.HIT_1;
             case HIT_2 -> Clip.HIT_2;
@@ -277,11 +297,14 @@ public final class CommonPlayerMotion implements GeoAnimatable {
     }
 
     float kneeWeight(float partialTick) {
-        if (displaysGlider() || attack != SwordStage.NONE) {
+        if (displaysGlider() || attack != SwordStage.NONE || cast!=TravelerCast.NONE) {
             return 1;
         }
         return Mth.clamp((releaseKneesUntil - tick - partialTick) / 2, 0, 1);
     }
+
+    public TravelerCast cast() { return cast; }
+    public float castTime(float frame) { return tick-castAt+frame; }
 
     public boolean leftHanded() {
         return leftHanded;
@@ -370,6 +393,9 @@ public final class CommonPlayerMotion implements GeoAnimatable {
         GLIDE(RawAnimation.begin().thenPlay(ANIMATION_PREFIX + "glide_open")
                 .thenLoop(ANIMATION_PREFIX + "glide"), 1, false),
         GLIDE_CLOSE("glide_close", 1, false, false),
+        LIGHT_SKILL("traveler_light.skill", 1, false, false),
+        LIGHT_RAIN("traveler_light.rain", 1, false, false),
+        LIGHT_SLASH("traveler_light.slash", 1, false, false),
         HIT_1("sword_common_1.hit_1", 1, false, false),
         HIT_2("sword_common_1.hit_2", 1, false, false),
         HIT_3("sword_common_1.hit_3", 1, false, false),

@@ -1,5 +1,6 @@
 package giaction.party;
 
+import giaction.character.traveler_light.TravelerCombat;
 import giaction.GIAction;
 import giaction.artifact.ArtifactItem;
 import giaction.artifact.ArtifactSlot;
@@ -88,8 +89,8 @@ public final class ServerParty {
         return session != null && session.party.selected() != null && session.party.selected().kit().swordCommon1() != null;
     }
 
-    static void select(ServerPlayer player, int slot) {
-        if (player == null || giaction.element.Reactions.frozen(player)) return;
+    public static void select(ServerPlayer player, int slot) {
+        if (player == null || giaction.element.Reactions.frozen(player) || TravelerCombat.bufferSwitch(player,slot)) return;
         Session session = session(player);
         if (session == null || !player.isAlive()) {
             return;
@@ -107,7 +108,7 @@ public final class ServerParty {
 
     static void edit(ServerPlayer player, int slot, PartyCharacter choice) {
         Session session = session(player);
-        if (session != null && (!player.isAlive() || giaction.element.Reactions.frozen(player) || !update(player, session, session.party.edit(slot, choice)))) {
+        if (session != null && (!player.isAlive() || TravelerCombat.locked(player) || giaction.element.Reactions.frozen(player) || !update(player, session, session.party.edit(slot, choice)))) {
             PartyNetwork.sendParty(player, session.party);
         }
     }

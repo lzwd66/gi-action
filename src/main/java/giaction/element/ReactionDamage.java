@@ -48,7 +48,7 @@ public final class ReactionDamage extends DamageSource {
         public static Origin player(ServerPlayer player, PartyConfiguration party) {
             var c = party.selected();
             return new Origin(player.getUUID(), c.id(), party.levels().level(c),
-                    party.stats(c).total(ArtifactStat.ELEMENTAL_MASTERY));
+                    giaction.character.traveler_light.TravelerCombat.mastery(player,c,party.stats(c)));
         }
         public static Origin environment(LivingEntity target) {
             return new Origin(null, "", levelOf(target), ENVIRONMENT_MASTERY);
@@ -89,7 +89,7 @@ public final class ReactionDamage extends DamageSource {
             var c = ServerParty.combatParty(p).selected();
             if (c != null && Element.of(c) == type) res += .2;
         }
-        return res;
+        return res - giaction.character.traveler_light.TravelerCombat.reduction(target,type);
     }
 
     public static double defense(LivingEntity target, int level) {
@@ -119,14 +119,14 @@ public final class ReactionDamage extends DamageSource {
     }
 
     public final ElementGauge.Reaction reaction;
-    public final Element element;
+    public final DamageAttribute attribute;
 
     private final UUID ownerId;
 
     private ReactionDamage(LivingEntity target, ElementGauge.Reaction reaction, Element element, ServerPlayer owner, UUID ownerId) {
         super(target.level().registryAccess().registryOrThrow(Registries.DAMAGE_TYPE).getHolderOrThrow(CharacterHit.STRIKE), owner);
         this.reaction = reaction;
-        this.element = element;
+        this.attribute = DamageAttribute.from(element);
         this.ownerId = ownerId;
     }
 
@@ -255,7 +255,7 @@ public final class ReactionDamage extends DamageSource {
             double defense = natural ? defense(target, source.level) : 1;
             if (natural) base = 100 / masteryFactor(50);
             double mastery = masteryFactor(source.mastery);
-            double res = DamageFormula.resistance(resistance(target, element));
+            double res = DamageFormula.resistance(DamageAttribute.from(element).resistance(target));
             double raw = base * defense * coefficient * mastery + extra;
             boolean recoil = target instanceof Player && (reaction == BLOOM || reaction == BURGEON || reaction == HYPERBLOOM);
             double damage = amp * raw * res * (recoil ? .05 : 1);

@@ -102,9 +102,10 @@ public final class ClientActionMotion {
 
     @SubscribeEvent
     public static void onInput(MovementInputUpdateEvent event) {
-        if (ElementEffects.frozen(event.getEntity())) {
+        if (TravelerEffects.locked(event.getEntity()) || ElementEffects.frozen(event.getEntity())) {
             var input = event.getInput();
             input.leftImpulse = input.forwardImpulse = 0;
+            forward = strafe = 0;
             input.jumping = input.up = input.down = input.left = input.right = false;
             jumpPressedBetweenTicks = false;
             return;

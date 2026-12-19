@@ -158,7 +158,7 @@ final class ActionParty {
         }
 
         Cooldown skillCooldown(long now) {
-            return new Cooldown(Math.max(0, skillEnds - now), ElementCombat.SKILL_COOLDOWN_TICKS * 50L);
+            return new Cooldown(Math.max(0, skillEnds - now), ElementCombat.skillCooldownTicks(character) * 50L);
         }
 
         Cooldown burstCooldown(long now) {

@@ -77,7 +77,7 @@ public final class CrystalEffects {
             if (center.lengthSqr() < 1.35*1.35 || center.lengthSqr() > 64*64) continue;
             pose.pushPose();
             pose.translate(center.x, center.y, center.z);
-            sphere(BUFFER.getBuffer(RenderType.lightning()), pose.last().pose(), center, color,
+            sphere(BUFFER.getBuffer(ShieldLayer.SURFACE), pose.last().pose(), center, color,
                     .93F + .07F*Mth.sin((player.tickCount+partial)*.13F));
             pose.popPose();
         }
@@ -91,6 +91,21 @@ public final class CrystalEffects {
                 (color>>16&255)/255F, (color>>8&255)/255F, (color&255)/255F, 1);
         for (var child : bone.getChildBones()) draw(pose, child, buffer, color);
         pose.popPose();
+    }
+
+    // Preserve terrain and entity occlusion without masking effects inside the translucent shell.
+    private abstract static class ShieldLayer extends RenderType {
+        private ShieldLayer() {
+            super("giaction_crystal_shield", DefaultVertexFormat.POSITION_COLOR, VertexFormat.Mode.QUADS,
+                    65536, false, false, () -> {}, () -> {});
+        }
+
+        static final RenderType SURFACE = create("giaction_crystal_shield", DefaultVertexFormat.POSITION_COLOR,
+                VertexFormat.Mode.QUADS, 65536, false, false, CompositeState.builder()
+                        .setShaderState(RENDERTYPE_LIGHTNING_SHADER)
+                        .setTransparencyState(LIGHTNING_TRANSPARENCY)
+                        .setWriteMaskState(COLOR_WRITE)
+                        .createCompositeState(false));
     }
 
     // A faint surface with a brighter grazing-angle rim. Use world-space normals so

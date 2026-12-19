@@ -89,6 +89,7 @@ public final class ElementEffects {
     public static void logout(ClientPlayerNetworkEvent.LoggingOut event) {
         active.clear();
         auras.clear();
+        TravelerEffects.clear();
         world = null;
     }
 
@@ -99,12 +100,13 @@ public final class ElementEffects {
 
     @SubscribeEvent
     public static void renderLights(RenderLevelStageEvent event) {
-        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_WEATHER || lights.isEmpty()) return;
+        if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_WEATHER || lights.isEmpty() && !TravelerEffects.visible()) return;
         var view = RenderSystem.getModelViewStack();
         view.pushPose();
         try {
             view.setIdentity();
             RenderSystem.applyModelViewMatrix();
+            TravelerEffects.render();
             for (var pass : lights)
                 LightRealmEffects.draw(pass.matrix, pass.eye, pass.effect.radius(), pass.progress, pass.effect.seed());
         } finally {
@@ -122,6 +124,7 @@ public final class ElementEffects {
         if (event.getStage() != RenderLevelStageEvent.Stage.AFTER_ENTITIES) return;
         projected.clear();
         lights.clear();
+        TravelerEffects.prepare(event);
         if (active.isEmpty()) return;
         var mc = Minecraft.getInstance();
         if (mc.level != world || mc.player == null) { active.clear(); world = null; return; }

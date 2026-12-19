@@ -33,6 +33,8 @@ import java.util.WeakHashMap;
 public final class CommonPlayerRig extends GeoModel<CommonPlayerMotion> {
     private static final ResourceLocation RIG =
             ResourceLocation.fromNamespaceAndPath(GIAction.MOD_ID, "geo/player/common.geo.json");
+    private static final ResourceLocation LIGHT = ResourceLocation.fromNamespaceAndPath(
+            GIAction.MOD_ID, "animations/characters/traveler_light/skills.animation.json");
     private static final ResourceLocation SWORD_COMMON_1 = ResourceLocation.fromNamespaceAndPath(
             GIAction.MOD_ID, "animations/attack/sword_common_1.animation.json");
     private static final ResourceLocation ANIMATIONS =
@@ -150,8 +152,9 @@ public final class CommonPlayerRig extends GeoModel<CommonPlayerMotion> {
 
     @Override
     public Animation getAnimation(CommonPlayerMotion motion, String name) {
-        if (name.startsWith("animation.player.common.sword_common_1.")) {
-            var clips = GeckoLibCache.getBakedAnimations().get(SWORD_COMMON_1);
+        boolean light = name.startsWith("animation.player.common.traveler_light.");
+        if (light || name.startsWith("animation.player.common.sword_common_1.")) {
+            var clips = GeckoLibCache.getBakedAnimations().get(light ? LIGHT : SWORD_COMMON_1);
             Animation source = clips == null ? null : clips.getAnimation(name);
             return source == null || !motion.leftHanded() ? source : mirrored.computeIfAbsent(source, CommonPlayerRig::mirror);
         }

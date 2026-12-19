@@ -5,7 +5,6 @@ import giaction.client.DamageNumberHud;
 import giaction.party.PartyCharacter;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.damagesource.DamageTypes;
 import net.minecraft.world.entity.player.Player;
@@ -90,19 +89,6 @@ public final class DamageNumbers {
         return melee != null && melee.target == target && melee.tick == player.tickCount;
     }
 
-    private static int color(DamageSource source) {
-        if (source instanceof giaction.element.ReactionDamage hit)
-            return switch (hit.reaction) {
-                case OVERLOADED -> reactionColor(hit.reaction);
-                default -> hit.element.color();
-            };
-        if (source.is(DamageTypeTags.IS_FIRE)) return PartyCharacter.PYRO.color();
-        if (source.is(DamageTypes.LIGHTNING_BOLT)) return PartyCharacter.ELECTRO.color();
-        if (source.is(DamageTypes.FREEZE)) return PartyCharacter.CRYO.color();
-        if (source.is(DamageTypes.DROWN)) return PartyCharacter.HYDRO.color();
-        return 0xFFFFFF;
-    }
-
     // Use the resolved event amounts before setHealth clamps lethal damage or excess healing.
     @SubscribeEvent(priority = EventPriority.LOWEST)
     public static void heal(LivingHealEvent event) {
@@ -122,10 +108,10 @@ public final class DamageNumbers {
         var units = victim instanceof Player ? HealthUnits.CHARACTER : HealthUnits.MOB;
         double amount = units.display(event.getAmount());
         Hit hit = source instanceof CharacterHit action
-                ? new Hit(victim.getId(), action.point, amount, action.color, action.critical ? Kind.CRITICAL : Kind.NORMAL)
-                : new Hit(victim.getId(), victim.getBoundingBox().getCenter(), amount, color(source),
+                ? new Hit(victim.getId(), action.point, amount, action.attribute.numberColor(), action.critical ? Kind.CRITICAL : Kind.NORMAL)
+                : new Hit(victim.getId(), victim.getBoundingBox().getCenter(), amount, DamageAttribute.numberColor(source),
                         vanillaCritical(source, victim.getId()) ? Kind.CRITICAL : Kind.NORMAL);
-        DamageDebug.record(victim, source, amount, hit.rgb());
+        DamageDebug.record(victim, source, amount);
         CHANNEL.send(PacketDistributor.TRACKING_ENTITY_AND_SELF.with(() -> victim), hit);
     }
 

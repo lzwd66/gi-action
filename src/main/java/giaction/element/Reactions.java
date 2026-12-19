@@ -27,7 +27,7 @@ import static giaction.element.ElementGauge.Reaction.*;
 
 @Mod.EventBusSubscriber(modid = GIAction.MOD_ID)
 public final class Reactions {
-    static final String KEY = "GIActionAura";
+    public static final String KEY = "GIActionAura";
     private static final Set<LivingEntity> PENDING_SYNC = new LinkedHashSet<>();
 
     public static double fireProtectionResistance(LivingEntity target) {
@@ -105,6 +105,7 @@ public final class Reactions {
                 sync(target, layers);
                 DamageNumbers.label(target, CRYSTALLIZE);
                 Crystals.spawn(target, shard, source);
+                reacted(target, source, shard, element);
             }
             return new ElementGauge.Result(NONE, 1);
         }
@@ -113,6 +114,7 @@ public final class Reactions {
             if (!spread.isEmpty()) {
                 sync(target, layers);
                 DamageNumbers.label(target, SWIRL);
+                for (var part : spread) reacted(target, source, part.element(), element);
                 ReactionDamage.spread(target, SWIRL, source, spread);
             }
             return new ElementGauge.Result(NONE, 1);
@@ -131,8 +133,73 @@ public final class Reactions {
             if (effect == OVERLOADED || effect == SUPERCONDUCT || effect == ELECTRO_CHARGED)
                 ReactionDamage.trigger(target, effect, source);
         }
+        recordReactions(target, source, element, result);
         if (gauge.frozen(now) > 0) stop(target);
         return result;
+    }
+
+    /** A vanishing trigger budget is evaluated on a private gauge. Only instantaneous
+     * products escape it. Never restore an old snapshot over nested reaction changes. */
+    public static ElementGauge.Result eternal(LivingEntity target, Element element, Origin source) {
+        long now = target.level().getGameTime();
+        var layers = data(target);
+        var probe = new ElementGauge(layers.copy());
+        var none = new ElementGauge.Result(NONE, 1);
+        double epsilon = 1e-6;
+        if (element == GEO) {
+            var shard = probe.crystallize(epsilon, now);
+            if (shard != NEUTRAL) {
+                layers.putLong("NextCrystal", now + 20);
+                DamageNumbers.label(target, CRYSTALLIZE);
+                Crystals.spawn(target, shard, source);
+                reacted(target, source, shard, element);
+            }
+            return none;
+        }
+        if (element == ANEMO) {
+            var parts = probe.swirl(epsilon, now);
+            if (!parts.isEmpty()) {
+                DamageNumbers.label(target, SWIRL);
+                for (var part : parts) reacted(target, source, part.element(), element);
+                ReactionDamage.spread(target, SWIRL, source, parts);
+            }
+            return none;
+        }
+        var result = probe.apply(element, epsilon, now);
+        result.effects().remove(WET);
+        for (int i=0; i<result.cores(); i++) DendroCore.spawn(target, source);
+        if (result.reaction() != NONE) DamageNumbers.label(target, result.reaction());
+        for (var effect : result.effects()) {
+            DamageNumbers.label(target, effect);
+            if (effect == OVERLOADED || effect == SUPERCONDUCT || effect == ELECTRO_CHARGED)
+                ReactionDamage.trigger(target, effect, source);
+        }
+        recordReactions(target, source, element, result);
+        return result;
+    }
+
+    private static void reacted(LivingEntity target, Origin source, Element aura, Element trigger) {
+        giaction.character.traveler_light.TravelerCombat.reacted(target, source, aura, trigger);
+    }
+
+    private static void recordReactions(LivingEntity target, Origin source, Element trigger, ElementGauge.Result result) {
+        var events = result.effects().clone();
+        if (result.reaction() != NONE) events.add(result.reaction());
+        for (var event : events) {
+            Element base = switch (event) {
+                case VAPORIZE -> trigger == PYRO ? HYDRO : PYRO;
+                case MELT -> trigger == PYRO ? CRYO : PYRO;
+                case FROZEN -> trigger == HYDRO ? CRYO : HYDRO;
+                case OVERLOADED -> trigger == ELECTRO ? PYRO : ELECTRO;
+                case SUPERCONDUCT -> trigger == ELECTRO ? CRYO : ELECTRO;
+                case ELECTRO_CHARGED -> trigger == ELECTRO ? HYDRO : ELECTRO;
+                case QUICKEN, AGGRAVATE, SPREAD -> trigger == ELECTRO ? DENDRO : ELECTRO;
+                case BLOOM -> trigger == HYDRO ? DENDRO : HYDRO;
+                case BURNING -> trigger == PYRO ? DENDRO : PYRO;
+                default -> NEUTRAL;
+            };
+            if (base != NEUTRAL) reacted(target, source, base, trigger);
+        }
     }
 
     private static void advance(LivingEntity target, CompoundTag layers, ElementGauge gauge, long now) {
@@ -185,6 +252,7 @@ public final class Reactions {
         gauge.ice(now, 0);
         sync(target, layers);
         if (amount < .5) return;
+        reacted(target, source, CRYO, NEUTRAL);
         ReactionDamage.trigger(target, SHATTER, source);
     }
 

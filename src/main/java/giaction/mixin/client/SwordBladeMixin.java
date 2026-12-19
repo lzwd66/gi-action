@@ -2,6 +2,7 @@ package giaction.mixin.client;
 
 import com.mojang.blaze3d.vertex.PoseStack;
 import giaction.attack.sword_common_1.client.SwordBlade;
+import giaction.character.traveler_light.client.LightGreatsword;
 import net.minecraft.client.model.PlayerModel;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.client.renderer.ItemInHandRenderer;
@@ -25,7 +26,8 @@ abstract class SwordBladeMixin {
                                 float stride, float strength, float frame, float age, float yaw, float pitch, CallbackInfo ci) {
         if (entity instanceof AbstractClientPlayer player
                 && ((ItemInHandLayer<?, ?>) (Object) this).getParentModel() instanceof PlayerModel<?> model
-                && SwordBlade.draw(player, model, itemInHandRenderer, pose, buffers, light, frame)) {
+                && (LightGreatsword.draw(player, model, pose, buffers, frame)
+                    || SwordBlade.draw(player, model, itemInHandRenderer, pose, buffers, light, frame))) {
             ci.cancel();
         }
     }

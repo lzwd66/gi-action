@@ -105,8 +105,8 @@ public final class Crystals {
         if (shield == null || shield.expires <= p.level().getGameTime()) return false;
         var source = event.getSource();
         Element type;
-        if (source instanceof ReactionDamage reaction) type = reaction.element;
-        else if (source instanceof CharacterHit hit) type = hit.element;
+        if (source instanceof ReactionDamage reaction) type = reaction.attribute.element();
+        else if (source instanceof CharacterHit hit) type = hit.attribute.element();
         else {
             if (!(source.getEntity() instanceof LivingEntity) && !source.is(DamageTypeTags.IS_PROJECTILE)
                     && !source.is(DamageTypeTags.IS_EXPLOSION)) return false;

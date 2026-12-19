@@ -24,6 +24,14 @@ public record SwordCommon1(int chargedStamina, Scaling scaling) {
         var kit = character.kit();
         int rank = party.levels().effectiveTalent(character, kit.normal());
         double multiplier = kit.swordCommon1().scaling.multiplier(stage, rank, secondOrHigh);
-        return CharacterHit.normal(player, party, multiplier);
+        var element = stage == SwordStage.CHARGED
+                ? giaction.character.traveler_light.TravelerCombat.infusion(player, secondOrHigh)
+                : giaction.element.Element.NEUTRAL;
+        var kind = switch (stage) {
+            case CHARGED -> CharacterHit.Kind.CHARGED;
+            case PLUNGE, IMPACT -> CharacterHit.Kind.PLUNGE;
+            default -> CharacterHit.Kind.NORMAL;
+        };
+        return new CharacterHit.Attack(player, party, multiplier, element, kind);
     }
 }

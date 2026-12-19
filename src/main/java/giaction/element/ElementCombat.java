@@ -1,5 +1,6 @@
 package giaction.element;
 
+import giaction.character.traveler_light.TravelerCombat;
 import giaction.GIAction;
 import giaction.artifact.ArtifactStat;
 import giaction.movement.ActionMotion;
@@ -21,8 +22,11 @@ import java.util.*;
 
 @Mod.EventBusSubscriber(modid = GIAction.MOD_ID)
 public final class ElementCombat {
-    // Temporary cast cooldown for testing elemental application ICD.
-    public static final int SKILL_COOLDOWN_TICKS = 1;
+    public static long skillCooldownTicks(PartyCharacter caster) {
+        // The elemental demos keep their one-tick attachment test cooldown.
+        return caster == PartyCharacter.TRAVELER_LIGHT ? caster.kit().skill().cooldownMillis() / 50 : 1;
+    }
+
     private static final String AURA = Reactions.KEY;
     private static final int NEARBY = 32;
     private static final List<Delivery> DELIVERIES = new ArrayList<>();
@@ -94,7 +98,7 @@ public final class ElementCombat {
     }
 
     static void cast(ServerPlayer p, PartyCharacter c, boolean burst) {
-        if (p == null || Reactions.frozen(p) || !p.isAlive() || p.isSpectator() || !ActionMotion.of(p).giaction$active()
+        if (p == null || !TravelerCombat.canCast(p) || Reactions.frozen(p) || !p.isAlive() || p.isSpectator() || !ActionMotion.of(p).giaction$active()
                 || p.containerMenu != p.inventoryMenu) return;
         var party = ServerParty.combatParty(p);
         if (c != party.selected()) return;
@@ -104,17 +108,13 @@ public final class ElementCombat {
         if (tag.getLong(key) > now || burst && tag.getDouble(c.id()) < Element.capacity(c)) return;
         var kit = c.kit();
         var talent = kit.talents().isEmpty() ? null : burst ? kit.burst() : kit.skill();
-        long cooldown = burst ? (talent == null ? 160 : talent.cooldownMillis() / 50) : SKILL_COOLDOWN_TICKS;
+        long cooldown = burst ? (talent == null ? 160 : talent.cooldownMillis() / 50) : skillCooldownTicks(c);
         tag.putLong(key, now + cooldown);
         if (burst) tag.putDouble(c.id(), 0);
         sync(p);
         Element el = Element.of(c);
         if (c == PartyCharacter.TRAVELER_LIGHT) {
-            // Cosmetic only. A neutral effect with zero radius remains an energy particle.
-            var forward = ActionMotion.forward(ActionMotion.of(p).giaction$facing());
-            var origin = p.position().add(forward.scale(burst ? 0 : 1.65)).add(0, burst ? 2.65 : 1.48, 0);
-            ElementNetwork.broadcast(p, new ElementNetwork.Effect(origin, el, burst ? 3 : 2,
-                    burst ? 36 : 22, p.getRandom().nextLong()));
+            TravelerCombat.cast(p,burst);
             return;
         }
         if (!el.wave()) return;
@@ -172,9 +172,10 @@ public final class ElementCombat {
                 && horizontalDistanceSquared(mob, center) <= radius * radius && !rules.matches(caster, mob));
         hits.sort(Comparator.comparingDouble(m -> horizontalDistanceSquared(m, center)));
         double bonus = bonus(caster);
+        var application = new ElementApplication(burst ? "burst" : "skill", burst ? 2 : 1);
         boolean damaged = false;
         for (var mob : hits) {
-            if (!mob.isAlive() || !CharacterHit.wave(caster, party, mob, element, scale, burst ? 2 : 1, bonus)) continue;
+            if (!mob.isAlive() || !CharacterHit.wave(caster, party, mob, element, scale, application, bonus, burst)) continue;
             if (!burst && !damaged) particles(mob, element, 2);
             damaged = true;
         }

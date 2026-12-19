@@ -96,7 +96,9 @@ public final class SwordWaves {
         Vec3 front = ActionMotion.forward(facing);
         Vec3 right = new Vec3(-front.z, 0, front.x);
         ACTIVE.add(new Wave(player.position(), front, left ? right.scale(-1) : right,
-                level.getGameTime(), bladeTint(player), SwordArc.forAttack(attack, second)));
+                level.getGameTime(), attack == SwordStage.CHARGED
+                        ? giaction.client.TravelerEffects.infusion(player,second,bladeTint(player))
+                        : bladeTint(player), SwordArc.forAttack(attack, second)));
     }
 
     private static void bind() {

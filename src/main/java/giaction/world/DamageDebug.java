@@ -23,7 +23,7 @@ public final class DamageDebug {
     private static final Set<UUID> watchers = new HashSet<>();
     private static final Map<UUID, Winner> best = new HashMap<>();
     private static final Map<LivingEntity, Map<DamageSource, DamageDebug>> pending = new IdentityHashMap<>();
-    private record Winner(double amount, int color, Component victim, DamageDebug trace) {}
+    private record Winner(double amount, DamageAttribute attribute, String tag, Component victim, DamageDebug trace) {}
     private record Row(String key, String operator, double value, Reaction reaction, double mastery) {}
     private final List<Row> rows = new ArrayList<>();
     private double calculated;
@@ -83,7 +83,7 @@ public final class DamageDebug {
         factor("units", (victim instanceof Player ? HealthUnits.CHARACTER : HealthUnits.MOB).display(1));
     }
 
-    static void record(LivingEntity victim, DamageSource source, double amount, int color) {
+    static void record(LivingEntity victim, DamageSource source, double amount) {
         if (watchers.isEmpty()) return;
         var traces = pending.get(victim);
         var trace = traces == null ? null : traces.remove(source);
@@ -93,7 +93,7 @@ public final class DamageDebug {
             if (player == null || player.level() != victim.level() || player.distanceToSqr(victim) > 32 * 32) continue;
             var previous = best.get(id);
             if (previous != null && previous.amount >= amount) continue;
-            if (winner == null) winner = new Winner(amount, color, victim.getDisplayName(), trace);
+            if (winner == null) winner = new Winner(amount, DamageAttribute.of(source), DamageAttribute.markup(source), victim.getDisplayName(), trace);
             best.put(id, winner);
         }
     }
@@ -123,13 +123,23 @@ public final class DamageDebug {
 
     private static Component format(Winner hit) {
         var message = text("title", hit.victim);
+        message.append("--------");
         if (hit.trace != null) {
             for (Row row : hit.trace.rows) {
                 message.append("\n");
                 if (row.reaction != null) {
                     var name = Component.translatable("giaction." + row.reaction.name().toLowerCase(Locale.ROOT))
                             .withStyle(style -> style.withColor(DamageNumbers.reactionColor(row.reaction) & 0xFFFFFF));
-                    message.append(text("reaction", name, number(row.mastery)));
+                    String tag = switch (row.reaction) {
+                        case OVERLOADED, MELT, VAPORIZE -> row.reaction.name().toLowerCase(Locale.ROOT);
+                        case BURGEON -> "pyro";
+                        case HYPERBLOOM -> "electro";
+                        case BLOOM, SPREAD -> "dendro";
+                        case CRYSTALLIZE -> "geo";
+                        default -> null;
+                    };
+                    var label = tag == null ? name : Component.literal("⟡"+tag+"{").append(name).append("}");
+                    message.append(text("reaction", label, number(row.mastery)));
                 } else message.append(text(row.key));
                 message.append("  " + row.operator + number(row.value));
             }
@@ -138,7 +148,8 @@ public final class DamageDebug {
             if (Math.abs(delta) > Math.max(.0001, hit.amount * 1e-6))
                 message.append("\n").append(text("adjust")).append((delta > 0 ? "  + " : "  − ") + number(Math.abs(delta)));
         }
-        return message.append("\n").append(text("total", number(hit.amount))
-                .withStyle(style -> style.withColor(hit.color & 0xFFFFFF)));
+        message.append("\n");
+        return message.append("⟡"+hit.tag+"{").append(hit.attribute.title()).append(" · ")
+                .append(text("total", number(hit.amount))).append("}");
     }
 }

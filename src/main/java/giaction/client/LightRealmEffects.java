@@ -22,6 +22,13 @@ final class LightRealmEffects {
 
     static void draw(Matrix4f matrix, Vec3 eye, int radius, float progress, long seed) {
         var fx = new LightRealmEffects(matrix, eye, radius, progress, seed);
+        batch(() -> {
+            if (radius == 6) fx.shockwave();
+            else fx.compose();
+        });
+    }
+
+    static void batch(Runnable draw) {
         var previous = RenderSystem.getShader();
         RenderSystem.enableBlend();
         RenderSystem.defaultBlendFunc();
@@ -30,7 +37,7 @@ final class LightRealmEffects {
         try {
             RenderSystem.setShader(GameRenderer::getPositionColorShader);
             MESH.begin(VertexFormat.Mode.QUADS, DefaultVertexFormat.POSITION_COLOR);
-            fx.compose();
+            draw.run();
             BufferUploader.drawWithShader(MESH.end());
         } finally {
             RenderSystem.setShader(() -> previous);
@@ -40,7 +47,7 @@ final class LightRealmEffects {
         }
     }
 
-    private LightRealmEffects(Matrix4f m, Vec3 eye, int radius, float t, long seed) {
+    LightRealmEffects(Matrix4f m, Vec3 eye, int radius, float t, long seed) {
         matrix = m;
         Vec3 side = new Vec3(0,1,0).cross(eye);
         right = side.lengthSqr() < 1e-8 ? new Vec3(1,0,0) : side.normalize();
@@ -58,7 +65,7 @@ final class LightRealmEffects {
         return x*x*(3-2*x);
     }
 
-    private static int prism(double angle) {
+    static int prism(double angle) {
         double f = (angle/TAU-floor(angle/TAU))*SPECTRUM.length;
         int i = (int)f % SPECTRUM.length;
         int a = SPECTRUM[i], b = SPECTRUM[(i+1)%SPECTRUM.length];
@@ -68,16 +75,22 @@ final class LightRealmEffects {
                 | (int)Mth.lerp(u,a&255,b&255);
     }
 
-    private void vertex(Vec3 p, int color, double alpha) {
+    void vertex(Vec3 p, int color, double alpha) {
         MESH.vertex(matrix,(float)(p.x*scale),(float)(p.y*scale),(float)(p.z*scale))
                 .color(color>>16&255,color>>8&255,color&255,(int)(255*Mth.clamp(alpha*opacity,0,1))).endVertex();
+    }
+
+    void line(Vec3 a, Vec3 b, double width, int rgb, double alpha) {
+        var side=b.subtract(a).cross(right.cross(up)).normalize().scale(width);
+        vertex(a.add(side),rgb,alpha); vertex(b.add(side),rgb,alpha);
+        vertex(b.subtract(side),rgb,alpha); vertex(a.subtract(side),rgb,alpha);
     }
 
     private Vec3 plane(double x, double y) {
         return right.scale(x).add(up.scale(y));
     }
 
-    private void glow(Vec3 p, double x, double y, int color, double alpha) {
+    void glow(Vec3 p, double x, double y, int color, double alpha) {
         Vec3 prev = p.add(right.scale(x));
         for (int i=1;i<=24;i++) {
             double a = TAU*i/24;
@@ -88,7 +101,7 @@ final class LightRealmEffects {
     }
 
     // Concave four-point silhouette with a narrow waist and long axial needles.
-    private void star(Vec3 p, double size, int color, double alpha, int steps) {
+    void star(Vec3 p, double size, int color, double alpha, int steps) {
         Vec3 prev = p.add(right.scale(.75*size));
         for (int i=1;i<=steps;i++) {
             double a = TAU*i/steps;
@@ -100,6 +113,7 @@ final class LightRealmEffects {
     }
 
     private Vec3 orbit(double a, double r, int lane) {
+        if (lane < 0) return new Vec3(cos(a)*r,.024*sin(7*a-time*6)*r,sin(a)*r);
         if (lane==0) return plane(cos(a)*r,sin(a)*r);
         double tilt = lane==1 ? .34 : -.42;
         return new Vec3(cos(a)*r, (tilt*sin(a+phase)+.08*sin(a*3-time*7))*r, sin(a)*r);
@@ -119,15 +133,38 @@ final class LightRealmEffects {
             double weight = lane==0 ? .53 : .92;
             double power = weight*(.26+.74*pulse)*opening;
             int hue = prism(2*a-turn*3+lane);
-            arc(lane,a,b,radius,.075,hue,.26*power);
+            arc(lane,a,b,radius,.075,WHITE,.23*power);
             arc(lane,a,b,radius,.039,WHITE,.29*power);
-            arc(lane,a,b,radius+.027,.012,hue,.88*power);
+            arc(lane,a,b,radius+.027,.012,hue,(.32+.48*pow(.5+.5*cos(3*a-12*time),3))*power);
             arc(lane,a,b,radius-.025,.006,ICE,.6*power);
             arc(lane,a,b,radius,.009+.009*pulse,WHITE,1.6*power);
             if (i%32==0) {
                 Vec3 point = orbit(a,radius,lane);
                 glow(point,.23,.19,hue,.46*opening);
                 star(point,.115,WHITE,opening,16);
+            }
+        }
+    }
+
+    // Local units are half the world radius. The white crest leads the spectral wake.
+    private void shockwave() {
+        double r = 2*(1-pow(1-time,2));
+        double strength = 1-time*time;
+        for (int i=0;i<112;i++) {
+            double a = TAU*i/112, b = TAU*(i+1)/112;
+            int hue = prism(2*a+phase-time*5);
+            double glint = pow(.5+.5*cos(7*a-time*6),4);
+            arc(-1,a,b,r*.91,r*.09,WHITE,.16*strength);
+            arc(-1,a,b,r-.025,.018,INK,.38*strength);
+            arc(-1,a,b,r,.025,WHITE,.85*strength);
+            arc(-1,a,b,r,.011,WHITE,strength);
+            arc(-1,a,b,r*.84,.005,WHITE,.48*strength);
+            Vec3 point = orbit(a,r,-1);
+            glow(point,.09,.06,WHITE,(.28+.5*glint)*strength);
+            if (i%8==0) {
+                Vec3 spark = point.add(0,.22*sin(PI*time)*(.5+glint),0);
+                glow(spark,.075,.17,hue,.75*strength);
+                star(spark,.064,WHITE,strength,16);
             }
         }
     }

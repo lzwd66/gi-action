@@ -1,6 +1,6 @@
 package giaction.client;
 
-import giaction.party.PartyCharacter;
+import giaction.world.DamageAttribute;
 import giaction.world.DamageNumbers;
 import net.minecraft.network.chat.FormattedText;
 import net.minecraft.network.chat.Style;
@@ -14,7 +14,7 @@ import java.util.regex.Pattern;
 /** Inline client markup, e.g. ⟡pyro{Pyro DMG}. Unknown or unclosed tags stay literal. */
 public final class ElementText {
     private static final char PREFIX = '⟡';
-    private static final Pattern TAG = Pattern.compile("⟡(pyro|hydro|anemo|electro|cryo|dendro|geo|light|overloaded|melt|vaporize|heal)\\{([^{}]*)}");
+    private static final Pattern TAG = Pattern.compile("⟡(pyro|hydro|anemo|electro|cryo|dendro|geo|physical|light|overloaded|melt|vaporize|heal)\\{([^{}]*)}");
     // Identity distinguishes marked glyphs from unrelated text with the same RGB.
     private static final TextColor LIGHT = TextColor.fromRgb(0xFFFBE1);
     private static final TextColor LIGHT_LINK = TextColor.fromRgb(0xFFF6AE);
@@ -33,7 +33,7 @@ public final class ElementText {
             case "overloaded" -> DamageNumbers.OVERLOAD_COLOR;
             case "melt", "vaporize" -> DamageNumbers.AMPLIFY_COLOR;
             case "heal" -> DamageNumbers.HEAL_COLOR;
-            default -> PartyCharacter.valueOf(element.toUpperCase(java.util.Locale.ROOT)).color();
+            default -> DamageAttribute.valueOf(element.toUpperCase(java.util.Locale.ROOT)).numberColor();
         };
         return base.withColor(rgb & 0xFFFFFF);
     }
@@ -67,17 +67,43 @@ public final class ElementText {
     // Split tags into styled runs before vanilla line wrapping can cut a tag in half.
     public static FormattedText expand(FormattedText text) {
         if (text.visit(s -> s.indexOf(PREFIX) >= 0 ? Optional.of(true) : Optional.empty()).isEmpty()) return text;
+        // Translation arguments and appended siblings are separate runs. Match on
+        // the complete translated text, then project spans back onto the original styles.
+        var tags = TAG.matcher(text.getString());
+        if (!tags.find()) return text;
         var parts = new ArrayList<FormattedText>();
-        text.visit((style, s) -> {
-            var tags = TAG.matcher(s);
-            int offset = 0;
-            while (tags.find()) {
-                if (offset < tags.start()) parts.add(FormattedText.of(s.substring(offset, tags.start()), style));
-                parts.add(FormattedText.of(tags.group(2), styled(style, tags.group(1))));
-                offset = tags.end();
+        text.visit(new FormattedText.StyledContentConsumer<Void>() {
+            private int offset;
+            private boolean active = true;
+
+            @Override public Optional<Void> accept(Style style, String s) {
+                int end = offset + s.length();
+                int i = offset;
+                while (i < end) {
+                    if (active && i >= tags.end()) {
+                        active = tags.find();
+                        continue;
+                    }
+                    int next;
+                    Style output = style;
+                    if (!active || i < tags.start()) {
+                        next = active ? Math.min(end,tags.start()) : end;
+                    } else if (i < tags.start(2)) {
+                        i = Math.min(end,tags.start(2));
+                        continue;
+                    } else if (i < tags.end(2)) {
+                        next = Math.min(end,tags.end(2));
+                        output = styled(style,tags.group(1));
+                    } else {
+                        i = Math.min(end,tags.end());
+                        continue;
+                    }
+                    parts.add(FormattedText.of(s.substring(i-offset,next-offset),output));
+                    i = next;
+                }
+                offset = end;
+                return Optional.empty();
             }
-            if (offset < s.length()) parts.add(FormattedText.of(s.substring(offset), style));
-            return Optional.empty();
         }, Style.EMPTY);
         return FormattedText.composite(parts);
     }

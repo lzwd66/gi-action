@@ -62,11 +62,13 @@ public final class DendroCore extends Entity {
 
     public void apply(Element element, Origin trigger) {
         if (!available() || level().isClientSide) return;
+        if (element == Element.PYRO || element == Element.ELECTRO)
+            giaction.character.traveler_light.TravelerCombat.reacted(this, trigger, Element.DENDRO, element);
         if (element == Element.PYRO) detonate(BURGEON, trigger);
         if (element == Element.ELECTRO) detonate(HYPERBLOOM, trigger);
     }
 
-    static void area(ServerLevel level, Vec3 point, double radius, double height, Element element, Origin origin) {
+    public static void area(ServerLevel level, Vec3 point, double radius, double height, Element element, Origin origin) {
         if (element != Element.PYRO && element != Element.ELECTRO) return;
         var box = new AABB(point, point).inflate(radius, height, radius);
         for (var core : level.getEntitiesOfClass(DendroCore.class, box, DendroCore::available)) {

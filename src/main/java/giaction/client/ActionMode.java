@@ -274,7 +274,7 @@ public final class ActionMode {
     }
 
     private static boolean canAttack(Minecraft mc) {
-        return showsInteractions(mc) && !ElementEffects.frozen(mc.player) && !cursorReleased && mc.isWindowActive()
+        return showsInteractions(mc) && !TravelerEffects.locked(mc.player) && !ElementEffects.frozen(mc.player) && !cursorReleased && mc.isWindowActive()
                 && party.configuration().selected() != null
                 && !conflictsWithAction(mc.options.keyAttack);
     }

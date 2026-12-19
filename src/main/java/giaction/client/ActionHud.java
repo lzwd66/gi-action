@@ -322,6 +322,20 @@ final class ActionHud {
             tintedSprite(graphics, ElementEffects.icon(element), 0, 0, x, y, 16, element.color(), 1);
             x += 18;
         }
+        int stacks = TravelerEffects.insight(mc.player);
+        if (stacks > 0) {
+            if (x + 23 > left + width) { x = left; y -= 18; }
+            for (int i=-6;i<=6;i++) {
+                int half = (int)(5*Math.pow(1-Math.sqrt(Math.abs(i)/6.0),2));
+                graphics.fill(x+7-half,y+7+i,x+8+half,y+8+i,0xFFFFFFFF);
+            }
+            graphics.pose().pushPose();
+            graphics.pose().translate(x+8,y+9,0);
+            graphics.pose().scale(.78F,.78F,1);
+            graphics.drawString(mc.font,Integer.toString(stacks),0,0,0xFFFFFF,true);
+            graphics.pose().popPose();
+            x += 28;
+        }
         for (MobEffectInstance effect : effects) {
             if (x + 16 > left + width) {
                 x = left;
