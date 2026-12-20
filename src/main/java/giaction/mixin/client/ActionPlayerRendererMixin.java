@@ -1,6 +1,9 @@
 package giaction.mixin.client;
 
 import giaction.client.ClientActionMotion;
+import giaction.party.PartyDeath;
+import com.mojang.blaze3d.vertex.VertexConsumer;
+import net.minecraft.client.player.AbstractClientPlayer;
 import com.mojang.blaze3d.vertex.PoseStack;
 import net.minecraft.client.renderer.MultiBufferSource;
 import net.minecraft.client.renderer.RenderType;
@@ -23,10 +26,30 @@ import org.spongepowered.asm.mixin.injection.Redirect;
 abstract class ActionPlayerRendererMixin {
     @Shadow protected EntityModel<LivingEntity> model;
 
+    private static final String RENDER="render(Lnet/minecraft/world/entity/LivingEntity;FFLcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;I)V";
+
+    @Redirect(method=RENDER,at=@At(value="INVOKE",target="Lnet/minecraft/client/model/EntityModel;renderToBuffer(Lcom/mojang/blaze3d/vertex/PoseStack;Lcom/mojang/blaze3d/vertex/VertexConsumer;IIFFFF)V"))
+    private void giaction$fade(EntityModel<?> skin,PoseStack pose,VertexConsumer vertices,int light,int overlay,
+                               float r,float g,float b,float alpha,LivingEntity entity,float yaw,float partial,
+                               PoseStack view,MultiBufferSource buffers,int packed) {
+        if (entity instanceof AbstractClientPlayer p && PartyDeath.down(p)) {
+            alpha*=PartyDeath.opacity(p,partial);
+            if (alpha<=0) return;
+            vertices=buffers.getBuffer(RenderType.entityTranslucent(p.getSkinTextureLocation()));
+        }
+        skin.renderToBuffer(pose,vertices,light,overlay,r,g,b,alpha);
+    }
+
+    @Redirect(method=RENDER,at=@At(value="INVOKE",target="Lnet/minecraft/world/entity/LivingEntity;isSpectator()Z"))
+    private boolean giaction$hideEquipment(LivingEntity entity) {
+        return entity.isSpectator() || entity instanceof Player p && PartyDeath.down(p);
+    }
+
     @Inject(method = "render(Lnet/minecraft/world/entity/LivingEntity;FFLcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;I)V",
             at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/vertex/PoseStack;popPose()V", ordinal = 0))
     private void giaction$ice(LivingEntity entity, float yaw, float partial, PoseStack pose,
                               MultiBufferSource buffers, int light, CallbackInfo ci) {
+        if (entity instanceof Player p && PartyDeath.down(p)) return;
         if (!giaction.client.ElementEffects.frozen(entity) || entity.isInvisible()) return;
         pose.pushPose();
         pose.translate(0, -.013, 0);
@@ -60,5 +83,15 @@ abstract class ActionPlayerRendererMixin {
             headPitch = 0;
         }
         model.setupAnim(entity, stride, strength, age, headYaw, headPitch);
+    }
+}
+
+@Mixin(net.minecraft.client.renderer.entity.EntityRenderDispatcher.class)
+abstract class DeathShadowMixin {
+    @org.spongepowered.asm.mixin.injection.ModifyVariable(method="renderShadow",at=@At("HEAD"),argsOnly=true,ordinal=0)
+    private static float giaction$shadow(float strength,PoseStack pose,MultiBufferSource buffers,
+            Entity entity,float opacity,float partial,net.minecraft.world.level.LevelReader level,float radius) {
+        return entity instanceof Player p && PartyDeath.down(p)
+                ? strength*PartyDeath.opacity(p,partial) : strength;
     }
 }

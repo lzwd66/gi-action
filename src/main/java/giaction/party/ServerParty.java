@@ -47,6 +47,7 @@ public final class ServerParty {
         if (player == null) {
             return;
         }
+        if (PartyDeath.down(player)) return;
         ServerActionMotion.setActive(player, active);
         if (!active) {
             giaction.element.Crystals.clearShield(player);
@@ -54,6 +55,15 @@ public final class ServerParty {
         }
         if (active) {
             Session session = SESSIONS.computeIfAbsent(player.getUUID(), ignored -> new Session(load(player)));
+            if (!PartyHealth.alive(player, session.party.selected())) {
+                var living=PartyHealth.firstAlive(player,session.party);
+                if (living==null) {
+                    ServerActionMotion.setActive(player,false);
+                    SESSIONS.remove(player.getUUID());
+                    return;
+                }
+                session.party=living;
+            }
             save(player, session.party);
             applyCharacterHealth(player, session.party);
             PartyNetwork.sendParty(player, session.party);
@@ -62,7 +72,7 @@ public final class ServerParty {
         } else {
             Session session = SESSIONS.remove(player.getUUID());
             if (session != null) {
-                applyTravelerHealth(player, session.party);
+                if (player.isAlive()) applyTravelerHealth(player, session.party);
                 PartyNetwork.broadcastAppearance(player, null);
             }
         }
@@ -90,7 +100,7 @@ public final class ServerParty {
     }
 
     public static void select(ServerPlayer player, int slot) {
-        if (player == null || giaction.element.Reactions.frozen(player) || TravelerCombat.bufferSwitch(player,slot)) return;
+        if (player == null || PartyDeath.down(player) || giaction.element.Reactions.frozen(player) || TravelerCombat.bufferSwitch(player,slot)) return;
         Session session = session(player);
         if (session == null || !player.isAlive()) {
             return;
@@ -100,7 +110,7 @@ public final class ServerParty {
             return;
         }
         PartyConfiguration next = session.party.select(slot);
-        if (update(player, session, next)) {
+        if (PartyHealth.alive(player,next.selected()) && update(player, session, next)) {
             session.switchReadyAt = now + PartyConfiguration.SWITCH_COOLDOWN_MS;
             spawnSwitchParticles(player, next.selected());
         }
@@ -378,13 +388,22 @@ public final class ServerParty {
     }
 
     private static boolean update(ServerPlayer player, Session session, PartyConfiguration next) {
+        return update(player,session,next,false);
+    }
+
+    private static boolean update(ServerPlayer player, Session session, PartyConfiguration next, boolean fallen) {
         PartyConfiguration before = session.party;
+        if (!fallen && PartyDeath.down(player)) return false;
+        if (next.selected()!=before.selected() && !PartyHealth.alive(player,next.selected())) {
+            next=PartyHealth.firstAlive(player,next);
+            if (next==null) return false;
+        }
         if (before == next) {
             return false;
         }
         session.party = next;
         save(player, next);
-        applyCharacterHealth(player, next);
+        PartyHealth.apply(player,next,next.selected(),fallen);
         PartyNetwork.sendParty(player, next);
         if (before.selected() != next.selected()) {
             ServerActionMotion.cancelAttack(player);
@@ -393,72 +412,79 @@ public final class ServerParty {
         return true;
     }
 
+    static boolean takeOver(ServerPlayer player) {
+        var session=session(player);
+        if (session==null) return false;
+        var next=PartyHealth.firstAlive(player,session.party);
+        if (next==null) return false;
+        PartyDeath.clear(player);
+        session.switchReadyAt=player.level().getGameTime()*50+PartyConfiguration.SWITCH_COOLDOWN_MS;
+        update(player,session,next,true);
+        spawnSwitchParticles(player,next.selected());
+        return true;
+    }
+
     @SubscribeEvent
     public static void onRespawn(PlayerEvent.PlayerRespawnEvent event) {
-        if (event.getEntity() instanceof ServerPlayer player) {
-            Session session = session(player);
-            if (session != null) {
-                giaction.element.ElementCombat.sync(player);
-                applyCharacterHealth(player, session.party);
-            }
+        if (!(event.getEntity() instanceof ServerPlayer player)) return;
+        Session session=session(player);
+        if (!event.isEndConquered() && PartyHealth.wiped(player)) {
+            PartyHealth.respawn(player,session==null ? load(player) : session.party,session!=null);
+        }
+        if (session!=null) {
+            session.switchReadyAt=0;
+            PartyNetwork.sendParty(player,session.party);
+            PartyNetwork.broadcastAppearance(player,session.party.selected());
+            giaction.element.ElementCombat.sync(player);
         }
     }
 
     @SubscribeEvent
     public static void onClone(PlayerEvent.Clone event) {
-        if (event.getEntity() instanceof ServerPlayer player && session(player) == null
-                && hasCharacterHealth(event.getOriginal())) {
-            applyTravelerHealth(player, load(player));
+        if (event.getEntity() instanceof ServerPlayer player && session(player)==null
+                && hasCharacterHealth(event.getOriginal()) && !PartyHealth.wiped(player)) {
+            applyTravelerHealth(player,load(player));
+            if (event.isWasDeath()) player.setHealth(player.getMaxHealth());
         }
     }
 
     @SubscribeEvent
     public static void onLogin(PlayerEvent.PlayerLoggedInEvent event) {
-        if (event.getEntity() instanceof ServerPlayer player && hasCharacterHealth(player)) {
-            applyTravelerHealth(player, load(player));
+        if (event.getEntity() instanceof ServerPlayer player && player.isAlive() &&
+                (hasCharacterHealth(player) || PartyHealth.active(player)!=PartyCharacter.TRAVELER_LIGHT)) {
+            applyTravelerHealth(player,load(player));
         }
     }
 
     private static boolean hasCharacterHealth(Player player) {
-        var attribute = player.getAttribute(Attributes.MAX_HEALTH);
-        return attribute != null && attribute.getModifier(CHARACTER_HEALTH) != null;
+        var attribute=player.getAttribute(Attributes.MAX_HEALTH);
+        return attribute!=null && attribute.getModifier(CHARACTER_HEALTH)!=null;
     }
 
     private static void applyCharacterHealth(ServerPlayer player, PartyConfiguration party) {
-        applyCharacterHealth(player, party, party.selected());
+        if (party.selected()!=null) PartyHealth.apply(player,party,party.selected(),false);
     }
 
     private static void applyTravelerHealth(ServerPlayer player, PartyConfiguration party) {
-        PartyCharacter traveler = PartyCharacter.TRAVELER_LIGHT;
-        applyCharacterHealth(player, party, party.levels().owns(traveler) ? traveler : null);
+        PartyHealth.apply(player,party,PartyCharacter.TRAVELER_LIGHT,false);
     }
 
-    private static void applyCharacterHealth(ServerPlayer player, PartyConfiguration party, PartyCharacter character) {
-        var attribute = player.getAttribute(Attributes.MAX_HEALTH);
-        if (attribute == null) {
-            return;
+    static void installHealth(ServerPlayer player,PartyConfiguration party,PartyCharacter character,float hp,boolean revive) {
+        var attribute=player.getAttribute(Attributes.MAX_HEALTH);
+        if (attribute==null || !player.isAlive()) return;
+        var previous=attribute.getModifier(CHARACTER_HEALTH);
+        double adjustment=party.levels().owns(character)
+                ? HealthUnits.CHARACTER.vanilla(party.stats(character).total(ArtifactStat.HP))-attribute.getBaseValue() : 0;
+        boolean changed=previous==null || previous.getAmount()!=adjustment;
+        if (!changed && !revive && player.getHealth()==hp) return;
+        if (changed) {
+            attribute.removeModifier(CHARACTER_HEALTH);
+            attribute.addPermanentModifier(new AttributeModifier(CHARACTER_HEALTH,"GI Action character health",
+                    adjustment,AttributeModifier.Operation.ADDITION));
         }
-        var previous = attribute.getModifier(CHARACTER_HEALTH);
-        if (character == null && previous == null) {
-            return;
-        }
-        double adjustment = character == null ? 0
-                : HealthUnits.CHARACTER.vanilla(party.stats(character).total(ArtifactStat.HP)) - attribute.getBaseValue();
-        if (character != null && previous != null && previous.getAmount() == adjustment) {
-            return;
-        }
-        float ratio = player.getHealth() / player.getMaxHealth();
-        attribute.removeModifier(CHARACTER_HEALTH);
-        if (character != null) {
-            attribute.addPermanentModifier(new AttributeModifier(CHARACTER_HEALTH, "GI Action character health",
-                    adjustment, AttributeModifier.Operation.ADDITION));
-        }
-        if (player.isAlive()) {
-            player.setHealth(ratio * player.getMaxHealth());
-        }
-        if (player.connection != null) {
-            // The integrated server can be paused while equipment is changed from the character screen.
-            player.connection.send(new ClientboundUpdateAttributesPacket(player.getId(), List.of(attribute)));
+        player.setHealth(revive ? .4f*player.getMaxHealth() : Math.min(hp,player.getMaxHealth()));
+        if (player.connection!=null) {
+            player.connection.send(new ClientboundUpdateAttributesPacket(player.getId(),List.of(attribute)));
             PartyNetwork.sendCharacterVitals(player);
         }
     }
@@ -474,6 +500,7 @@ public final class ServerParty {
     @SubscribeEvent
     public static void onLogout(PlayerEvent.PlayerLoggedOutEvent event) {
         if (event.getEntity() instanceof ServerPlayer player) {
+            PartyDeath.disconnect(player);
             setMode(player, false);
         }
     }

@@ -29,6 +29,8 @@ final class ActionParty {
             float next = (float)(tag.getDouble(key) / giaction.element.Element.capacity(m.character));
             if (synced && m == selected() && next > m.charge) m.gainAt = clock();
             m.charge = next;
+            m.pausedAt=tag.contains(key+".down") ? tag.getLong(key+".down")*50 : -1;
+            if (m.pausedAt>=0) m.gainAt=-1000;
             m.skillEnds = tag.getLong(key + ".e") * 50;
             m.burstEnds = tag.getLong(key + ".q") * 50;
             if (!synced) m.burstWasReady = m.burstReady(clock());
@@ -40,6 +42,7 @@ final class ActionParty {
     private PartyConfiguration configuration = PartyConfiguration.DEFAULT;
     private List<Member> members;
     private long switchEnds;
+    long downNoticeAt=-1;
     private boolean ready;
     private boolean editPending;
 
@@ -50,13 +53,14 @@ final class ActionParty {
         members = List.of(roster.get(PartyCharacter.TRAVELER_LIGHT));
     }
 
-    void update(PartyConfiguration updated, long now) {
+    void update(PartyConfiguration updated,float[] ratios,long now) {
         if (ready && configuration.members().equals(updated.members()) && configuration.selected() != updated.selected()) {
             switchEnds = now + PartyConfiguration.SWITCH_COOLDOWN_MS;
             ActionSounds.CHARACTER_SWITCH.play();
         }
         configuration = updated;
         members = updated.members().stream().map(roster::get).toList();
+        for (int i=0;i<members.size();i++) members.get(i).healthRatio=ratios[i];
         ready = true;
         editPending = false;
     }
@@ -90,6 +94,10 @@ final class ActionParty {
 
     void select(int index, long now) {
         if (!canEdit() || index < 0 || index >= members.size()) {
+            return;
+        }
+        if (members.get(index).down()) {
+            downNoticeAt=now;
             return;
         }
         if (index == selectedIndex()) {
@@ -132,6 +140,12 @@ final class ActionParty {
     static final class Member {
         final PartyCharacter character;
         private float charge;
+        private long pausedAt=-1;
+        final HealthBar healthBar=new HealthBar();
+        float healthRatio=1;
+
+        boolean down() { return pausedAt>=0 || healthRatio<=0; }
+
         long gainAt = -1000;
         private long skillEnds;
         private long burstEnds;
@@ -150,7 +164,7 @@ final class ActionParty {
         }
 
         boolean burstReady(long now) {
-            return isCharged() && !burstCooldown(now).isRunning();
+            return !down() && isCharged() && !burstCooldown(now).isRunning();
         }
 
         private long burstDuration() {
@@ -158,11 +172,11 @@ final class ActionParty {
         }
 
         Cooldown skillCooldown(long now) {
-            return new Cooldown(Math.max(0, skillEnds - now), ElementCombat.skillCooldownTicks(character) * 50L);
+            return new Cooldown(Math.max(0, skillEnds - (pausedAt>=0 ? pausedAt : now)), ElementCombat.skillCooldownTicks(character) * 50L);
         }
 
         Cooldown burstCooldown(long now) {
-            return new Cooldown(Math.max(0, burstEnds - now), burstDuration());
+            return new Cooldown(Math.max(0, burstEnds - (pausedAt>=0 ? pausedAt : now)), burstDuration());
         }
     }
 

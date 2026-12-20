@@ -36,7 +36,8 @@ public enum DamageAttribute {
     }
 
     public Element element() { return element; }
-    public int numberColor() { return element.color(); }
+    // The existing hit packet carries only ARGB. Reserve near-white for Light, keeping physical pure white.
+    public int numberColor() { return this == LIGHT ? 0xFFFFFFFE : element.color(); }
 
     public static DamageAttribute from(Element element) {
         return element == Element.NEUTRAL ? PHYSICAL : valueOf(element.name());

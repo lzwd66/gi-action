@@ -58,7 +58,7 @@ final class ActionHud {
             playerBar = new HealthBar();
             healthPlayer = player;
         }
-        playerBar.update(player.isAlive() && maxHealth > 0 ? player.getHealth() / maxHealth : 0, maxHealth, now);
+        playerBar.update(player.isAlive() && !giaction.party.PartyDeath.down(player) && maxHealth > 0 ? player.getHealth() / maxHealth : 0, maxHealth, now);
     }
 
     void render(Minecraft mc, GuiGraphics graphics, ActionParty party, boolean hotbar, boolean cursor,
@@ -81,6 +81,8 @@ final class ActionHud {
 
         drawVitals(mc, graphics, party, width, height, hotbar, now);
         stamina.render(mc, graphics, width, height, now);
+        if (party.downNoticeAt>=0) ActionBanner.draw(graphics,mc.font,width,height,
+                Component.translatable("gui.giaction.party.down"),party.downNoticeAt,gameTime);
         if (hovered != null) {
             graphics.renderTooltip(mc.font, tooltip(mc, hovered), mouse.x, mouse.y);
         }
@@ -114,11 +116,11 @@ final class ActionHud {
         for (int i = 0; i < NAVIGATION.size(); i++) {
             targets.add(new Target(NAVIGATION.get(i), width - 29 - i * 23, 8, 20, 20));
         }
-        int rowGap = 22;
+        int rowGap = 25;
         int middle = Math.max(75, height * 39 / 100);
-        int firstRow = middle - ((members - 1) * rowGap + 19) / 2;
+        int firstRow = middle - ((members - 1) * rowGap + 22) / 2;
         for (int i = 0; i < members; i++) {
-            targets.add(new Target(ActionKeys.PARTY[i], width - 100, firstRow + i * rowGap, 92, 19));
+            targets.add(new Target(ActionKeys.PARTY[i], width - 100, firstRow + i * rowGap, 92, 22));
         }
         int burstSize = Mth.clamp(Math.min(width / 9, height / 6), 27, 46);
         int skillSize = Math.round(burstSize * 0.76F);
@@ -169,29 +171,33 @@ final class ActionHud {
         int index = target.action.ordinal() - Action.PARTY_1.ordinal();
         ActionParty.Member member = party.members().get(index);
         boolean selected = party.selectedIndex() == index;
-        int accent = member.character.color();
+        boolean down=member.down() || selected && giaction.party.PartyDeath.down(mc.player);
+        int accent = down ? 0xFF999999 : member.character.color();
         plate(graphics, target, selected || hover ? accent : BORDER);
         int portraitX = target.x + (selected ? 3 : 7);
-        PartyPortrait.draw(graphics, mc, member.character, portraitX, target.y + 3, 12);
-        PartyPortrait.drawName(graphics, font, PartyPortrait.name(member.character), target.x + 24, target.y + 6,
-                target.width - 41, selected ? accent : TEXT, false, true);
-        graphics.drawCenteredString(font, keyLabel(target.action.key), target.right() - 10, target.y + 6,
+        PartyPortrait.draw(graphics, mc, member.character, portraitX, target.y + 5, 12, down);
+        PartyPortrait.drawName(graphics, font, PartyPortrait.name(member.character), target.x + 24, target.y + 3,
+                target.width - 41, down || selected ? accent : TEXT, false, true);
+        float ratio=selected ? mc.player.getHealth()/mc.player.getMaxHealth() : member.healthRatio;
+        member.healthBar.update(down ? 0 : ratio,1,now);
+        drawHealth(graphics,member.healthBar,target.x+24,target.y+14,target.width-41,3,now);
+        graphics.drawCenteredString(font, keyLabel(target.action.key), target.right() - 10, target.y + 7,
                 selected ? 0xFF778991 : TEXT);
 
-        if (!selected) {
+        if (!selected && !down) {
             boolean burstReady = member.burstReady(now);
             if (burstReady) {
                 if (!member.character.kit().talents().isEmpty()) {
                     tintedSprite(graphics, member.character.kit().burst().icon(), 0, 0,
-                            target.x - 19, target.y + 1, 17, accent, 1);
+                            target.x - 19, target.y + 2, 17, accent, 1);
                 } else {
-                    tintedSprite(graphics, NEUTRAL_SKILLS, index, 1, target.x - 19, target.y + 1, 17, accent, 1);
+                    tintedSprite(graphics, NEUTRAL_SKILLS, index, 1, target.x - 19, target.y + 2, 17, accent, 1);
                 }
             }
             ActionParty.Cooldown cooldown = party.switchCooldown(now);
             if (cooldown.isRunning()) {
-                drawCooldownRing(graphics, portraitX + 6, target.y + 9, 7, cooldown.progress());
-                graphics.drawString(font, seconds(cooldown), target.x - (burstReady ? 40 : 21), target.y + 6, MUTED);
+                drawCooldownRing(graphics, portraitX + 6, target.y + 11, 7, cooldown.progress());
+                graphics.drawString(font, seconds(cooldown), target.x - (burstReady ? 40 : 21), target.y + 7, MUTED);
             }
         }
     }
@@ -294,17 +300,21 @@ final class ActionHud {
         }
     }
 
+    private static void drawHealth(GuiGraphics graphics,HealthBar bar,int x,int y,int width,int height,long now) {
+        boolean low=bar.ratio()<.20F;
+        bar.draw(graphics::fill,x,y,width,height,low ? HealthBar.DARK_RED : 0xFF4C6167,
+                low ? HealthBar.RED : HEALTHY_FILL,now);
+    }
+
     private void drawVitals(Minecraft mc, GuiGraphics graphics, ActionParty party, int width, int height,
                             boolean hotbar, long now) {
         int barWidth = Mth.clamp(width / 3, 100, 200);
         int center = width / 2;
         int y = height - (hotbar ? 44 : 16);
         int x = center - barWidth / 2;
-        double health = HealthUnits.CHARACTER.display(mc.player.getHealth());
+        double health = giaction.party.PartyDeath.down(mc.player) ? 0 : HealthUnits.CHARACTER.display(mc.player.getHealth());
         double maxHealth = HealthUnits.CHARACTER.display(mc.player.getMaxHealth());
-        boolean low = playerBar.ratio() < 0.20F;
-        playerBar.draw(graphics::fill, x, y, barWidth, 6, low ? HealthBar.DARK_RED : 0xFF4C6167,
-                low ? HealthBar.RED : HEALTHY_FILL, now);
+        drawHealth(graphics,playerBar,x,y,barWidth,6,now);
         var configuration = party.configuration();
         int level = configuration.selected() == null ? 0 : configuration.levels().level(configuration.selected());
         graphics.drawCenteredString(mc.font, Component.translatable("gui.giaction.vitals", level,

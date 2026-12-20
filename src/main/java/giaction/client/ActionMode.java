@@ -59,6 +59,7 @@ public final class ActionMode {
     private static CameraType previousCamera;
     private static Entity stepPlayer;
     private static int stepTick;
+    private static boolean wasDown;
     private static double stepRise;
     private static EntryScreen transition;
     private static ActionParty party;
@@ -108,10 +109,10 @@ public final class ActionMode {
         if (party != null) party.energy(state);
     }
 
-    static void updateParty(PartyConfiguration configuration) {
+    static void updateParty(PartyConfiguration configuration,float[] ratios) {
         if (party != null) {
             var before = party.configuration().selected();
-            party.update(configuration, ActionParty.clock());
+            party.update(configuration,ratios,ActionParty.clock());
             var player = Minecraft.getInstance().player;
             if (player != null && before != configuration.selected()) {
                 attackPressed = -1;
@@ -183,6 +184,24 @@ public final class ActionMode {
             stop(mc);
             return;
         }
+        if (giaction.party.PartyDeath.down(mc.player)) {
+            if (!wasDown && mc.screen!=null && !isPauseMenu(mc.screen)
+                    && !(mc.screen instanceof net.minecraft.client.gui.screens.DeathScreen)) mc.setScreen(null);
+            wasDown=true;
+            attackPressed=-1;
+            cancelPartyHold(mc);
+            if (mc.screen==null) {
+                if (cursorReleased) mc.mouseHandler.grabMouse();
+                cursorReleased=false;
+                net.minecraft.client.KeyMapping.releaseAll();
+                for (var key:ActionKeys.configurable()) {
+                    key.setDown(false);
+                    while (key.consumeClick()) {}
+                }
+            }
+            return;
+        }
+        wasDown=false;
         if (transition != null && mc.screen != transition) {
             transition = null;
         }
@@ -230,7 +249,7 @@ public final class ActionMode {
             }
         }
         updateInteractions(mc);
-        if (handControlsBlocked()) {
+        if (deathLocked() || handControlsBlocked()) {
             clearHandInputs(mc);
         }
     }
@@ -273,6 +292,11 @@ public final class ActionMode {
         }
     }
 
+    public static boolean deathLocked() {
+        var mc=Minecraft.getInstance();
+        return mc.screen==null && giaction.party.PartyDeath.down(mc.player);
+    }
+
     private static boolean canAttack(Minecraft mc) {
         return showsInteractions(mc) && !TravelerEffects.locked(mc.player) && !ElementEffects.frozen(mc.player) && !cursorReleased && mc.isWindowActive()
                 && party.configuration().selected() != null
@@ -313,6 +337,7 @@ public final class ActionMode {
 
     @SubscribeEvent
     public static void onMouseButton(InputEvent.MouseButton.Pre event) {
+        if (deathLocked()) { event.setCanceled(true); return; }
         Minecraft mc = Minecraft.getInstance();
         if (!isActive() || mc.screen != null || mc.getOverlay() != null) {
             return;
@@ -342,6 +367,7 @@ public final class ActionMode {
 
     @SubscribeEvent
     public static void onScroll(InputEvent.MouseScrollingEvent event) {
+        if (deathLocked()) { event.setCanceled(true); return; }
         if (isActive() && !hotbarVisible) {
             if (showsInteractions(Minecraft.getInstance()) && INTERACTIONS.scroll(event.getScrollDelta())) {
                 event.setCanceled(true);
@@ -360,7 +386,7 @@ public final class ActionMode {
 
     @SubscribeEvent
     public static void onHandInteraction(InputEvent.InteractionKeyMappingTriggered event) {
-        if (handControlsBlocked()) {
+        if (deathLocked() || handControlsBlocked()) {
             event.setCanceled(true);
             event.setSwingHand(false);
         }

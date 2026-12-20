@@ -102,7 +102,7 @@ public final class ClientActionMotion {
 
     @SubscribeEvent
     public static void onInput(MovementInputUpdateEvent event) {
-        if (TravelerEffects.locked(event.getEntity()) || ElementEffects.frozen(event.getEntity())) {
+        if (giaction.party.PartyDeath.down(event.getEntity()) || TravelerEffects.locked(event.getEntity()) || ElementEffects.frozen(event.getEntity())) {
             var input = event.getInput();
             input.leftImpulse = input.forwardImpulse = 0;
             forward = strafe = 0;
@@ -315,6 +315,8 @@ public final class ClientActionMotion {
 
     public static boolean animates(Player entity) {
         var minecraft = Minecraft.getInstance();
+        if (giaction.party.PartyDeath.down(entity))
+            return entity!=minecraft.player || !minecraft.options.getCameraType().isFirstPerson();
         if (!entity.isAlive() || entity.isSpectator() || entity.isPassenger() || entity.isSleeping()
                 || entity.isFallFlying() || (entity.getAbilities().flying && !CommonPlayerMotion.finishingGlide(entity))) {
             return false;

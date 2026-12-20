@@ -54,7 +54,7 @@ public final class InteractionNetwork {
                 .decoder(buf -> new UseBlock(buf.readVarInt(), buf.readBlockPos()))
                 .consumerMainThread((message, ctx) -> {
                     ServerPlayer player = ctx.get().getSender();
-                    if (player != null) {
+                    if (player != null && !giaction.party.PartyDeath.down(player)) {
                         sendResult(player, message.requestId(), useBlock(player, message.pos()));
                     }
                 }).add();
@@ -66,7 +66,7 @@ public final class InteractionNetwork {
                 .decoder(buf -> new UseEntity(buf.readVarInt(), buf.readVarInt()))
                 .consumerMainThread((message, ctx) -> {
                     ServerPlayer player = ctx.get().getSender();
-                    if (player != null) {
+                    if (player != null && !giaction.party.PartyDeath.down(player)) {
                         sendResult(player, message.requestId(), useEntity(player, message.entityId()));
                     }
                 }).add();

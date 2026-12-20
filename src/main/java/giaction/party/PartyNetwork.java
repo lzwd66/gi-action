@@ -17,7 +17,7 @@ import net.minecraftforge.network.simple.SimpleChannel;
 import java.util.UUID;
 
 public final class PartyNetwork {
-    private static final String VERSION = "12";
+    private static final String VERSION = "14";
     public static final int ARTIFACT_REJECTED = -2;
     public static final int ARTIFACT_INVENTORY_FULL = -3;
     private static final SimpleChannel CHANNEL = NetworkRegistry.newSimpleChannel(
@@ -27,18 +27,22 @@ public final class PartyNetwork {
 
     private PartyNetwork() {}
 
+    private static ServerPlayer sender(ServerPlayer player) {
+        return PartyDeath.down(player) ? null : player;
+    }
+
     public static void register() {
         CHANNEL.messageBuilder(Mode.class, 0, NetworkDirection.PLAY_TO_SERVER)
                 .encoder((message, buffer) -> buffer.writeBoolean(message.active))
                 .decoder(buffer -> new Mode(buffer.readBoolean()))
                 .consumerMainThread((message, context) ->
-                        ServerParty.setMode(context.get().getSender(), message.active))
+                        ServerParty.setMode(sender(context.get().getSender()), message.active))
                 .add();
         CHANNEL.messageBuilder(Select.class, 1, NetworkDirection.PLAY_TO_SERVER)
                 .encoder((message, buffer) -> buffer.writeByte(message.slot))
                 .decoder(buffer -> new Select(buffer.readUnsignedByte()))
                 .consumerMainThread((message, context) ->
-                        ServerParty.select(context.get().getSender(), message.slot))
+                        ServerParty.select(sender(context.get().getSender()), message.slot))
                 .add();
         CHANNEL.messageBuilder(Edit.class, 2, NetworkDirection.PLAY_TO_SERVER)
                 .encoder((message, buffer) -> {
@@ -47,23 +51,30 @@ public final class PartyNetwork {
                 })
                 .decoder(buffer -> new Edit(buffer.readUnsignedByte(), buffer.readEnum(PartyCharacter.class)))
                 .consumerMainThread((message, context) ->
-                        ServerParty.edit(context.get().getSender(), message.slot, message.choice))
+                        ServerParty.edit(sender(context.get().getSender()), message.slot, message.choice))
                 .add();
-        CHANNEL.messageBuilder(PartyConfiguration.class, 3, NetworkDirection.PLAY_TO_CLIENT)
-                .encoder((message, buffer) -> {
+        CHANNEL.messageBuilder(Roster.class, 3, NetworkDirection.PLAY_TO_CLIENT)
+                .encoder((roster, buffer) -> {
+                    var message=roster.party;
                     buffer.writeCollection(message.members(), FriendlyByteBuf::writeEnum);
                     buffer.writeNullable(message.selected(), FriendlyByteBuf::writeEnum);
                     buffer.writeNbt(message.levels().save());
                     buffer.writeNbt(message.weapons().save());
                     buffer.writeNbt(message.artifacts().save());
+                    for (float ratio:roster.ratios) buffer.writeFloat(ratio);
                 })
-                .decoder(buffer -> new PartyConfiguration(buffer.readList(bytes -> bytes.readEnum(PartyCharacter.class)),
+                .decoder(buffer -> {
+                    var party=new PartyConfiguration(buffer.readList(bytes -> bytes.readEnum(PartyCharacter.class)),
                         buffer.readNullable(bytes -> bytes.readEnum(PartyCharacter.class)),
                         CharacterLevels.load(java.util.Objects.requireNonNull(buffer.readNbt())),
                         new CharacterWeapons(java.util.Objects.requireNonNull(buffer.readNbt())),
-                        new CharacterArtifacts(java.util.Objects.requireNonNull(buffer.readNbt()))))
+                        new CharacterArtifacts(java.util.Objects.requireNonNull(buffer.readNbt())));
+                    float[] ratios=new float[party.members().size()];
+                    for (int i=0;i<ratios.length;i++) ratios[i]=buffer.readFloat();
+                    return new Roster(party,ratios);
+                })
                 .consumerMainThread((message, context) -> DistExecutor.unsafeRunWhenOn(Dist.CLIENT,
-                        () -> () -> ClientPartyState.receive(message)))
+                        () -> () -> ClientPartyState.receive(message.party,message.ratios)))
                 .add();
         CHANNEL.messageBuilder(Appearance.class, 4, NetworkDirection.PLAY_TO_CLIENT)
                 .encoder((message, buffer) -> {
@@ -83,7 +94,7 @@ public final class PartyNetwork {
                 .decoder(buffer -> new CharacterAction(buffer.readNullable(bytes -> bytes.readEnum(PartyCharacter.class)),
                         buffer.readVarInt()))
                 .consumerMainThread((message, context) ->
-                        ServerParty.characterAction(context.get().getSender(), message.character, message.units))
+                        ServerParty.characterAction(sender(context.get().getSender()), message.character, message.units))
                 .add();
         CHANNEL.messageBuilder(CharacterBalance.class, 6, NetworkDirection.PLAY_TO_CLIENT)
                 .encoder((message, buffer) -> {
@@ -105,7 +116,7 @@ public final class PartyNetwork {
                 })
                 .decoder(buffer -> new WeaponRequest(buffer.readEnum(PartyCharacter.class), buffer.readEnum(WeaponAction.class),
                         buffer.readVarInt(), buffer.readVarInt(), buffer.readVarInt(), buffer.readItem()))
-                .consumerMainThread((message, context) -> ServerParty.weaponAction(context.get().getSender(),
+                .consumerMainThread((message, context) -> ServerParty.weaponAction(sender(context.get().getSender()),
                         message.character, message.action, message.id, message.slot, message.value, message.expected))
                 .add();
         CHANNEL.messageBuilder(WeaponBalance.class, 8, NetworkDirection.PLAY_TO_CLIENT)
@@ -131,7 +142,7 @@ public final class PartyNetwork {
                 })
                 .decoder(buffer -> new ArtifactRequest(buffer.readVarInt(), buffer.readEnum(PartyCharacter.class),
                         buffer.readEnum(ArtifactSlot.class), buffer.readVarInt(), buffer.readItem(), buffer.readItem()))
-                .consumerMainThread((message, context) -> ServerParty.artifactAction(context.get().getSender(), message.id,
+                .consumerMainThread((message, context) -> ServerParty.artifactAction(sender(context.get().getSender()), message.id,
                         message.character, message.slot, message.inventorySlot, message.inventoryItem, message.equippedItem))
                 .add();
         CHANNEL.messageBuilder(ArtifactResult.class, 10, NetworkDirection.PLAY_TO_CLIENT)
@@ -160,7 +171,7 @@ public final class PartyNetwork {
                 })
                 .decoder(buffer -> new Activation(buffer.readEnum(PartyCharacter.class), buffer.readUnsignedByte()))
                 .consumerMainThread((message, context) ->
-                        ServerParty.activate(context.get().getSender(), message.owner, message.number))
+                        ServerParty.activate(sender(context.get().getSender()), message.owner, message.number))
                 .add();
         CHANNEL.messageBuilder(TalentUpgrade.class, 12, NetworkDirection.PLAY_TO_SERVER)
                 .encoder((message, buffer) -> {
@@ -170,7 +181,7 @@ public final class PartyNetwork {
                 })
                 .decoder(buffer -> new TalentUpgrade(buffer.readEnum(PartyCharacter.class), buffer.readUtf(64), buffer.readUnsignedByte()))
                 .consumerMainThread((message, context) ->
-                        ServerParty.upgradeTalent(context.get().getSender(), message.character, message.talent, message.level))
+                        ServerParty.upgradeTalent(sender(context.get().getSender()), message.character, message.talent, message.level))
                 .add();
     }
 
@@ -228,8 +239,10 @@ public final class PartyNetwork {
         CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), new CharacterBalance(funds, experience));
     }
 
+    private record Roster(PartyConfiguration party,float[] ratios) {}
+
     static void sendParty(ServerPlayer player, PartyConfiguration party) {
-        CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), party);
+        CHANNEL.send(PacketDistributor.PLAYER.with(() -> player), new Roster(party,PartyHealth.ratios(player,party)));
     }
 
     static void sendCharacterVitals(ServerPlayer player) {

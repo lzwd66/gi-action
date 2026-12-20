@@ -95,6 +95,7 @@
   "gui.giaction.settings.world.range": "Saved with this world. Range %s–%s.",
   "gui.giaction.entering": "Entering Action Mode",
   "gui.giaction.vitals": "Lv. %s   %s / %s",
+  "gui.giaction.party.down": "Character has down",
   "gui.giaction.party.hold": "Hold %s to open Party Setup",
   "gui.giaction.party.title": "Party Setup",
   "gui.giaction.party.slot": "Slot %s",

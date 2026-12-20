@@ -14,8 +14,8 @@ public final class ClientPartyState {
 
     private ClientPartyState() {}
 
-    public static void receive(PartyConfiguration party) {
-        ActionMode.updateParty(party);
+    public static void receive(PartyConfiguration party,float[] ratios) {
+        ActionMode.updateParty(party,ratios);
     }
 
     public static void receiveCharacterVitals(float health, int food, float saturation) {

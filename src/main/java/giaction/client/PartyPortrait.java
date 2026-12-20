@@ -55,7 +55,15 @@ public final class PartyPortrait {
     }
 
     public static void draw(GuiGraphics graphics, Minecraft minecraft, PartyCharacter character, int x, int y, int size) {
+        draw(graphics,minecraft,character,x,y,size,false);
+    }
+
+    static void draw(GuiGraphics graphics,Minecraft minecraft,PartyCharacter character,int x,int y,int size,boolean gray) {
         ResourceLocation skin = skin(minecraft, character, playerInfo(minecraft));
+        if (gray) {
+            DownPortrait.draw(graphics,skin,x,y,size);
+            return;
+        }
         graphics.blit(skin, x, y, size, size, 8, 8, 8, 8, 64, 64);
         graphics.blit(skin, x, y, size, size, 40, 8, 8, 8, 64, 64);
     }

@@ -47,12 +47,35 @@ public final class ElementCombat {
         ElementNetwork.send(p, new ElementNetwork.State(data(p).copy()));
     }
 
+    // Keep absolute end ticks while down. Move both deadlines forward once on revival.
+    public static void suspend(ServerPlayer p, PartyCharacter c) {
+        var tag=data(p);
+        tag.putDouble(c.id(),0);
+        if (!tag.contains(c.id()+".down")) tag.putLong(c.id()+".down",p.level().getGameTime());
+        sync(p);
+    }
+
+    public static void resume(ServerPlayer p, PartyCharacter c) {
+        var tag=data(p);
+        String marker=c.id()+".down";
+        if (!tag.contains(marker)) return;
+        long start=tag.getLong(marker);
+        for (String suffix : List.of(".e",".q")) {
+            String key=c.id()+suffix;
+            long remaining=tag.getLong(key)-start;
+            if (remaining>0) tag.putLong(key,p.level().getGameTime()+remaining);
+            else tag.remove(key);
+        }
+        tag.remove(marker);
+    }
+
     /** Flat rewards bypass recharge. Particle and charged rewards scale at their call sites. */
     public static void grant(ServerPlayer p, PartyCharacter c, double points) {
         if (add(data(p), c, points) && ActionMotion.of(p).giaction$active()) sync(p);
     }
 
     private static boolean add(CompoundTag tag, PartyCharacter c, double points) {
+        if (tag.contains(c.id()+".down")) return false;
         double old = tag.getDouble(c.id());
         if (old >= Element.capacity(c) || !(points > 0)) return false;
         // Off-element, off-field particles can accumulate repeating thirds.
@@ -98,7 +121,7 @@ public final class ElementCombat {
     }
 
     static void cast(ServerPlayer p, PartyCharacter c, boolean burst) {
-        if (p == null || !TravelerCombat.canCast(p) || Reactions.frozen(p) || !p.isAlive() || p.isSpectator() || !ActionMotion.of(p).giaction$active()
+        if (p == null || giaction.party.PartyDeath.down(p) || !TravelerCombat.canCast(p) || Reactions.frozen(p) || !p.isAlive() || p.isSpectator() || !ActionMotion.of(p).giaction$active()
                 || p.containerMenu != p.inventoryMenu) return;
         var party = ServerParty.combatParty(p);
         if (c != party.selected()) return;

@@ -177,6 +177,14 @@ public final class CommonPlayerMotion implements GeoAnimatable {
         SwordWaves.tick(player, attack, elapsed, facing, left, local);
         airborne = inAir && stage != SwordStage.IMPACT;
         boolean climbJump = local ? ClientActionMotion.isClimbJumping(player) : tick < climbJumpUntil;
+        if (giaction.party.PartyDeath.down(player)) {
+            attack=SwordStage.NONE;
+            cast=TravelerCast.NONE;
+            clip=Clip.KNEEL;
+            restart |= previous!=clip;
+            return;
+        }
+        if (previous==Clip.KNEEL) releaseKneesUntil=tick+2;
         var nextCast=TravelerEffects.cast(player);
         // Recovery blends out once, never resumes after a movement or combat interrupt.
         if (!TravelerEffects.locked(player) && (cast==TravelerCast.NONE || attack!=SwordStage.NONE ||
@@ -297,7 +305,7 @@ public final class CommonPlayerMotion implements GeoAnimatable {
     }
 
     float kneeWeight(float partialTick) {
-        if (displaysGlider() || attack != SwordStage.NONE || cast!=TravelerCast.NONE) {
+        if (clip==Clip.KNEEL || displaysGlider() || attack != SwordStage.NONE || cast!=TravelerCast.NONE) {
             return 1;
         }
         return Mth.clamp((releaseKneesUntil - tick - partialTick) / 2, 0, 1);
@@ -370,6 +378,7 @@ public final class CommonPlayerMotion implements GeoAnimatable {
     // Light clips reserve the first stage tick for blending. Their authored time zero is
     // stage tick one. The plunge loop shares the entry end pose and needs no second blend.
     private enum Clip {
+        KNEEL("kneel", 2, false, false),
         IDLE("idle", 3, true, true),
         WALK("walk", 2, true, true),
         RUN("run", 2, true, true),

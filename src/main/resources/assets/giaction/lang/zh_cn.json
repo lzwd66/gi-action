@@ -95,6 +95,7 @@
   "gui.giaction.settings.world.range": "随当前世界保存，范围 %s～%s。",
   "gui.giaction.entering": "正在进入原神模式",
   "gui.giaction.vitals": "等级 %s   %s / %s",
+  "gui.giaction.party.down": "角色已倒下",
   "gui.giaction.party.hold": "长按 %s 进入队伍配置",
   "gui.giaction.party.title": "队伍配置",
   "gui.giaction.party.slot": "位置 %s",

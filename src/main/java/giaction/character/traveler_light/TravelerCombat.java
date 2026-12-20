@@ -58,7 +58,7 @@ public final class TravelerCombat {
     int asc() { return party().levels().progress(TRAVELER_LIGHT).ascension(); }
 
     private static boolean eligible(ServerPlayer p) {
-        return p.isAlive() && !p.isSpectator() && ActionMotion.of(p).giaction$active()
+        return p.isAlive() && !giaction.party.PartyDeath.down(p) && !p.isSpectator() && ActionMotion.of(p).giaction$active()
                 && ServerParty.combatParty(p).members().contains(TRAVELER_LIGHT);
     }
 

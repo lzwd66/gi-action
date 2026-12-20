@@ -72,7 +72,7 @@ public final class ServerActionMotion {
     }
 
     static void receive(ServerPlayer player, MotionNetwork.Input input) {
-        if (player == null || TravelerCombat.locked(player) || giaction.element.Reactions.frozen(player) || !input.valid() || !ActionMotion.of(player).giaction$active()) {
+        if (player == null || giaction.party.PartyDeath.down(player) || TravelerCombat.locked(player) || giaction.element.Reactions.frozen(player) || !input.valid() || !ActionMotion.of(player).giaction$active()) {
             return;
         }
         var motion = ActionMotion.of(player);
@@ -133,7 +133,7 @@ public final class ServerActionMotion {
         }
         var session = SESSIONS.computeIfAbsent(player, ignored -> new Session());
         int now = player.server.getTickCount();
-        if (TravelerCombat.locked(player) || giaction.element.Reactions.frozen(player)) {
+        if (giaction.party.PartyDeath.down(player) || TravelerCombat.locked(player) || giaction.element.Reactions.frozen(player)) {
             session.input = null;
             session.dashRequest = null;
             motion.giaction$setDashing(false);
@@ -165,7 +165,7 @@ public final class ServerActionMotion {
     static void attack(ServerPlayer player, SwordStage.Input request) {
         if (player == null) return;
         var motion = ActionMotion.of(player);
-        if (TravelerCombat.locked(player) || giaction.element.Reactions.frozen(player) || !attackAllowed(player, motion) || motion.giaction$attack() == SwordStage.PLUNGE) return;
+        if (giaction.party.PartyDeath.down(player) || TravelerCombat.locked(player) || giaction.element.Reactions.frozen(player) || !attackAllowed(player, motion) || motion.giaction$attack() == SwordStage.PLUNGE) return;
         var session = SESSIONS.computeIfAbsent(player, ignored -> new Session());
         int now = player.server.getTickCount();
         if (!ServerParty.hasSwordCommon1(player)) {

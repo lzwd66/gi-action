@@ -23,7 +23,12 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 import java.util.List;
 
 @Mixin(Player.class)
-abstract class PlayerMotionMixin implements ActionMotion, PlayerStagger.Access, giaction.element.Crystals.Access {
+abstract class PlayerMotionMixin implements giaction.party.PartyDeath.Access, ActionMotion, PlayerStagger.Access, giaction.element.Crystals.Access {
+    @Unique private static final EntityDataAccessor<Long> giaction$down =
+            SynchedEntityData.defineId(Player.class, EntityDataSerializers.LONG);
+    @Override public long giaction$downUntil() { return giaction$data().get(giaction$down); }
+    @Override public void giaction$downUntil(long end) { giaction$data().set(giaction$down,end); }
+
     @Unique private static final EntityDataAccessor<Integer> giaction$shield =
             SynchedEntityData.defineId(Player.class, EntityDataSerializers.INT);
     @Override public int giaction$shieldColor() { return giaction$data().get(giaction$shield); }
@@ -71,6 +76,7 @@ abstract class PlayerMotionMixin implements ActionMotion, PlayerStagger.Access, 
     @Inject(method = "defineSynchedData", at = @At("TAIL"))
     private void giaction$defineMotion(CallbackInfo callback) {
         var data = giaction$data();
+        data.define(giaction$down,0L);
         data.define(giaction$feedback, PlayerStagger.NORMAL);
         data.define(giaction$active, false);
         data.define(giaction$facing, 0F);
