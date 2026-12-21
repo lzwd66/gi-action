@@ -43,8 +43,28 @@ public final class ElementCombat {
         return saved.getCompound("GIActionEnergy");
     }
 
+    // Temporary effects travel with the existing owner-only state. Never persist them in energy NBT.
+    private static final Map<ServerPlayer, CompoundTag> PANELS = new WeakHashMap<>();
+
     public static void sync(ServerPlayer p) {
-        ElementNetwork.send(p, new ElementNetwork.State(data(p).copy()));
+        sendState(p, CombatPanel.snapshot(p));
+    }
+
+    private static void sendState(ServerPlayer p, CompoundTag panel) {
+        PANELS.put(p, panel);
+        var state = data(p).copy();
+        state.put("Panel", panel);
+        ElementNetwork.send(p, new ElementNetwork.State(state));
+    }
+
+    @SubscribeEvent(priority = net.minecraftforge.eventbus.api.EventPriority.LOWEST)
+    public static void updatePanels(TickEvent.ServerTickEvent event) {
+        if (event.phase != TickEvent.Phase.END) return;
+        for (var player : event.getServer().getPlayerList().getPlayers()) {
+            if (!ActionMotion.of(player).giaction$active()) continue;
+            var next = CombatPanel.snapshot(player);
+            if (!next.equals(PANELS.get(player))) sendState(player, next);
+        }
     }
 
     // Keep absolute end ticks while down. Move both deadlines forward once on revival.
@@ -194,11 +214,10 @@ public final class ElementCombat {
                 && !caster.isAlliedTo(mob) && !(MobStats.appliesTo(mob) && TargetRules.friendly(mob))
                 && horizontalDistanceSquared(mob, center) <= radius * radius && !rules.matches(caster, mob));
         hits.sort(Comparator.comparingDouble(m -> horizontalDistanceSquared(m, center)));
-        double bonus = bonus(caster);
         var application = new ElementApplication(burst ? "burst" : "skill", burst ? 2 : 1);
         boolean damaged = false;
         for (var mob : hits) {
-            if (!mob.isAlive() || !CharacterHit.wave(caster, party, mob, element, scale, application, bonus, burst)) continue;
+            if (!mob.isAlive() || !CharacterHit.wave(caster, party, mob, element, scale, application, burst)) continue;
             if (!burst && !damaged) particles(mob, element, 2);
             damaged = true;
         }
@@ -227,5 +246,6 @@ public final class ElementCombat {
     public static void stop(ServerStoppedEvent event) {
         DELIVERIES.clear();
         BUFFS.clear();
+        PANELS.clear();
     }
 }

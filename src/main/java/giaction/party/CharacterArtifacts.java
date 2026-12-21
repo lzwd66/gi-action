@@ -87,6 +87,13 @@ public final class CharacterArtifacts {
         return new Bonuses(totals);
     }
 
+    /** Reserved for unconditional set modifiers, including when the wearer is outside the party. */
+    public Bonuses passiveSetBonuses(PartyCharacter character) {
+        return NO_SET_BONUSES;
+    }
+
+    private static final Bonuses NO_SET_BONUSES = new Bonuses(Map.of());
+
     public List<SetCount> sets(PartyCharacter character) {
         var sets = new TreeMap<Integer, SetCount>();
         for (ItemStack stack : slots(character).values()) {

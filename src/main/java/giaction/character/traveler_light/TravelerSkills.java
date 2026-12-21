@@ -3,7 +3,7 @@ package giaction.character.traveler_light;
 import giaction.element.*;
 import giaction.element.ElementNetwork.Light;
 import giaction.element.ElementNetwork.LightKind;
-import giaction.element.ReactionDamage.Origin;
+import giaction.world.CharacterHit.Snapshot;
 import giaction.movement.ActionMotion;
 import giaction.movement.ServerActionMotion;
 import giaction.party.ServerParty;
@@ -171,7 +171,7 @@ final class TravelerSkills {
         var center=waveCenter;
         ElementNetwork.broadcast(p,new ElementNetwork.Effect(center.add(0,.38,0),NEUTRAL,6,14,p.getRandom().nextLong()));
         for (var mob : targets(center,6,false))
-            if (hit(mob,SKILL,"wave",NEUTRAL,WAVE,1,origin())) reward(mob);
+            if (hit(mob,SKILL,"wave",NEUTRAL,WAVE,1,impactPanel())) reward(mob);
     }
 
     private void reward(LivingEntity mob) {
@@ -181,10 +181,8 @@ final class TravelerSkills {
         }
     }
 
-    private Origin origin() {
-        var party=state.party();
-        return new Origin(p.getUUID(),TRAVELER_LIGHT.id(),party.levels().level(TRAVELER_LIGHT),
-                TravelerCombat.mastery(p,TRAVELER_LIGHT,party.stats(TRAVELER_LIGHT)));
+    private Snapshot impactPanel() {
+        return Snapshot.capture(p, state.party(), TRAVELER_LIGHT);
     }
 
     private void shoot(LivingEntity mob, Element type, boolean ring) {
@@ -206,14 +204,15 @@ final class TravelerSkills {
         var mob=shot.target;
         if (!allowed(mob,false)) return;
         var type=shot.element;
-        var source=origin();
+        var panel=impactPanel();
+        var source=panel.origin();
         var at=mob.getBoundingBox().getCenter();
         if (shot.ring) state.ringShot=source;
         try {
             // A nearby core is a separate target, never gated by the mob’s ICD.
             DendroCore.area(p.serverLevel(),at,.6,.6,type,source);
             boolean damaged=hit(mob,SKILL,type==NEUTRAL ? "light" : "elemental",type,
-                    shot.ring ? RING : FIRST,1,source);
+                    shot.ring ? RING : FIRST,1,panel);
             if (!shot.ring && damaged) reward(mob);
             state.shred(mob,type);
             visual(LightKind.IMPACT,at,at,type,6,-1);
@@ -241,12 +240,13 @@ final class TravelerSkills {
     }
 
     private void land(Shot shot,List<LivingEntity> candidates) {
-        var source=origin();
+        var panel=impactPanel();
+        var source=panel.origin();
         DendroCore.area(p.serverLevel(),shot.end,RAIN_DAMAGE_RADIUS,RAIN_DAMAGE_RADIUS,shot.element,source);
         for (var mob : candidates) {
             if (mob.getBoundingBox().distanceToSqr(shot.end)>RAIN_DAMAGE_RADIUS*RAIN_DAMAGE_RADIUS ||
                     !allowed(mob,false)) continue;
-            hit(mob,BURST,"eternal",shot.element,RAIN,1,source);
+            hit(mob,BURST,"eternal",shot.element,RAIN,1,panel);
             state.shred(mob,shot.element);
         }
         visual(LightKind.LANDING,shot.end,shot.end,shot.element,8,-1);
@@ -257,16 +257,19 @@ final class TravelerSkills {
         var front=ActionMotion.forward(ActionMotion.of(p).giaction$facing());
         int hand=p.getMainArm()==net.minecraft.world.entity.HumanoidArm.LEFT ? -1 : 1;
         ElementNetwork.broadcast(p,new Light(LightKind.SLASH,p.getId(),state.now(),28,at,front,NEUTRAL,-1,hand));
-        for (var mob : targets(center,15,false)) hit(mob,BURST,"slash",NEUTRAL,SLASH,cost,origin());
+        // Read the live panel once for the whole slash, before spending its reserved insight.
+        var panel=impactPanel();
+        for (var mob : targets(center,15,false)) hit(mob,BURST,"slash",NEUTRAL,SLASH,cost,panel);
+        state.consumeInsight(cost);
     }
 
     private boolean hit(LivingEntity target, TravelerLightTalent talent, String key,
-                        Element element, ElementApplication application, int count, Origin source) {
+                        Element element, ElementApplication application, int count, Snapshot panel) {
         var party=state.party();
         int rank=party.levels().effectiveTalent(TRAVELER_LIGHT,talent);
         return CharacterHit.strike(p,party,TRAVELER_LIGHT,target,target.getBoundingBox().getCenter(),
                 element==NEUTRAL ? DamageAttribute.LIGHT : DamageAttribute.from(element),talent.multiplier(key,rank,false)*count,talent.multiplier(key,rank,true)*count,
-                application,ElementCombat.bonus(p),source,
+                application,panel,
                 application==RING ? CharacterHit.Kind.COORDINATED :
                         talent==BURST ? CharacterHit.Kind.BURST : CharacterHit.Kind.SKILL);
     }

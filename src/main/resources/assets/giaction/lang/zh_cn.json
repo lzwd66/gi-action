@@ -9,6 +9,7 @@
   "giaction.debug.title": "附近最高伤害 · %s",
   "giaction.debug.base": "原版基础伤害",
   "giaction.debug.units": "生命单位换算",
+  "giaction.debug.inputs": "攻击力 %1$s，元素精通 %2$s",
   "giaction.debug.mixed": "攻击力与精通倍率合计",
   "giaction.debug.elevation": "擢升",
   "giaction.debug.attack": "攻击力",

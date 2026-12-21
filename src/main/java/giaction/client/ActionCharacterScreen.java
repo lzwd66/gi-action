@@ -957,7 +957,7 @@ final class ActionCharacterScreen extends ActionFullScreen {
         drawExperienceBar(graphics, top + 26, earned, planned, capacity);
         CharacterProgress projected = upgrading ? projectedStats() : null;
         float slide = upgrading ? statSlide(now) : 0;
-        var stats = party.configuration().stats(character);
+        var stats = party.stats(character);
         int weaponAttack = stats.weaponAttack();
         drawStat(graphics, 0, upgrading ? "base_hp" : "hp",
                 upgrading ? displayHealth(p) : (int) Math.round(stats.total(ArtifactStat.HP)),
@@ -1145,7 +1145,7 @@ final class ActionCharacterScreen extends ActionFullScreen {
         if (p == null) {
             return List.of();
         }
-        var stats = party.configuration().stats(character);
+        var stats = party.stats(character);
         var rows = new ArrayList<Detail>(30);
         rows.add(new Detail(text("base"), null, null, false));
         rows.add(new Detail(text("hp"), Component.literal(number(Math.round(stats.base(ArtifactStat.HP)))),
@@ -1171,7 +1171,7 @@ final class ActionCharacterScreen extends ActionFullScreen {
             for (String element : ELEMENTS) {
                 var stat = ArtifactStat.valueOf(element.toUpperCase(Locale.ROOT));
                 Component value = type.equals("damage") ? percent(stat, stats.total(stat))
-                        : Component.literal(giaction.element.Element.of(character).wave() && character.id().equals(element) ? "20%" : "0%");
+                        : percent(stat, 100 * stats.resistance(giaction.world.DamageAttribute.valueOf(stat.name())));
                 rows.add(new Detail(text(type + "_element", text("element." + element)), value, null, false));
             }
         }

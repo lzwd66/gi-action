@@ -22,8 +22,13 @@ public record PartyConfiguration(List<PartyCharacter> members, PartyCharacter se
     }
 
     public CharacterStats stats(PartyCharacter character) {
+        return stats(character, new net.minecraft.nbt.CompoundTag());
+    }
+
+    public CharacterStats stats(PartyCharacter character, net.minecraft.nbt.CompoundTag effects) {
         return new CharacterStats(levels.progress(character).attributes(character), WeaponProgress.of(weapons.weapon(character)),
-                artifacts.bonuses(character));
+                artifacts.bonuses(character), artifacts.passiveSetBonuses(character),
+                members.contains(character) ? effects : new net.minecraft.nbt.CompoundTag());
     }
 
     PartyConfiguration select(int slot) {

@@ -86,7 +86,7 @@ public final class MobStatsEvents {
                 var party = ServerParty.combatParty(player);
                 var character = ActionMotion.of(player).giaction$active() ? party.selected() : PartyCharacter.TRAVELER_LIGHT;
                 if (character != null && party.levels().owns(character)) {
-                    defense = DamageFormula.playerDefense(party.stats(character).total(ArtifactStat.DEF), attackerLevel);
+                    defense = DamageFormula.playerDefense(giaction.party.CombatPanel.defense(player,party,character).total(ArtifactStat.DEF), attackerLevel);
                 }
             } else if (MobStats.appliesTo(victim)) {
                 defense = DamageFormula.monsterDefense(MobStats.of(victim).giaction$level(), attackerLevel, 0, 0);

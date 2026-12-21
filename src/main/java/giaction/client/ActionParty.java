@@ -23,7 +23,14 @@ final class ActionParty {
         return lastFrame;
     }
 
+    private net.minecraft.nbt.CompoundTag panel = new net.minecraft.nbt.CompoundTag();
+
+    giaction.party.CharacterStats stats(PartyCharacter c) {
+        return configuration.stats(c, panel.getCompound(c.id()));
+    }
+
     void energy(net.minecraft.nbt.CompoundTag tag) {
+        panel = tag.getCompound("Panel");
         for (var m : roster.values()) {
             String key = m.character.id();
             float next = (float)(tag.getDouble(key) / giaction.element.Element.capacity(m.character));

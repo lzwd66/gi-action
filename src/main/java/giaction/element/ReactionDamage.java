@@ -48,7 +48,7 @@ public final class ReactionDamage extends DamageSource {
         public static Origin player(ServerPlayer player, PartyConfiguration party) {
             var c = party.selected();
             return new Origin(player.getUUID(), c.id(), party.levels().level(c),
-                    giaction.character.traveler_light.TravelerCombat.mastery(player,c,party.stats(c)));
+                    CombatPanel.stats(player,party,c).total(ArtifactStat.ELEMENTAL_MASTERY));
         }
         public static Origin environment(LivingEntity target) {
             return new Origin(null, "", levelOf(target), ENVIRONMENT_MASTERY);
@@ -81,13 +81,19 @@ public final class ReactionDamage extends DamageSource {
     }
 
     public static double resistance(LivingEntity target, Element type) {
-        double res = target instanceof Player ? 0 : .1;
+        if (target instanceof ServerPlayer p && ActionMotion.of(p).giaction$active()) {
+            var party = ServerParty.combatParty(p);
+            if (party.selected() != null)
+                return CombatPanel.defense(p, party, party.selected()).resistance(DamageAttribute.from(type));
+        }
+        return (target instanceof Player ? 0 : .1) + environmentResistance(target, type);
+    }
+
+    public static double environmentResistance(LivingEntity target, Element type) {
+        double res = 0;
         if (type == Element.PYRO) res += Reactions.fireProtectionResistance(target);
         if (type == Element.NEUTRAL) {
             if (target.getPersistentData().getLong("GISuperconduct") > target.level().getGameTime()) res -= .4;
-        } else if (target instanceof ServerPlayer p && ActionMotion.of(p).giaction$active()) {
-            var c = ServerParty.combatParty(p).selected();
-            if (c != null && Element.of(c) == type) res += .2;
         }
         return res - giaction.character.traveler_light.TravelerCombat.reduction(target,type);
     }
@@ -96,7 +102,7 @@ public final class ReactionDamage extends DamageSource {
         if (target instanceof ServerPlayer p) {
             var party = ServerParty.combatParty(p);
             var c = ActionMotion.of(p).giaction$active() ? party.selected() : PartyCharacter.TRAVELER_LIGHT;
-            return c == null ? 1 : DamageFormula.playerDefense(party.stats(c).total(ArtifactStat.DEF), level);
+            return c == null ? 1 : DamageFormula.playerDefense(CombatPanel.defense(p,party,c).total(ArtifactStat.DEF), level);
         }
         return DamageFormula.monsterDefense(levelOf(target), level, 0, 0);
     }

@@ -103,9 +103,14 @@ public final class TravelerCombat {
         expires = now()+400;
     }
 
+    void consumeInsight(int cost) {
+        stacks = Math.max(0, stacks - cost);
+        dirty = true;
+    }
+
     void burst(int cost) {
         spent = cost > 0;
-        if (spent) stacks = 0;
+        if (spent) expires = Math.max(expires, now() + 41);
         else gain(35);
         if (lit() >= 6) burstEnd = now()+500;
     }
@@ -155,18 +160,17 @@ public final class TravelerCombat {
         return (times[NEUTRAL.ordinal()] > now ? .1 : 0) + (times[type.ordinal()] > now ? .25 : 0);
     }
 
-    public static double attack(ServerPlayer p, PartyCharacter c, CharacterStats stats) {
+    public static double attackPercent(ServerPlayer p, PartyCharacter c) {
         int count = 0;
         if (ServerParty.combatParty(p).selected()==c)
             for (var s : ACTIVE.values()) if (s.near(p) && s.lit()>=4) count = Math.max(count, s.stacks);
-        return stats.total(ArtifactStat.ATK)+stats.base(ArtifactStat.ATK)*.002*count;
+        return .2 * count;
     }
 
-    public static double mastery(ServerPlayer p, PartyCharacter c, CharacterStats stats) {
+    public static double masteryBonus(ServerPlayer p, PartyCharacter c, double attack) {
         var s = ACTIVE.get(p);
-        return stats.total(ArtifactStat.ELEMENTAL_MASTERY) +
-                (c==TRAVELER_LIGHT && s!=null && s.ringEnd>s.now() && s.asc()>=4
-                        ? Math.min(300,.15*attack(p,c,stats)) : 0);
+        return c==TRAVELER_LIGHT && s!=null && s.ringEnd>s.now() && s.asc()>=4
+                ? Math.min(300,.15*attack) : 0;
     }
 
     // Different named effects add. Repeated copies of one party effect use the strongest.
@@ -186,7 +190,7 @@ public final class TravelerCombat {
                 int count=0;
                 for (long until : s.recent) if (until>now) count++;
                 if (count>=3) {
-                    double atk=attack(s.player,TRAVELER_LIGHT,s.party().stats(TRAVELER_LIGHT));
+                    double atk=CombatPanel.attack(s.player,s.party(),TRAVELER_LIGHT);
                     ascent=Math.max(ascent, Math.min(40,atk/50)*(count>=5 ? .015 : count==4 ? .009 : .005));
                 }
             }

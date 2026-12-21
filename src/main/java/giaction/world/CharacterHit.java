@@ -1,7 +1,8 @@
 package giaction.world;
 
 import giaction.GIAction;
-import giaction.character.traveler_light.TravelerCombat;
+import giaction.party.CombatPanel;
+import giaction.party.CharacterStats;
 import giaction.party.PartyCharacter;
 import giaction.element.*;
 import giaction.artifact.ArtifactStat;
@@ -32,25 +33,33 @@ public final class CharacterHit extends DamageSource {
         this.attribute = attribute;
     }
 
+    /** Capture the attacker's panel only. Victim state and critical rolls belong to each hit. */
+    public record Snapshot(CharacterStats stats, ReactionDamage.Origin origin) {
+        public static Snapshot capture(ServerPlayer player, PartyConfiguration party, PartyCharacter c) {
+            var stats = CombatPanel.stats(player, party, c);
+            return new Snapshot(stats, new ReactionDamage.Origin(player.getUUID(), c.id(),
+                    party.levels().level(c), stats.total(ArtifactStat.ELEMENTAL_MASTERY)));
+        }
+    }
+
     public static boolean wave(ServerPlayer player, PartyConfiguration party, LivingEntity mob, Element element,
-                               double scale, ElementApplication application, double bonus, boolean burst) {
+                               double scale, ElementApplication application, boolean burst) {
         return strike(player, party, party.selected(), mob, mob.getBoundingBox().getCenter(), DamageAttribute.from(element),
-                scale, 0, application, bonus, null, burst ? Kind.BURST : Kind.SKILL);
+                scale, 0, application, null, burst ? Kind.BURST : Kind.SKILL);
     }
 
     public static boolean strike(ServerPlayer player, PartyConfiguration party, PartyCharacter character,
                                  LivingEntity mob, Vec3 point, DamageAttribute attribute, double scale,
-                                 double emScale, ElementApplication application, double bonus, ReactionDamage.Origin origin, Kind kind) {
-        var stats = party.stats(character);
-        double power = TravelerCombat.attack(player, character, stats);
-        int level = party.levels().level(character);
-        if (origin == null) origin = new ReactionDamage.Origin(player.getUUID(), character.id(), level,
-                TravelerCombat.mastery(player, character, stats));
+                                 double emScale, ElementApplication application, Snapshot snapshot, Kind kind) {
+        if (snapshot == null) snapshot = Snapshot.capture(player, party, character);
+        var stats = snapshot.stats();
+        var origin = snapshot.origin();
+        double power = stats.total(ArtifactStat.ATK);
+        int level = origin.level();
         var element = attribute.element();
-        var buffs = TravelerCombat.buffs(player, attribute);
         double res = attribute.resistance(mob);
-        double increase = attribute.bonus(stats, type -> type == attribute ? buffs.bonus() :
-                TravelerCombat.buffs(player,type).bonus());
+        double increase = stats.damageBonus(attribute);
+        double elevation = stats.elevation(attribute);
         boolean crit = player.getRandom().nextDouble() < stats.total(ArtifactStat.CRIT_RATE)/100;
         var hit = new CharacterHit(player,crit,point,attribute);
         var reaction = application.apply(mob, element, origin);
@@ -59,20 +68,20 @@ public final class CharacterHit extends DamageSource {
         double amp = Reactions.amplification(reaction,origin.mastery());
         double extra = ReactionDamage.additive(reaction,origin);
         double defense = ReactionDamage.defense(mob,level);
-        double critDamage = stats.total(ArtifactStat.CRIT_DMG)/100 + buffs.critical();
-        double factor = Math.max(0,1+bonus+increase);
+        double critDamage = stats.total(ArtifactStat.CRIT_DMG)/100 + stats.criticalBonus(attribute);
+        double factor = Math.max(0,1+increase);
         var trace = DamageDebug.begin(mob,hit);
         if (trace!=null) {
-            if (emScale!=0) trace.base("mixed",base);
+            if (emScale!=0) trace.mixed(power, origin.mastery(), base);
             else { trace.base("attack",power); trace.factor("talent",scale); }
             trace.reactions(reaction,origin.mastery(),extra,amp);
             if (factor!=1) trace.factor("bonus",factor);
             if (crit) trace.factor("crit",1+critDamage);
             trace.factor("defense",defense);
             trace.factor("resistance",DamageFormula.resistance(res));
-            if (buffs.elevation()!=0) trace.factor("elevation",1+buffs.elevation());
+            if (elevation!=0) trace.factor("elevation",1+elevation);
         }
-        double amount = DamageFormula.damage(base+extra,1,factor,crit,critDamage,res,defense,buffs.elevation(),amp);
+        double amount = DamageFormula.damage(base+extra,1,factor,crit,critDamage,res,defense,elevation,amp);
         var unitsOfHealth = mob instanceof ServerPlayer ? HealthUnits.CHARACTER : HealthUnits.MOB;
         boolean dealt = mob.hurt(hit,(float)unitsOfHealth.vanilla(amount));
         if (dealt && amount > 0 && party.selected() == character)
@@ -83,7 +92,7 @@ public final class CharacterHit extends DamageSource {
     public record Attack(ServerPlayer player, PartyConfiguration party, double multiplier, Element element, Kind kind) {
         public void hit(LivingEntity mob, Vec3 point) {
             strike(player,party,party.selected(),mob,point,DamageAttribute.from(element),multiplier,0,
-                    new ElementApplication("charged",1),ElementCombat.bonus(player),null,kind);
+                    new ElementApplication("charged",1),null,kind);
         }
     }
 }

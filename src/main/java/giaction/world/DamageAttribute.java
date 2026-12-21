@@ -74,10 +74,9 @@ public enum DamageAttribute {
         return min;
     }
 
-    public double bonus(CharacterStats stats, java.util.function.ToDoubleFunction<DamageAttribute> buffs) {
-        if (this != LIGHT) return stats.total(stat)/100 + buffs.applyAsDouble(this);
+    public static double bestBonus(CharacterStats stats) {
         double max = Double.NEGATIVE_INFINITY;
-        for (var candidate : ORDINARY) max = Math.max(max,candidate.bonus(stats,buffs));
-        return max + buffs.applyAsDouble(LIGHT);
+        for (var candidate : ORDINARY) max = Math.max(max, stats.total(candidate.stat) / 100);
+        return max;
     }
 }

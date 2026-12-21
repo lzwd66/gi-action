@@ -27,6 +27,12 @@ public final class DamageDebug {
     private record Row(String key, String operator, double value, Reaction reaction, double mastery) {}
     private final List<Row> rows = new ArrayList<>();
     private double calculated;
+    private Component inputs;
+
+    public void mixed(double attack, double mastery, double scaled) {
+        inputs = text("inputs", number(attack), number(mastery));
+        base("mixed", scaled);
+    }
 
     static void subscribe(ServerPlayer player, boolean enabled) {
         if (player == null) return;
@@ -125,6 +131,7 @@ public final class DamageDebug {
         var message = text("title", hit.victim);
         message.append("--------");
         if (hit.trace != null) {
+            if (hit.trace.inputs != null) message.append("\n").append(hit.trace.inputs);
             for (Row row : hit.trace.rows) {
                 message.append("\n");
                 if (row.reaction != null) {

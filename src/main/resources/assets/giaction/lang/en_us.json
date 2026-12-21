@@ -9,6 +9,7 @@
   "giaction.debug.title": "Highest nearby damage · %s",
   "giaction.debug.base": "Vanilla base damage",
   "giaction.debug.units": "HP conversion",
+  "giaction.debug.inputs": "ATK %1$s, EM %2$s",
   "giaction.debug.mixed": "Scaled ATK + EM",
   "giaction.debug.elevation": "Elevation",
   "giaction.debug.attack": "ATK",
